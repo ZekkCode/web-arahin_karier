@@ -59,70 +59,6 @@ import {
   WhatsAppIcon,
 } from "./common";
 import { LandingMotion, useLandingMotion } from "./landing-motion";
-import type { TourStep } from "./guided-tour";
-
-const GuidedTour = dynamic(
-  () => import("./guided-tour").then((mod) => ({ default: mod.GuidedTour })),
-  { ssr: false },
-);
-
-const LANDING_TOUR_STEPS: readonly TourStep[] = [
-  {
-    id: "landing-cta",
-    selector: ".hero-cta-dock",
-    badge: ["Langkah 1", "Step 1"],
-    title: [
-      "Pilih Jalur: Buat Sendiri atau Terima Beres",
-      "Pick Your Path: DIY Editor or Done-For-You",
-    ],
-    body: [
-      "Mau susun mandiri gratis? Klik Buat CV sendiri (dapat 2 ekspor PDF gratis). Ingin langsung terima beres dalam 1-2 hari? Pilih Pesan jasa CV.",
-      "Want to build it yourself for free? Click Build my own CV (2 free PDF exports). Prefer hands-free drafting? Choose Order CV service.",
-    ],
-  },
-  {
-    id: "landing-templates",
-    selector: "#template",
-    badge: ["Langkah 2", "Step 2"],
-    title: ["Cek Standar Template ATS Asli", "Preview Clean ATS Templates"],
-    body: [
-      "Lihat langsung 3 format CV ATS satu kolom yang disukai HRD Indonesia maupun global. Teks bisa diseleksi mesin, tanpa grafik berisik.",
-      "Inspect 3 single-column ATS templates trusted by recruiters. Clean selectable typography with zero cluttered graphics.",
-    ],
-    ctaLabel: ["Lihat Semua Template", "Explore All Templates"],
-    ctaHref: "/templates",
-  },
-  {
-    id: "landing-services",
-    selector: "#services",
-    badge: ["Langkah 3", "Step 3"],
-    title: [
-      "Isi Form Data CV (A-N) & Pakai Voucher",
-      "Submit CV Intake (A-N) & Apply Vouchers",
-    ],
-    body: [
-      "Untuk Jasa CV, cukup isi Form Data CV online (draf otomatis tersimpan) atau kirim catatan via WhatsApp. Estimasi biaya dan kode voucher langsung tampil live.",
-      "For CV Services, complete our auto-saving online intake form or send notes on WhatsApp. Live price estimates and promo vouchers apply instantly.",
-    ],
-    ctaLabel: ["Buka Form Data CV (A-N)", "Open CV Intake Form (A-N)"],
-    ctaHref: "/order-form",
-  },
-  {
-    id: "landing-track",
-    selector: ".closing-band",
-    badge: ["Langkah 4", "Step 4"],
-    title: [
-      "Pantau Progres Pesanan Tanpa Login",
-      "Track Order Progress Anytime",
-    ],
-    body: [
-      "Setiap pesanan Jasa CV langsung mendapat Kode Lacak (misal AK-2026-001) yang bisa dipantau real-time di halaman Lacak Order tanpa perlu bikin akun.",
-      "Every CV Service order receives a live Tracking Code (e.g. AK-2026-001) you can check anytime on Track Order without signing in.",
-    ],
-    ctaLabel: ["Coba Halaman Lacak Order", "Open Track Order"],
-    ctaHref: "/track",
-  },
-];
 
 const WhatsAppOrderModal = dynamic(
   () =>
@@ -2598,15 +2534,6 @@ function LandingContent({
           suppressed={Boolean(sampleModal || waModalState)}
         />
       )}
-
-      <GuidedTour
-        storageKey="arahin_tour_landing_v1"
-        steps={LANDING_TOUR_STEPS}
-        lang={lang}
-        showFloatingTrigger
-        triggerLabelId="Panduan 30 Detik"
-        triggerLabelEn="30-Sec Guide"
-      />
     </div>
   );
 }

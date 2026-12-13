@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
-| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing), UX Style Writing Pass, & Dual Spotlight Guided Tour | **LIVE (PASS 9.7/10)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac` |
+| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing, `overflow: clip` hero lock), UX Style Writing Pass, & Dashboard/Editor Guided Tour | **LIVE (PASS)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac` + fix |
 
 ---
 
@@ -82,14 +82,12 @@
   - Link ke-3 (`Atau lihat paket Editor CV Mandiri`) diubah menjadi tautan teks halus dengan panah di bawah tombol (menghilangkan tombol baris ke-2 yang yatim).
 - **Isolasi CSS Specificity:** Mengecualikan `.services-cta-primary`, `.intake-mode-btn`, `.intake-step-tab`, `.tour-trigger-pill`, `.tour-close-btn`, dan `.tour-nav-btn` dari aturan global `button:not(...)`, serta menghapus `btn-tactile` dari tombol putih `/services`.
 
-### 4.4 Dual Spotlight Guided Tour (`components/guided-tour.tsx`)
+### 4.4 Spotlight Guided Tour Khusus Dashboard / Workspace Editor (`components/guided-tour.tsx`)
+- **Keputusan Desain:** Landing page (`/`) dijaga 100% bersih tanpa tombol floating tour atau `scrollIntoView` (mencegah pergeseran scroll internal pada hero; `.hero-banner` & `.hero-media-frame` dikunci dengan `overflow: clip`). Guided Tour hanya aktif di dalam **Workspace / Dashboard Editor**.
 - **Komponen Reusable Tanpa Dependensi Tambahan:**
-  - Spotlight cutout ring emerald (`box-shadow: 0 0 0 9999px rgba(3, 22, 15, 0.68)` + border `#34d399`), auto-scroll halus, perhitungan posisi kartu pintar agar tidak pernah terpotong layar (desktop & mobile), navigasi keyboard (`Esc`, `ArrowLeft`, `ArrowRight`), dan proteksi anti-bentrok terhadap `PromoPopup` / modal lain.
-- **Mode 1: Beranda / Buyer Tour (`components/landing.tsx`, key `arahin_tour_landing_v1`):**
-  - Pemicu floating pill elegan di pojok kanan bawah (**`Panduan 30 Detik`** sebelum selesai, lalu mengecil menjadi **`Panduan`** agar tidak mengganggu). Tidak auto-popup sehingga tidak bentrok dengan Pop-up Promo.
-  - 4 langkah: (1) Jalur Buat Sendiri vs Jasa CV, (2) Pratinjau Template ATS, (3) Form Data CV (A-N) & Voucher, (4) Lacak Order `/track`.
-- **Mode 2: Workspace Editor Tour (`components/editor.tsx`, key `arahin_tour_editor_v1`):**
-  - **Auto-start 1x** saat user pertama kali membuka Editor CV (aman dari modal/popup), ditambah tombol **`Panduan`** di toolbar editor untuk mengulang panduan kapan saja.
+  - Spotlight cutout ring emerald (`box-shadow: 0 0 0 9999px rgba(3, 22, 15, 0.68)` + border `#34d399`), auto-scroll halus, perhitungan posisi kartu pintar agar tidak pernah terpotong layar (desktop & mobile), navigasi keyboard (`Esc`, `ArrowLeft`, `ArrowRight`), dan proteksi anti-bentrok terhadap modal lain.
+- **Workspace Editor Tour (`components/editor.tsx`, key `arahin_tour_editor_v1`):**
+  - **Auto-start 1x** saat user pertama kali membuka Editor CV, ditambah tombol **`Panduan`** di toolbar editor untuk mengulang panduan kapan saja.
   - 4 langkah: (1) Panel Isian Kiri (`[data-tour="editor-form"]`), (2) Pratinjau Kertas A4 Real-Time (`[data-tour="editor-preview"]`), (3) Tab Skor ATS & Keyword (`[data-tour="editor-ats"]`), (4) Tombol Ekspor PDF A4 (`[data-tour="editor-export"]`).
 
 ---

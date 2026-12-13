@@ -1,14 +1,15 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { siteName, siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteName } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `Syarat & Ketentuan · ${siteName}`,
+export const metadata: Metadata = buildPageMetadata({
+  title: "Syarat & Ketentuan",
   description:
-    "Syarat dan ketentuan penggunaan editor CV ATS gratis, kuota ekspor PDF, dan layanan jasa karier Arahin Karier.",
-  alternates: { canonical: `${siteUrl}/terms` },
-};
+    "Aturan penggunaan editor CV ATS gratis, kuota ekspor PDF, dan layanan Jasa CV Arahin Karier.",
+  path: "/terms",
+});
 
 export default async function TermsPage() {
   const english = (await cookies()).get("arahin_locale")?.value === "en";

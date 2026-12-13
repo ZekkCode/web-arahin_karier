@@ -4,12 +4,14 @@ import Link from "next/link";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { tr } from "@/lib/model";
 import { configured, sessionClient } from "@/lib/server";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Kebijakan Pembatalan & Refund · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Kebijakan Pembatalan & Refund",
   description:
-    "Kebijakan resmi pembatalan, pengembalian dana (refund), dan ketentuan pengerjaan paket Editor Pro serta Jasa CV Arahin Karier.",
-};
+    "Ketentuan pembatalan, pengembalian dana, dan pengerjaan paket Editor Pro serta Jasa CV di Arahin Karier.",
+  path: "/refund",
+});
 
 export default async function RefundPolicyPage() {
   const lang =

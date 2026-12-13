@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { App } from "@/components/app";
 import { mergeServiceConfigFromCms } from "@/lib/cms";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
 import {
   configured,
   getPublicCmsData,
@@ -11,22 +12,11 @@ import {
   publicServiceConfig,
 } from "@/lib/server";
 
-export const metadata: Metadata = {
-  alternates: { canonical: siteUrl },
-  openGraph: {
-    type: "website",
-    url: siteUrl,
-    siteName,
-    title: siteName,
-    description: siteDescription,
-    locale: "id_ID",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteName,
-    description: siteDescription,
-  },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: siteTitle,
+  description: siteDescription,
+  path: "/",
+});
 
 export const dynamic = "force-dynamic";
 export default async function Home({
@@ -56,10 +46,25 @@ export default async function Home({
     "@graph": [
       {
         "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
         name: siteName,
         url: siteUrl,
-        logo: `${siteUrl}/branding/logo-mark-badge.png`,
+        logo: {
+          "@type": "ImageObject",
+          url: `${siteUrl}/branding/logo-mark-badge.png`,
+          width: 256,
+          height: 256,
+        },
         slogan: "Career Guidance & Personal Branding",
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: siteName,
+        url: siteUrl,
+        description: siteDescription,
+        inLanguage: ["id-ID", "en-US"],
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
       {
         "@type": "WebApplication",
@@ -74,17 +79,21 @@ export default async function Home({
           priceCurrency: "IDR",
         },
       },
-      {
-        "@type": "FAQPage",
-        mainEntity: initialCms.faqs.map((faq) => ({
-          "@type": "Question",
-          name: lang === "en" ? faq.question_en : faq.question_id,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: lang === "en" ? faq.answer_en : faq.answer_id,
-          },
-        })),
-      },
+      ...(initialCms.faqs.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: initialCms.faqs.map((faq) => ({
+                "@type": "Question",
+                name: lang === "en" ? faq.question_en : faq.question_id,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: lang === "en" ? faq.answer_en : faq.answer_id,
+                },
+              })),
+            },
+          ]
+        : []),
     ],
   };
   return (

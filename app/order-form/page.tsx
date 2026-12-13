@@ -11,14 +11,15 @@ import {
   sessionClient,
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteName, siteUrl } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Form Data Pembuatan CV (A-N) · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Kirim Data CV ATS",
   description:
-    "Isi data pembuatan CV ATS standar profesional (Bagian A-N) secara online, otomatis terhubung ke Google Spreadsheet, Kode Lacak Order, dan konfirmasi WhatsApp.",
-  alternates: { canonical: `${siteUrl}/order-form` },
-};
+    "Isi data CV atau kirim CV lama untuk Jasa CV ATS, surat lamaran, review CV, dan LinkedIn. Langsung dapat kode lacak pesanan.",
+  path: "/order-form",
+});
 
 export default async function OrderFormPage({
   searchParams,
@@ -66,18 +67,40 @@ export default async function OrderFormPage({
       : "";
   const googleFormUrl = googleCfg.formPublicUrl;
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: siteName, item: siteUrl },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: lang === "en" ? "Order CV Form" : "Kirim Data CV",
+        item: `${siteUrl}/order-form`,
+      },
+    ],
+  };
+
   return (
-    <OrderFormClient
-      initialLang={lang}
-      initialSignedIn={signedIn}
-      setupMode={setupMode}
-      initialProduct={initialProduct}
-      initialMode={initialMode}
-      initialVoucher={initialVoucher}
-      servicePrices={resolveCareerServicePrices(svcCfg)}
-      serviceEstimate={svcCfg.estimate || "1-2 hari kerja"}
-      whatsappNumber={svcCfg.whatsappNumber}
-      googleFormUrl={googleFormUrl}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+      <OrderFormClient
+        initialLang={lang}
+        initialSignedIn={signedIn}
+        setupMode={setupMode}
+        initialProduct={initialProduct}
+        initialMode={initialMode}
+        initialVoucher={initialVoucher}
+        servicePrices={resolveCareerServicePrices(svcCfg)}
+        serviceEstimate={svcCfg.estimate || "1-2 hari kerja"}
+        whatsappNumber={svcCfg.whatsappNumber}
+        googleFormUrl={googleFormUrl}
+      />
+    </>
   );
 }

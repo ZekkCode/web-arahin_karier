@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BillingPageClient } from "@/components/billing-page-client";
+import { buildPageMetadata } from "@/lib/seo";
 import { configured, getPublicPlans, sessionClient } from "@/lib/server";
 
-export const metadata: Metadata = {
-  title: "Billing & Langganan · Arahin Karier",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "Billing & Langganan",
+  description:
+    "Kelola paket Editor Pro, kuota ekspor PDF, dan riwayat pembayaran Arahin Karier.",
+  path: "/billing",
+  noIndex: true,
+});
 
 export default async function BillingPage({
   searchParams,

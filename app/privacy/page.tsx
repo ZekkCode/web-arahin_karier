@@ -1,14 +1,15 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { siteName, siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteName } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `Kebijakan Privasi · ${siteName}`,
+export const metadata: Metadata = buildPageMetadata({
+  title: "Kebijakan Privasi",
   description:
-    "Kebijakan privasi pengelolaan data akun, draf CV, ekspor PDF, dan fitur AI di Arahin Karier.",
-  alternates: { canonical: `${siteUrl}/privacy` },
-};
+    "Cara Arahin Karier menyimpan dan melindungi data akun, draf CV, ekspor PDF, serta data pesananmu.",
+  path: "/privacy",
+});
 
 export default async function PrivacyPage() {
   const english = (await cookies()).get("arahin_locale")?.value === "en";

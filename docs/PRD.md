@@ -13,7 +13,8 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
-| **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3ef2bf5` s.d. current |
+| **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3dae535` |
+| **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | current |
 
 ---
 
@@ -91,6 +92,18 @@
   - **Auto-start 1x** saat user pertama kali membuka Editor CV, ditambah tombol **`Panduan`** di toolbar editor untuk mengulang panduan kapan saja.
   - 4 langkah: (1) Panel Isian Kiri (`[data-tour="editor-form"]`), (2) Pratinjau Kertas A4 Real-Time (`[data-tour="editor-preview"]`), (3) Tab Skor ATS & Keyword (`[data-tour="editor-ats"]`), (4) Tombol Ekspor PDF A4 (`[data-tour="editor-export"]`).
 
+### 4.5 Brand Metadata, WhatsApp-Safe OG Card, PWA Manifest, & Technical SEO
+- **WhatsApp-Safe OpenGraph & Twitter Card (`app/opengraph-image.tsx`, `app/twitter-image.tsx`):**
+  - Didesain dengan zona aman persegi terpusat (`560px` optical core di dalam kanvas `1200x630`), menampilkan ikon resmi AK (`public/branding/logo-mark-badge.png`, `240x240`, `borderRadius: 48`), judul `Arahin Karier`, dan subjudul `Editor CV ATS & Jasa CV` di atas gradien hijau brand (`#062a1b` -> `#0b4626`) beraksen garis atas `#1EB963` dan garis bawah `#F9C80E`.
+  - Mencegah logo AK atau teks terpotong saat WhatsApp melakukan center-crop persegi maupun saat dibagikan lebar di X, LinkedIn, Telegram, dan Discord.
+- **Ikon & Manifest PWA (`app/icon.png`, `app/apple-icon.png`, `app/manifest.ts`, `app/layout.tsx`):**
+  - Menyediakan `apple-icon.png` (`256x256`), `manifest.webmanifest` (`theme_color: "#0B4626"`, `display: "standalone"`), serta `viewport.themeColor`, `icons`, `keywords`, `applicationName`, dan default `openGraph`/`twitter` di root layout.
+- **Helper SEO Terpusat & Pembersihan Metadata Seluruh Route (`lib/seo.ts`, `app/**/page.tsx`):**
+  - `buildPageMetadata({ title, description, path, noIndex? })` memastikan setiap route publik (`/`, `/pricing`, `/services`, `/templates`, `/order-form`, `/track`, `/about`, `/contact`, `/refund`, `/privacy`, `/terms`) memiliki `title` ringkas (<= 60 karakter), `description` jelas tanpa jargon internal (<= 155 karakter), `alternates.canonical`, tag `openGraph` (`1200x630`), dan `twitter` (`summary_large_image`).
+  - Seluruh route privat & autentikasi (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/billing`, `/admin-ak`) diset `robots: { index: false, follow: false }` dan diblokir di `app/robots.ts` bersama `/api`, `/auth`, dan `/admin`.
+  - `app/sitemap.ts` menyertakan `lastModified` untuk ke-11 URL kanonik publik.
+  - **JSON-LD Terstruktur:** `Organization` + `WebSite` + `WebApplication` + `FAQPage` (kondisional) di `/`, `Service` + `OfferCatalog` + `BreadcrumbList` di `/services`, serta `BreadcrumbList` di `/pricing` dan `/order-form`.
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -109,5 +122,5 @@ Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
 3. `npm test` -> 21/21 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, voucher, ATS score, dan security guards)
-4. `npm run build` -> 34/34 route kompilasi sukses
+4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

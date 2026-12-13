@@ -8,14 +8,15 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteName, siteUrl } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Jasa Pembuatan CV ATS & LinkedIn · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Jasa CV ATS, Review & LinkedIn",
   description:
-    "Pesan Jasa CV ATS PDF, bundel Surat Lamaran + Email HRD, Review CV, dan Rebranding LinkedIn lewat WhatsApp atau Form A-N mulai Rp10.000.",
-  alternates: { canonical: `${siteUrl}/services` },
-};
+    "Pesan Jasa CV ATS, paket Surat Lamaran, Review CV, atau Rebranding LinkedIn mulai Rp10.000. Estimasi 1-2 hari kerja dengan kode lacak.",
+  path: "/services",
+});
 
 export default async function ServicesPage() {
   const lang =
@@ -33,15 +34,62 @@ export default async function ServicesPage() {
     signedIn = Boolean(user);
   }
 
+  const publishedServices = cms.services.filter((s) => s.published);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: siteName, item: siteUrl },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: lang === "en" ? "CV Services" : "Jasa CV",
+            item: `${siteUrl}/services`,
+          },
+        ],
+      },
+      {
+        "@type": "Service",
+        name: lang === "en" ? "ATS CV & LinkedIn Career Services" : "Jasa CV ATS & LinkedIn Arahin Karier",
+        provider: { "@id": `${siteUrl}/#organization`, "@type": "Organization", name: siteName, url: siteUrl },
+        areaServed: "ID",
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: lang === "en" ? "Career Service Packages" : "Paket Jasa CV Arahin Karier",
+          itemListElement: publishedServices.map((svc) => ({
+            "@type": "Offer",
+            priceCurrency: "IDR",
+            price: String(svc.price),
+            itemOffered: {
+              "@type": "Service",
+              name: lang === "en" ? svc.name_en : svc.name_id,
+              description: lang === "en" ? svc.deliverable_en : svc.deliverable_id,
+            },
+          })),
+        },
+      },
+    ],
+  };
+
   return (
-    <ServicesPageClient
-      initialLang={lang}
-      initialSignedIn={signedIn}
-      setupMode={setupMode}
-      initialServices={cms.services}
-      serviceConfig={serviceConfig}
-      testimonials={cms.testimonials}
-      faqs={cms.faqs.filter((f) => f.published)}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+      <ServicesPageClient
+        initialLang={lang}
+        initialSignedIn={signedIn}
+        setupMode={setupMode}
+        initialServices={cms.services}
+        serviceConfig={serviceConfig}
+        testimonials={cms.testimonials}
+        faqs={cms.faqs.filter((f) => f.published)}
+      />
+    </>
   );
 }

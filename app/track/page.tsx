@@ -8,14 +8,14 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Lacak Pesanan Jasa CV · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Lacak Pesanan Jasa CV",
   description:
-    "Pantau progres pengerjaan Jasa CV ATS, surat lamaran, review CV, dan optimasi LinkedIn secara transparan menggunakan kode pesanan.",
-  alternates: { canonical: `${siteUrl}/track` },
-};
+    "Cek progres pengerjaan Jasa CV ATS, review CV, dan optimasi LinkedIn dengan kode pesanan Arahin Karier.",
+  path: "/track",
+});
 
 export default async function TrackPage({
   searchParams,

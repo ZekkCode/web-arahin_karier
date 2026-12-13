@@ -8,14 +8,14 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Kontak & Bantuan · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Kontak & Bantuan",
   description:
-    "Hubungi tim Arahin Karier untuk pemesanan Jasa CV, konsultasi WhatsApp, dukungan tagihan Midtrans, dan bantuan akun.",
-  alternates: { canonical: `${siteUrl}/contact` },
-};
+    "Hubungi tim Arahin Karier untuk pemesanan Jasa CV, konsultasi WhatsApp, pembayaran, dan bantuan akun.",
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const lang =

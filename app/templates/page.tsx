@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { TemplatesPageClient } from "@/components/templates-page-client";
 import { configured, sessionClient } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Galeri Template CV ATS & Surat Lamaran · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Template CV ATS & Surat Lamaran",
   description:
-    "Lihat pratinjau penuh template CV ATS Classic, Starter, Modern, dan Surat Lamaran A4 gratis siap ekspor PDF.",
-  alternates: { canonical: `${siteUrl}/templates` },
-};
+    "Lihat contoh template CV ATS satu kolom Classic, Starter, Modern, dan Surat Lamaran A4 gratis siap ekspor PDF.",
+  path: "/templates",
+});
 
 export default async function TemplatesPage() {
   const lang =

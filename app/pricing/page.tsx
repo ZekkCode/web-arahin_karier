@@ -10,14 +10,15 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
+import { siteName, siteUrl } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Harga Paket Editor & Jasa CV · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Harga Paket Editor & Jasa CV",
   description:
-    "Bandingkan paket gratis & langganan Editor CV ATS (Mingguan/Bulanan) serta 4 paket Jasa CV mulai Rp10.000 lengkap dengan voucher promo aktif.",
-  alternates: { canonical: `${siteUrl}/pricing` },
-};
+    "Bandingkan paket gratis 2 ekspor PDF, Editor Pro Mingguan dan Bulanan, serta 4 paket Jasa CV mulai Rp10.000 dengan kode voucher.",
+  path: "/pricing",
+});
 
 export default async function PricingPage() {
   const lang =
@@ -40,16 +41,38 @@ export default async function PricingPage() {
     signedIn = Boolean(user);
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: siteName, item: siteUrl },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: lang === "en" ? "Pricing" : "Harga",
+        item: `${siteUrl}/pricing`,
+      },
+    ],
+  };
+
   return (
-    <PricingPageClient
-      initialLang={lang}
-      initialSignedIn={signedIn}
-      setupMode={setupMode}
-      initialPlans={plans}
-      initialServices={cms.services}
-      initialVouchers={vouchers}
-      serviceConfig={serviceConfig}
-      faqs={cms.faqs.filter((f) => f.published)}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+      <PricingPageClient
+        initialLang={lang}
+        initialSignedIn={signedIn}
+        setupMode={setupMode}
+        initialPlans={plans}
+        initialServices={cms.services}
+        initialVouchers={vouchers}
+        serviceConfig={serviceConfig}
+        faqs={cms.faqs.filter((f) => f.published)}
+      />
+    </>
   );
 }

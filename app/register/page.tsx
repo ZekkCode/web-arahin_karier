@@ -3,13 +3,16 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthPageClient } from "@/components/auth-page-client";
 import { safeInternalPath } from "@/lib/intent";
+import { buildPageMetadata } from "@/lib/seo";
 import { configured, sessionClient } from "@/lib/server";
 
-export const metadata: Metadata = {
-  title: "Daftar Akun Gratis · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Daftar Akun Gratis",
   description:
     "Daftar akun Arahin Karier gratis dan dapatkan 2 ekspor PDF CV ATS bebas watermark.",
-};
+  path: "/register",
+  noIndex: true,
+});
 
 export default async function RegisterPage({
   searchParams,

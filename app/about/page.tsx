@@ -5,14 +5,14 @@ import { ArrowUpRight, FileCheck2, Shield, Sparkles } from "lucide-react";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { tr } from "@/lib/model";
 import { configured, sessionClient } from "@/lib/server";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Tentang Arahin Karier · Career Guidance & Personal Branding",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Tentang Arahin Karier",
   description:
-    "Mengenal Arahin Karier: platform editor CV ATS mandiri dan jasa penulisan berkas karier oleh ekosistem ZekkTech di Mojokerto, Indonesia.",
-  alternates: { canonical: `${siteUrl}/about` },
-};
+    "Editor CV ATS gratis dan jasa penulisan lamaran oleh ZekkTech di Mojokerto, Indonesia. Format satu kolom A4 yang rapi dan terbaca HRD.",
+  path: "/about",
+});
 
 export default async function AboutPage() {
   const lang =

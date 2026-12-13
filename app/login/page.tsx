@@ -3,13 +3,16 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthPageClient } from "@/components/auth-page-client";
 import { safeInternalPath } from "@/lib/intent";
+import { buildPageMetadata } from "@/lib/seo";
 import { configured, sessionClient } from "@/lib/server";
 
-export const metadata: Metadata = {
-  title: "Masuk · Arahin Karier",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Masuk",
   description:
-    "Masuk ke akun Arahin Karier untuk mengelola CV ATS, surat lamaran, pelacak lamaran, dan paket langganan.",
-};
+    "Masuk ke akun Arahin Karier untuk mengelola draf CV ATS, surat lamaran, dan langganan.",
+  path: "/login",
+  noIndex: true,
+});
 
 export default async function LoginPage({
   searchParams,

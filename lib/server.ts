@@ -33,6 +33,7 @@ import {
   normalizeWhatsAppNumber,
   type ServiceCatalogConfig,
 } from "./service-config";
+import { siteUrl } from "./site";
 import { DEFAULT_PROMO_VOUCHERS, type PromoVoucher } from "./vouchers";
 
 export class Problem extends Error {
@@ -64,19 +65,52 @@ export function answer(error: unknown) {
   return NextResponse.json({ error: "SERVER_ERROR" }, { status: 500 });
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+}
+
+export function resolvedAppOrigin(requestUrl?: string): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  const isVercel = process.env.VERCEL === "1";
+  if (configuredUrl) {
+    try {
+      const parsed = new URL(configuredUrl);
+      if (!(isVercel && isLoopbackHost(parsed.hostname))) {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to safe default
+    }
+  }
+  if (isVercel) {
+    return new URL(siteUrl).origin;
+  }
+  if (requestUrl) {
+    try {
+      return new URL(requestUrl).origin;
+    } catch {
+      // Fall through
+    }
+  }
+  return new URL(siteUrl).origin;
+}
+
 export function checkOrigin(request: Request) {
-  const trusted = process.env.NEXT_PUBLIC_APP_URL;
-  const expected = trusted
-    ? new URL(trusted).origin
-    : new URL(request.url).origin;
-  if (request.headers.get("origin") !== expected)
-    throw new Problem(403, "ORIGIN");
+  const expected = resolvedAppOrigin(request.url);
+  const origin = request.headers.get("origin");
+  if (origin === expected) return;
+  if (process.env.VERCEL === "1" && process.env.VERCEL_URL) {
+    const vercelOrigin = `https://${process.env.VERCEL_URL}`;
+    if (origin === vercelOrigin) return;
+  }
+  throw new Problem(403, "ORIGIN");
 }
 
 export function loopback() {
+  if (process.env.VERCEL === "1") return false;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   return appUrl
-    ? ["localhost", "127.0.0.1", "[::1]"].includes(new URL(appUrl).hostname)
+    ? isLoopbackHost(new URL(appUrl).hostname)
     : process.env.NODE_ENV !== "production";
 }
 function parseConfiguredPrice(
@@ -615,9 +649,10 @@ export async function session(requireOwner = false) {
 
 export async function verifyTurnstile(token: string) {
   if (loopback()) return;
-  if (!process.env.TURNSTILE_SECRET_KEY || !process.env.NEXT_PUBLIC_APP_URL)
+  if (!process.env.TURNSTILE_SECRET_KEY)
     throw new Problem(503, "TURNSTILE_SETUP");
   if (!token) throw new Problem(400, "TURNSTILE");
+  const expectedHost = new URL(resolvedAppOrigin()).hostname;
   const result = await fetch(
     "https://challenges.cloudflare.com/turnstile/v0/siteverify",
     {
@@ -630,9 +665,6 @@ export async function verifyTurnstile(token: string) {
     },
   );
   const body = await result.json();
-  if (
-    !body.success ||
-    body.hostname !== new URL(process.env.NEXT_PUBLIC_APP_URL!).hostname
-  )
+  if (!body.success || body.hostname !== expectedHost)
     throw new Problem(400, "TURNSTILE");
 }

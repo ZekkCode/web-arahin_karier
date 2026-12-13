@@ -8,6 +8,7 @@ import {
   loopback,
   Problem,
   resolveAdminRole,
+  resolvedAppOrigin,
   sessionClient,
   verifyTurnstile,
 } from "@/lib/server";
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     }
 
     const db = await sessionClient();
-    const base = new URL(process.env.NEXT_PUBLIC_APP_URL || request.url).origin;
+    const base = resolvedAppOrigin(request.url);
 
     if (input.mode === "logout") {
       await db.auth.signOut();

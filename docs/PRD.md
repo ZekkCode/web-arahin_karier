@@ -57,17 +57,15 @@
 
 ## 4. Spesifikasi Fitur Sprint 4 (Buyer UX Polish, QC Hardening, UX Writing & Dual Tour)
 
-### 4.1 Upgrade `/order-form` (Kontras, Alur 3 Langkah, & Kalkulator Voucher Live)
+### 4.1 Redesign Anti-Slop `/order-form` (Editorial Flat Form + Sticky Summary Rail + Anti-Slop UX Writing)
 - **File:** `app/order-form/page.tsx`, `components/order-form-client.tsx`, `lib/cv-intake.ts`, `lib/service-config.ts`, `app/api/orders/intake/route.ts`, `components/pricing-page-client.tsx`.
-- **Hero & Kejelasan Alur:**
-  - Eyebrow seragam: `FORM DATA PEMBUATAN CV | ARAHIN KARIER`.
-  - `(Bagian A-N)` dibungkus `.nowrap` agar tidak terpotong canggung di baris baru.
-  - Strip alur 3 langkah di hero: `1. Isi Data CV` -> `2. Konfirmasi & Bayar via WA` -> `3. Pantau di /track` (dengan badge lingkaran angka `display: grid; place-items: center`).
-- **Harga Dinamis CMS & Voucher Promo Live:**
-  - `resolveCareerServicePrices(svcCfg)` di `lib/service-config.ts` memasok harga layanan aktual ke dropdown & ringkasan biaya.
-  - Input **Kode Voucher** di Bagian A memvalidasi live ke `POST /api/vouchers/validate` (`scope: "services"`), menampilkan harga coret, potongan `Hemat Rp...`, dan estimasi total bayar bersih.
-  - Mendukung deep-link `?voucher=KODE` dari halaman `/pricing` (khusus voucher `applies_to === "services"` langsung mengarah ke `/order-form?voucher=...` dan terpasang otomatis).
-  - **Validasi Ulang Server-Side:** `app/api/orders/intake/route.ts` memvalidasi ulang `voucherCode` terhadap DB `promo_vouchers` sebelum menulis `waSummary`, `rowValues[24]` Google Spreadsheet, dan respons JSON (anti-manipulasi diskon client).
+- **Arsitektur Anti-Slop (Zero Div-dalam-Div / Card-in-Card):**
+  - Header editorial ringan (`#f7faf8`, tanpa eyebrow huruf besar, tanpa 5 kartu bertumpuk di hero) dengan 1 judul singkat (`Kirim Data CV Kamu`), 1 kalimat jelas, dan segmented tab `Isi dari Awal (5 Langkah)` / `Punya CV Lama / LinkedIn` + link opsional Google Form.
+  - Layout 2 kolom ala checkout modern (`minmax(0, 1fr) 312px` desktop, 1 kolom di mobile):
+    - **Kolom Kiri (Permukaan Datar Bersih):** Tab langkah garis bawah minimalis (`1. Target & Kontak` s.d. `5. Keahlian & Catatan`), bagian form dipisah garis tipis `1px` & spasi lega (bukan kotak dalam kotak), serta entri berulang (`Pendidikan`, `Pengalaman`, `Proyek`, `Organisasi`) cukup memakai aksen garis kiri `2px` tanpa kartu bertumpuk.
+    - **Kolom Kanan (Sticky Summary Rail):** Satu permukaan ringkas berisi pemilih Paket Layanan (harga dinamis CMS `resolveCareerServicePrices`), Estimasi Total (`tabular-nums`), input Kode Voucher live (`POST /api/vouchers/validate`, `scope: "services"`), 3 baris teks polos alur setelah kirim, dan tombol `Kosongkan draf`.
+- **Anti-Slop UX Writing:** Menghapus jargon internal (`Spreadsheet`, `Wizard`, `Konfigurasi CV`, `Bagian A-N`), menghilangkan pengulangan teks autosave, memakai bahasa langsung aktif yang mudah dipahami pencari kerja, dan tetap 0 em-dash/en-dash.
+- **Validasi Ulang Server-Side & Deep-Link:** `app/api/orders/intake/route.ts` memvalidasi ulang `voucherCode` terhadap DB `promo_vouchers` sebelum menulis `waSummary`, `rowValues[24]` Google Spreadsheet, dan respons JSON; `/pricing` mendukung deep-link `/order-form?voucher=KODE`.
 
 ### 4.2 Konsistensi Navigasi & Hero Mobile 390px
 - **Navbar Seragam (`components/public-page-shell.tsx`):** Menambahkan tautan `Form CV` (`/order-form`, `activeNav="order-form"`) di desktop navbar semua halaman dalam agar konsisten dengan Beranda.

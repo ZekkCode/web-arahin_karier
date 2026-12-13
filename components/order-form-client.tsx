@@ -7,19 +7,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  CheckCircle2,
   ClipboardCheck,
   Copy,
-  FileSpreadsheet,
-  FileText,
   Link2,
   Plus,
   RotateCcw,
-  Sparkles,
-  Tag,
   Trash2,
   X,
-  Zap,
 } from "lucide-react";
 import {
   ATTACHMENT_OPTIONS,
@@ -50,11 +44,11 @@ import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
 
 const FULL_STEPS = [
-  { num: 1, id: "A & B: Target & Identitas", en: "A & B: Target & Identity" },
-  { num: 2, id: "C & D: Profil & Pendidikan", en: "C & D: Summary & Education" },
-  { num: 3, id: "E & F: Pengalaman & Proyek", en: "E & F: Experience & Projects" },
-  { num: 4, id: "G-J: Organisasi, Prestasi & Publikasi", en: "G-J: Orgs, Awards & Publications" },
-  { num: 5, id: "K-N: Skills, Sertifikasi & Lampiran", en: "K-N: Skills, Certs & Attachments" },
+  { num: 1, id: "Target & Kontak", en: "Target & Contact" },
+  { num: 2, id: "Profil & Pendidikan", en: "Summary & Education" },
+  { num: 3, id: "Pengalaman & Proyek", en: "Experience & Projects" },
+  { num: 4, id: "Organisasi & Prestasi", en: "Orgs & Awards" },
+  { num: 5, id: "Keahlian & Catatan", en: "Skills & Notes" },
 ] as const;
 
 type SubmitResult = {
@@ -135,7 +129,7 @@ export function OrderFormClient({
       const targetAmount = servicePrices[targetProduct] ?? 15000;
       if (!code) {
         setVoucherError(
-          tr(lang, "Masukkan kode voucher terlebih dahulu.", "Enter a voucher code first."),
+          tr(lang, "Tulis kode voucher dulu.", "Enter a voucher code first."),
         );
         return;
       }
@@ -161,27 +155,47 @@ export function OrderFormClient({
             voucherCode: "",
             estimatedTotalIdr: targetAmount,
           }));
-          const reason = !payload.valid && "reason" in payload ? payload.reason : null;
-          const minAmt = !payload.valid && "minAmount" in payload ? payload.minAmount : undefined;
+          const reason =
+            !payload.valid && "reason" in payload ? payload.reason : null;
+          const minAmt =
+            !payload.valid && "minAmount" in payload
+              ? payload.minAmount
+              : undefined;
           setVoucherError(
             payload.error === "RATE_LIMITED"
-              ? tr(lang, "Terlalu banyak percobaan voucher. Tunggu sebentar.", "Too many voucher attempts. Please wait.")
+              ? tr(
+                  lang,
+                  "Terlalu sering mencoba voucher. Tunggu satu menit.",
+                  "Too many attempts. Wait a minute.",
+                )
               : reason === "MIN_AMOUNT" && typeof minAmt === "number"
                 ? tr(
                     lang,
-                    `Voucher ini membutuhkan minimal transaksi ${formatRupiahCompact(minAmt, lang)}.`,
-                    `This voucher requires a minimum order of ${formatRupiahCompact(minAmt, lang)}.`,
+                    `Butuh minimal pesanan ${formatRupiahCompact(minAmt, lang)}.`,
+                    `Requires at least ${formatRupiahCompact(minAmt, lang)}.`,
                   )
                 : reason === "EXPIRED"
-                  ? tr(lang, "Kode voucher sudah kedaluwarsa.", "This voucher code has expired.")
+                  ? tr(
+                      lang,
+                      "Masa berlaku kode ini sudah habis.",
+                      "This code has expired.",
+                    )
                   : reason === "QUOTA_EXCEEDED"
-                    ? tr(lang, "Kuota pemakaian kode voucher sudah habis.", "Voucher usage quota has been reached.")
+                    ? tr(
+                        lang,
+                        "Kuota voucher ini sudah penuh.",
+                        "This voucher has reached its limit.",
+                      )
                     : reason === "SCOPE_MISMATCH"
-                      ? tr(lang, "Kode voucher ini khusus paket Editor, bukan Jasa CV.", "This voucher applies to Editor plans only, not CV services.")
+                      ? tr(
+                          lang,
+                          "Kode ini hanya berlaku untuk paket Editor CV.",
+                          "This code applies to CV Editor plans only.",
+                        )
                       : tr(
                           lang,
-                          "Kode voucher tidak ditemukan atau tidak aktif.",
-                          "Voucher code not found or inactive.",
+                          "Kode tidak ditemukan atau belum aktif.",
+                          "Code not found or inactive.",
                         ),
           );
           return;
@@ -202,7 +216,11 @@ export function OrderFormClient({
         }));
       } catch {
         setVoucherError(
-          tr(lang, "Gagal memeriksa kode voucher. Coba ulangi.", "Failed to validate voucher code. Try again."),
+          tr(
+            lang,
+            "Koneksi terganggu saat mengecek kode. Coba lagi.",
+            "Connection dropped while checking the code. Try again.",
+          ),
         );
       } finally {
         setVoucherBusy(false);
@@ -286,7 +304,10 @@ export function OrderFormClient({
     return () => window.clearTimeout(timer);
   }, [form, hydrated, result]);
 
-  const patch = <K extends keyof CvIntakeData>(key: K, value: CvIntakeData[K]) => {
+  const patch = <K extends keyof CvIntakeData>(
+    key: K,
+    value: CvIntakeData[K],
+  ) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrorMsg("");
   };
@@ -306,33 +327,27 @@ export function OrderFormClient({
   function validateCoreFields(): string | null {
     if (form.targetRole.trim().length < 2) {
       return t(
-        "Yuk isi Target posisi utama di Bagian A dulu agar tim bisa menyesuaikan keyword CV-mu.",
-        "Please add your primary target role in Section A so we can tailor your CV keywords.",
+        "Isi posisi yang kamu lamar supaya penulis bisa menyesuaikan kata kunci CV.",
+        "Enter your target role so we can match the right keywords.",
       );
     }
     if (form.fullName.trim().length < 2) {
-      return t(
-        "Isi Nama lengkap di Bagian B dulu ya.",
-        "Please enter your full name in Section B first.",
-      );
+      return t("Isi nama lengkapmu di bagian Kontak.", "Enter your full name in Contact.");
     }
     if (form.phone.replace(/\D/g, "").length < 8) {
       return t(
-        "Masukkan Nomor WhatsApp aktif (minimal 8 digit) supaya tim mudah mengirim draf CV.",
-        "Enter an active WhatsApp number (min. 8 digits) so we can send your CV draft.",
+        "Masukkan nomor WhatsApp aktif minimal 8 digit untuk pengiriman draf.",
+        "Enter an active WhatsApp number (at least 8 digits) for draft delivery.",
       );
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       return t(
-        "Format email belum valid. Cek kembali alamat email profesionalmu ya.",
-        "That email looks incomplete. Please double-check your professional email address.",
+        "Periksa format emailmu, sepertinya belum lengkap.",
+        "Check your email format, it looks incomplete.",
       );
     }
     if (form.domicile.trim().length < 2) {
-      return t(
-        "Isi Domisili (Kota, Provinsi) di Bagian B dulu ya.",
-        "Please fill in your city and province in Section B.",
-      );
+      return t("Isi kota domisili di bagian Kontak.", "Enter your city in Contact.");
     }
     return null;
   }
@@ -347,7 +362,7 @@ export function OrderFormClient({
     }
     setErrorMsg("");
     setStep((s) => Math.min(5, s + 1));
-    window.scrollTo({ top: 180, behavior: "smooth" });
+    window.scrollTo({ top: 120, behavior: "smooth" });
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -379,23 +394,22 @@ export function OrderFormClient({
         setErrorMsg(
           payload.error === "RATE_LIMITED"
             ? t(
-                "Terlalu banyak pengiriman dalam 5 menit. Tunggu sebentar lalu coba lagi.",
-                "Too many submissions. Please wait a few minutes and try again.",
+                "Pengiriman terlalu berdekatan. Tunggu beberapa menit lalu kirim ulang.",
+                "Too many submissions in a short time. Wait a few minutes and retry.",
               )
             : payload.error === "DB_SAVE_FAILED"
               ? t(
-                  "Server database sedang sibuk. Drafmu aman tersimpan, silakan klik kirim ulang sesaat lagi.",
-                  "Database server is busy. Your draft is safe, please try submitting again shortly.",
+                  "Server sedang padat. Drafmu tetap aman, klik kirim ulang sesaat lagi.",
+                  "Server is busy right now. Your draft is safe, retry in a moment.",
                 )
               : t(
-                  "Gagal mengirim formulir. Periksa kembali isian wajib di Bagian A & B.",
-                  "Submission failed. Please verify required fields in Sections A & B.",
+                  "Belum bisa dikirim. Periksa lagi isian wajib di Target & Kontak.",
+                  "Could not submit. Check the required fields in Target & Contact.",
                 ),
         );
         return;
       }
 
-      // Persist tracking code & full intake record locally so /track & /admin/orders reflect immediately
       const existingTrack = loadLocalTrackingOrders();
       saveLocalTrackingOrders([
         payload.trackingRecord,
@@ -417,8 +431,8 @@ export function OrderFormClient({
     } catch {
       setErrorMsg(
         t(
-          "Koneksi terputus saat mengirim data. Drafmu tetap aman tersimpan di browser.",
-          "Network error while submitting. Your draft is safely saved in your browser.",
+          "Koneksi terputus saat mengirim. Drafmu masih tersimpan di browser ini.",
+          "Connection dropped while sending. Your draft is still saved locally.",
         ),
       );
     } finally {
@@ -430,9 +444,23 @@ export function OrderFormClient({
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
         result.waSummary.length <= 1800
           ? result.waSummary
-          : `Halo Tim *Arahin Karier*! Saya sudah kirim Form Data CV di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}${result.voucherCode ? `\nVoucher Promo: *${result.voucherCode}*` : ""}${typeof result.estimatedTotalIdr === "number" ? `\nEstimasi Total: *${fmtRp(result.estimatedTotalIdr)}*` : ""}\nTarget Posisi: ${form.targetRole}\n\n(Ringkasan lengkap sudah masuk ke sistem/spreadsheet, berikut lampiran CV lama / foto saya.)`,
+          : `Halo Tim *Arahin Karier*! Saya sudah kirim data CV di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}${result.voucherCode ? `\nVoucher Promo: *${result.voucherCode}*` : ""}${typeof result.estimatedTotalIdr === "number" ? `\nEstimasi Total: *${fmtRp(result.estimatedTotalIdr)}*` : ""}\nTarget Posisi: ${form.targetRole}\n\nBerikut lampiran CV lama / foto saya.`,
       )}`
     : `https://wa.me/${whatsappNumber}`;
+
+  const resetDraft = () => {
+    clearLocalIntakeDraft();
+    setForm({
+      ...DEFAULT_CV_INTAKE,
+      mode: form.mode,
+      serviceProduct: form.serviceProduct,
+    });
+    setAppliedVoucher(null);
+    setVoucherInput("");
+    setVoucherError("");
+    setStep(1);
+    setErrorMsg("");
+  };
 
   return (
     <PublicPageShell
@@ -441,165 +469,107 @@ export function OrderFormClient({
       activeNav="order-form"
       onLangChange={setLang}
     >
-      <section className="subpage-hero is-emerald intake-hero">
-        <div className="landing-inner">
-          <span className="subpage-eyebrow is-on-dark">
-            {t("FORM DATA PEMBUATAN CV | ARAHIN KARIER", "CV INTAKE FORM | ARAHIN KARIER")}
-          </span>
-          <h1>
-            {t("Isi data CV ATS terstruktur ", "Complete your ATS CV intake ")}
-            <span className="nowrap">{t("(Bagian A-N)", "(Sections A-N)")}</span>
-            {t(
-              ", langsung terhubung ke Spreadsheet & Lacak Order",
-              ", synced directly to Spreadsheet & Order Tracker",
-            )}
-          </h1>
-          <p className="subpage-lead is-on-dark">
-            {t(
-              "Santai, drafmu tersimpan otomatis di browser. Bagian yang belum relevan boleh dikosongkan. Setelah dikirim, Kode Lacak (/track) dan format WhatsApp langsung aktif.",
-              "Relax, your draft auto-saves as you type. Leave optional sections blank. Submitting instantly generates your Tracking Code (/track) and WhatsApp confirmation.",
-            )}
-          </p>
+      <header className="intake-header">
+        <div className="landing-inner intake-header-inner">
+          <div className="intake-header-copy">
+            <h1>{t("Kirim Data CV Kamu", "Send Your CV Details")}</h1>
+            <p>
+              {t(
+                "Isi bagian yang kamu punya saja, lalu lanjut konfirmasi pembayaran lewat WhatsApp. Drafmu tersimpan otomatis di perangkat ini.",
+                "Fill in what you have, then confirm payment on WhatsApp. Your draft saves automatically on this device.",
+              )}
+            </p>
+          </div>
 
           {!result && (
-            <ol
-              className="intake-flow-strip"
-              aria-label={t("Alur pemesanan jasa CV", "CV service order flow")}
-            >
-              <li>
-                <span className="intake-flow-num">1</span>
-                <div>
-                  <strong>{t("Isi Data CV", "Fill CV Details")}</strong>
-                  <span>{t("Pilih paket, cek voucher, isi bagian relevan", "Choose package, check voucher, fill relevant fields")}</span>
-                </div>
-              </li>
-              <li>
-                <span className="intake-flow-num">2</span>
-                <div>
-                  <strong>{t("Konfirmasi & Bayar via WA", "Confirm & Pay on WhatsApp")}</strong>
-                  <span>{t("Kirim kode order, lampiran foto/CV lama & pembayaran", "Send order code, attachments & payment confirmation")}</span>
-                </div>
-              </li>
-              <li>
-                <span className="intake-flow-num">3</span>
-                <div>
-                  <strong>{t("Pantau di /track", "Track Live on /track")}</strong>
-                  <span>
-                    {t(
-                      `Estimasi pengerjaan ${serviceEstimate}, progres real-time`,
-                      `Est. turnaround ${serviceEstimate}, live progress updates`,
-                    )}
-                  </span>
-                </div>
-              </li>
-            </ol>
-          )}
+            <div className="intake-header-controls">
+              <div
+                className="intake-segmented"
+                role="tablist"
+                aria-label={t("Cara pengisian data", "How to fill your details")}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={form.mode === "full"}
+                  className={`intake-seg-btn${form.mode === "full" ? " is-active" : ""}`}
+                  onClick={() => patch("mode", "full")}
+                >
+                  {t("Isi dari Awal (5 Langkah)", "Fill from Scratch (5 Steps)")}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={form.mode === "quick"}
+                  className={`intake-seg-btn${form.mode === "quick" ? " is-active" : ""}`}
+                  onClick={() => patch("mode", "quick")}
+                >
+                  {t("Punya CV Lama / LinkedIn", "I Have an Old CV / LinkedIn")}
+                </button>
+              </div>
 
-          {!result && (
-            <div className="intake-mode-bar">
-              <button
-                type="button"
-                className={
-                  form.mode === "quick"
-                    ? "intake-mode-btn is-active"
-                    : "intake-mode-btn"
-                }
-                aria-pressed={form.mode === "quick"}
-                onClick={() => patch("mode", "quick")}
-              >
-                <Zap size={16} strokeWidth={2.2} aria-hidden="true" />
-                <div>
-                  <strong>{t("Isi Cepat (Punya CV Lama / LinkedIn)", "Quick Fill (Have Old CV / LinkedIn)")}</strong>
-                  <span>{t("Cukup isi Target, Kontak, Link CV/LinkedIn & Catatan", "Only Target, Contact, Old CV/LinkedIn link & Notes")}</span>
-                </div>
-              </button>
-              <button
-                type="button"
-                className={
-                  form.mode === "full"
-                    ? "intake-mode-btn is-active"
-                    : "intake-mode-btn"
-                }
-                aria-pressed={form.mode === "full"}
-                onClick={() => patch("mode", "full")}
-              >
-                <FileText size={16} strokeWidth={2.2} aria-hidden="true" />
-                <div>
-                  <strong>{t("Wizard Lengkap 5 Langkah (Bagian A-N)", "Full 5-Step Wizard (Sections A-N)")}</strong>
-                  <span>{t("Lengkap dengan pancingan angka dampak, proyek, publikasi & sertifikasi", "Full prompts for metrics, projects, publications & certs")}</span>
-                </div>
-              </button>
+              {googleFormUrl && (
+                <a
+                  href={googleFormUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="intake-gform-link"
+                >
+                  <span>{t("Isi via Google Form", "Use Google Form instead")}</span>
+                  <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
+                </a>
+              )}
             </div>
           )}
-
-          {googleFormUrl && !result && (
-            <p className="intake-alt-link">
-              {t("Lebih nyaman pakai Google Form asli?", "Prefer the standalone Google Form?")}{" "}
-              <a href={googleFormUrl} target="_blank" rel="noopener noreferrer">
-                {t("Buka Google Form A-N", "Open Google Form A-N")}
-                <ArrowUpRight size={13} strokeWidth={2.2} aria-hidden="true" />
-              </a>
-            </p>
-          )}
         </div>
-      </section>
+      </header>
 
-      <section className="subpage-section">
+      <section className="intake-body-section">
         <div className="landing-inner">
           {result ? (
-            <article className="intake-success-card">
+            <div className="intake-success-wrap">
               <div className="intake-success-head">
-                <div className="intake-success-icon" aria-hidden="true">
-                  <CheckCircle2 size={28} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="track-code-badge">{result.trackingCode}</span>
-                  <h2>
-                    {t(
-                      "Data CV Berhasil Dikirim & Kode Lacak Aktif!",
-                      "CV Intake Submitted & Tracking Code Activated!",
-                    )}
-                  </h2>
-                  <p className="muted">
-                    {t(
-                      "Simpan kode pesananmu untuk memantau progres pengerjaan di halaman Lacak Order. Klik tombol WhatsApp di bawah untuk konfirmasi pembayaran & kirim lampiran foto/CV lama.",
-                      "Save your order code to track progress anytime. Click WhatsApp below to confirm payment and attach your photo or old CV.",
-                    )}
-                  </p>
-                </div>
+                <span className="track-code-badge">{result.trackingCode}</span>
+                <h2>
+                  {t("Data kamu sudah kami terima", "We received your CV details")}
+                </h2>
+                <p className="muted">
+                  {t(
+                    "Simpan kode pesanan di atas untuk memantau progres di halaman Lacak Order. Lanjut ke WhatsApp sekarang untuk konfirmasi pembayaran dan kirim foto atau CV lama bila ada.",
+                    "Keep the order code above to check progress on Track Order. Continue to WhatsApp now to confirm payment and send your photo or old CV if needed.",
+                  )}
+                </p>
               </div>
 
-              <div className="intake-sync-badges">
-                <span className="intake-sync-pill is-ok">
-                  <Check size={14} strokeWidth={2.4} aria-hidden="true" />
-                  {setupMode
-                    ? t(
-                        "Tersimpan di Lacak Order (/track) & Panel Admin (Mode Lokal)",
-                        "Saved in Order Tracker (/track) & Admin (Local Mode)",
-                      )
-                    : t(
-                        "Tersimpan Aman di Database Arahin Karier & Lacak Order (/track)",
-                        "Securely Saved in Arahin Karier Database & Order Tracker (/track)",
-                      )}
-                </span>
-                {result.sheetSynced && (
-                  <span className="intake-sync-pill is-ok">
-                    <FileSpreadsheet size={14} strokeWidth={2.2} aria-hidden="true" />
-                    {t(
-                      "Tersinkron Otomatis ke Google Spreadsheet",
-                      "Synced Automatically to Google Spreadsheet",
-                    )}
-                  </span>
-                )}
+              <dl className="intake-success-meta">
+                <div>
+                  <dt>{t("Paket", "Package")}</dt>
+                  <dd>
+                    {lang === "id"
+                      ? SERVICE_PRODUCT_LABELS[form.serviceProduct].id
+                      : SERVICE_PRODUCT_LABELS[form.serviceProduct].en}
+                  </dd>
+                </div>
                 {typeof result.estimatedTotalIdr === "number" && (
-                  <span className="intake-sync-pill">
-                    <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
-                    {t("Estimasi Total: ", "Est. Total: ")}
-                    <strong>{fmtRp(result.estimatedTotalIdr)}</strong>
-                    {result.voucherCode ? ` (${result.voucherCode})` : ""}
-                  </span>
+                  <div>
+                    <dt>{t("Estimasi biaya", "Estimated total")}</dt>
+                    <dd>
+                      {fmtRp(result.estimatedTotalIdr)}
+                      {result.voucherCode ? ` (${result.voucherCode})` : ""}
+                    </dd>
+                  </div>
                 )}
-              </div>
+                <div>
+                  <dt>{t("Status simpan", "Record status")}</dt>
+                  <dd>
+                    {setupMode
+                      ? t("Tersimpan lokal", "Saved locally")
+                      : result.sheetSynced
+                        ? t("Tersimpan di sistem & rekap tim", "Saved to order queue")
+                        : t("Tersimpan di sistem", "Saved to database")}
+                  </dd>
+                </div>
+              </dl>
 
               <div className="intake-success-actions">
                 <a
@@ -610,69 +580,73 @@ export function OrderFormClient({
                 >
                   <WhatsAppIcon size={17} brand={false} />
                   <span>
-                    {t("Konfirmasi & Kirim Lampiran ke WhatsApp", "Confirm & Send Attachments on WhatsApp")}
+                    {t("Konfirmasi & Bayar di WhatsApp", "Confirm & Pay on WhatsApp")}
                   </span>
                   <ArrowUpRight size={15} strokeWidth={2.2} aria-hidden="true" />
                 </a>
+                <Link
+                  href={`/track?code=${encodeURIComponent(result.trackingCode)}`}
+                  className="button outline"
+                >
+                  {t("Pantau di Lacak Order", "Open Track Order")}
+                </Link>
                 <button
                   type="button"
-                  className="outline"
+                  className="quiet"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(result.waSummary).catch(() => {});
+                    void navigator.clipboard
+                      ?.writeText(result.waSummary)
+                      .catch(() => {});
                     setCopied(true);
                     window.setTimeout(() => setCopied(false), 2000);
                   }}
                 >
                   {copied ? (
-                    <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                    <ClipboardCheck size={15} strokeWidth={2.2} aria-hidden="true" />
                   ) : (
-                    <Copy size={16} strokeWidth={2.2} aria-hidden="true" />
+                    <Copy size={15} strokeWidth={2.2} aria-hidden="true" />
                   )}
                   <span>
                     {copied
-                      ? t("Format WA Disalin!", "WhatsApp Text Copied!")
-                      : t("Salin Format WA Lengkap (A-N)", "Copy Full WhatsApp Text (A-N)")}
+                      ? t("Ringkasan disalin", "Summary copied")
+                      : t("Salin teks WA", "Copy WA summary")}
                   </span>
                 </button>
                 <button
                   type="button"
-                  className="outline"
+                  className="quiet"
                   onClick={() => {
                     const trackUrl = `${window.location.origin}/track?code=${encodeURIComponent(result.trackingCode)}`;
-                    void navigator.clipboard?.writeText(trackUrl).catch(() => {});
+                    void navigator.clipboard
+                      ?.writeText(trackUrl)
+                      .catch(() => {});
                     setCopiedLink(true);
                     window.setTimeout(() => setCopiedLink(false), 2000);
                   }}
                 >
                   {copiedLink ? (
-                    <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                    <ClipboardCheck size={15} strokeWidth={2.2} aria-hidden="true" />
                   ) : (
-                    <Link2 size={16} strokeWidth={2.2} aria-hidden="true" />
+                    <Link2 size={15} strokeWidth={2.2} aria-hidden="true" />
                   )}
                   <span>
                     {copiedLink
-                      ? t("Link Lacak Disalin!", "Tracking Link Copied!")
-                      : t("Salin Link Lacak", "Copy Tracking Link")}
+                      ? t("Link lacak disalin", "Tracking link copied")
+                      : t("Salin link lacak", "Copy tracking link")}
                   </span>
                 </button>
-                <Link
-                  href={`/track?code=${encodeURIComponent(result.trackingCode)}`}
-                  className="button outline"
-                >
-                  {t("Buka Halaman Lacak Order ->", "Open Tracking Page ->")}
-                </Link>
               </div>
 
               <details className="intake-wa-preview">
                 <summary>
-                  {t("Lihat pratinjau ringkasan format WhatsApp (A-N)", "Preview formatted WhatsApp summary (A-N)")}
+                  {t("Lihat ringkasan teks yang dikirim", "Preview order summary text")}
                 </summary>
                 <pre>{result.waSummary}</pre>
               </details>
-            </article>
+            </div>
           ) : (
-            <form onSubmit={handleSubmit} className="intake-form-shell" noValidate>
-              {/* Invisible anti-bot honeypot field */}
+            <form onSubmit={handleSubmit} className="intake-layout" noValidate>
+              {/* Invisible anti-bot honeypot */}
               <div
                 aria-hidden="true"
                 style={{
@@ -693,1117 +667,1177 @@ export function OrderFormClient({
                   onChange={(e) => setHp(e.target.value)}
                 />
               </div>
-              {/* Top Utility Bar: Auto-save status & Reset */}
-              <div className="intake-util-bar">
-                <span className="intake-autosave-note">
-                  <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" />
-                  {t(
-                    "Draf aman tersimpan otomatis. Kosongkan saja bagian yang belum relevan.",
-                    "Draft auto-saved safely. Skip any section that does not apply.",
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="quiet intake-reset-btn"
-                  onClick={() => {
-                    clearLocalIntakeDraft();
-                    setForm({
-                      ...DEFAULT_CV_INTAKE,
-                      mode: form.mode,
-                      serviceProduct: form.serviceProduct,
-                    });
-                    setAppliedVoucher(null);
-                    setVoucherInput("");
-                    setVoucherError("");
-                    setStep(1);
-                    setErrorMsg("");
-                  }}
-                >
-                  <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>{t("Reset Draf", "Reset Draft")}</span>
-                </button>
-              </div>
 
-              {form.mode === "full" && (
-                <nav
-                  className="intake-stepper"
-                  aria-label={t("Langkah pengisian form CV", "CV intake form steps")}
-                >
-                  {FULL_STEPS.map((st) => (
-                    <button
-                      key={st.num}
-                      type="button"
-                      className={`intake-step-tab${step === st.num ? " is-active" : ""}${st.num < step ? " is-done" : ""}`}
-                      aria-current={step === st.num ? "step" : undefined}
-                      onClick={() => {
-                        if (st.num > 1 && step === 1) {
-                          const err = validateCoreFields();
-                          if (err) {
-                            setErrorMsg(err);
-                            return;
-                          }
-                        }
-                        setErrorMsg("");
-                        setStep(st.num);
-                      }}
-                    >
-                      <span className="intake-step-num">{st.num}</span>
-                      <span className="intake-step-label">{t(st.id, st.en)}</span>
-                    </button>
-                  ))}
-                </nav>
-              )}
-
-              {errorMsg && (
-                <div className="track-alert" role="alert">
-                  <p>{errorMsg}</p>
-                </div>
-              )}
-
-              {/* STEP 1 (or Quick Mode): A. Target Karier & B. Identitas */}
-              {(form.mode === "quick" || step === 1) && (
-                <div className="intake-section-stack">
-                  <fieldset className="intake-card">
-                    <legend>{t("A. Target Karier & Konfigurasi CV", "A. Career Target & CV Setup")}</legend>
-                    <div className="intake-grid">
-                      <label className="intake-field">
-                        <span>{t("Paket Layanan *", "Service Package *")}</span>
-                        <select
-                          value={form.serviceProduct}
-                          onChange={(e) => {
-                            const nextProd = e.target
-                              .value as CvIntakeData["serviceProduct"];
-                            patch("serviceProduct", nextProd);
-                            if (appliedVoucher) {
-                              void applyVoucherCode(appliedVoucher.code, nextProd);
+              <div className="intake-main-col">
+                {form.mode === "full" && (
+                  <nav
+                    className="intake-step-bar"
+                    aria-label={t("Langkah pengisian", "Form steps")}
+                  >
+                    {FULL_STEPS.map((st) => (
+                      <button
+                        key={st.num}
+                        type="button"
+                        className={`intake-step-tab${step === st.num ? " is-active" : ""}${st.num < step ? " is-done" : ""}`}
+                        aria-current={step === st.num ? "step" : undefined}
+                        onClick={() => {
+                          if (st.num > 1 && step === 1) {
+                            const err = validateCoreFields();
+                            if (err) {
+                              setErrorMsg(err);
+                              return;
                             }
-                          }}
-                        >
-                          <option value="cv">
-                            {t("Jasa CV PDF ATS", "ATS CV PDF Service")} ({fmtRp(servicePrices.cv)})
-                          </option>
-                          <option value="bundle">
-                            {t("Paket CV + Surat Lamaran", "CV + Cover Letter Bundle")} ({fmtRp(servicePrices.bundle)} · {t("Paling Laris", "Best Seller")})
-                          </option>
-                          <option value="review">
-                            {t("Review & Bedah CV", "CV Review & Audit")} ({fmtRp(servicePrices.review)})
-                          </option>
-                          <option value="linkedin">
-                            {t("Rebranding Profil LinkedIn", "LinkedIn Profile Makeover")} ({fmtRp(servicePrices.linkedin)})
-                          </option>
-                        </select>
-                      </label>
-                      <div className="intake-field is-full intake-price-box">
-                        <div className="intake-price-summary">
-                          <div>
-                            <span className="intake-price-kicker">
-                              {t("Ringkasan Estimasi Biaya", "Estimated Service Total")}
-                            </span>
-                            <div className="intake-price-values">
-                              {appliedVoucher && appliedVoucher.discountAmount > 0 && (
-                                <span className="intake-price-strike">
-                                  {fmtRp(basePrice)}
-                                </span>
-                              )}
-                              <strong className="intake-price-total">
-                                {fmtRp(effectiveTotal)}
-                              </strong>
-                              {appliedVoucher && appliedVoucher.discountAmount > 0 && (
-                                <span className="intake-price-saved">
-                                  {t("Hemat", "Save")} {fmtRp(appliedVoucher.discountAmount)}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <span className="intake-price-meta">
+                          }
+                          setErrorMsg("");
+                          setStep(st.num);
+                        }}
+                      >
+                        <span className="intake-step-idx">{st.num}</span>
+                        <span>{t(st.id, st.en)}</span>
+                      </button>
+                    ))}
+                  </nav>
+                )}
+
+                {errorMsg && (
+                  <p className="intake-inline-alert" role="alert">
+                    {errorMsg}
+                  </p>
+                )}
+
+                {/* STEP 1 (or Quick Mode): Target & Kontak */}
+                {(form.mode === "quick" || step === 1) && (
+                  <>
+                    <section className="intake-group is-first">
+                      <div className="intake-group-head">
+                        <h2>{t("Target Lowongan", "Job Target")}</h2>
+                        <p>
+                          {t(
+                            "Kolom bertanda * wajib diisi. Sisanya boleh kamu lewati kalau belum perlu.",
+                            "Fields marked with * are required. Skip anything else that does not apply.",
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="intake-grid">
+                        <label className="intake-field">
+                          <span>{t("Posisi yang dilamar *", "Target role *")}</span>
+                          <input
+                            required
+                            value={form.targetRole}
+                            onChange={(e) => patch("targetRole", e.target.value)}
+                            placeholder={t(
+                              "Misal: Staff Administrasi, Frontend Developer",
+                              "e.g. Admin Staff, Frontend Developer",
+                            )}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Keperluan CV *", "Purpose *")}</span>
+                          <select
+                            value={form.purpose}
+                            onChange={(e) => patch("purpose", e.target.value)}
+                          >
+                            <option value="Kerja Full-time">Kerja Full-time</option>
+                            <option value="Magang / MBKM">Magang / MBKM</option>
+                            <option value="Beasiswa">Beasiswa</option>
+                            <option value="Pertukaran Pelajar / Mahasiswa">
+                              Pertukaran Pelajar / Mahasiswa
+                            </option>
+                            <option value="Freelance / Proyek Klien">
+                              Freelance / Proyek Klien
+                            </option>
+                          </select>
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Posisi alternatif", "Alternative role")}</span>
+                          <input
+                            value={form.altRole}
+                            onChange={(e) => patch("altRole", e.target.value)}
+                            placeholder={t("Opsional, misal: UI/UX Designer", "Optional, e.g. UI/UX Designer")}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Industri / perusahaan incaran", "Target industry / company")}</span>
+                          <input
+                            value={form.industry}
+                            onChange={(e) => patch("industry", e.target.value)}
+                            placeholder={t("Misal: BUMN, perbankan, teknologi", "e.g. Banking, tech, FMCG")}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Bahasa CV", "CV language")}</span>
+                          <select
+                            value={form.cvLanguage}
+                            onChange={(e) =>
+                              patch(
+                                "cvLanguage",
+                                e.target.value as CvIntakeData["cvLanguage"],
+                              )
+                            }
+                          >
+                            <option value="Indonesia">Bahasa Indonesia</option>
+                            <option value="Inggris">Bahasa Inggris</option>
+                            <option value="Keduanya (ID + EN)">Keduanya (ID + EN)</option>
+                          </select>
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Jumlah halaman", "Page length")}</span>
+                          <select
+                            value={form.targetPages}
+                            onChange={(e) => patch("targetPages", e.target.value)}
+                          >
+                            <option value="Serahkan ke tim">Serahkan ke tim (disarankan)</option>
+                            <option value="1 halaman ringkas">1 halaman ringkas</option>
+                            <option value="2 halaman ideal">2 halaman</option>
+                            <option value="3 halaman lengkap">3 halaman lengkap</option>
+                          </select>
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Pakai foto formal?", "Include formal photo?")}</span>
+                          <select
+                            value={form.includePhoto}
+                            onChange={(e) =>
+                              patch(
+                                "includePhoto",
+                                e.target.value as CvIntakeData["includePhoto"],
+                              )
+                            }
+                          >
+                            <option value="Tanpa foto">Tanpa foto (standar ATS)</option>
+                            <option value="Ya, saya kirim fotonya">Ya, saya kirim di WhatsApp</option>
+                          </select>
+                        </label>
+                        <label className="intake-field is-full">
+                          <span>
                             {t(
-                              "Pembayaran dikonfirmasi lewat WhatsApp setelah submit (QRIS / Transfer).",
-                              "Payment confirmed via WhatsApp after submitting (QRIS / Transfer).",
+                              "Link atau syarat lowongan yang dilamar",
+                              "Job posting link or requirements",
                             )}
                           </span>
+                          <textarea
+                            rows={3}
+                            value={form.jobDescription}
+                            onChange={(e) => patch("jobDescription", e.target.value)}
+                            placeholder={t(
+                              "Opsional. Tempel syarat lowongan supaya kata kunci CV lebih cocok dengan kebutuhan HRD.",
+                              "Optional. Paste job requirements so we match recruiter keywords.",
+                            )}
+                          />
+                        </label>
+                      </div>
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Kontak & Tautan", "Contact & Links")}</h2>
+                      </div>
+                      <div className="intake-grid">
+                        <label className="intake-field">
+                          <span>{t("Nama lengkap *", "Full name *")}</span>
+                          <input
+                            required
+                            value={form.fullName}
+                            onChange={(e) => patch("fullName", e.target.value)}
+                            placeholder="Raka Pratama, S.Kom."
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Titel singkat di bawah nama", "Headline under name")}</span>
+                          <input
+                            value={form.headline}
+                            onChange={(e) => patch("headline", e.target.value)}
+                            placeholder="Frontend Developer | UI/UX Designer"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Nomor WhatsApp aktif *", "Active WhatsApp *")}</span>
+                          <input
+                            required
+                            type="tel"
+                            value={form.phone}
+                            onChange={(e) => patch("phone", e.target.value)}
+                            placeholder="08xxxxxxxxxx"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Email *", "Email *")}</span>
+                          <input
+                            required
+                            type="email"
+                            value={form.email}
+                            onChange={(e) => patch("email", e.target.value)}
+                            placeholder="nama@email.com"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Kota domisili *", "City *")}</span>
+                          <input
+                            required
+                            value={form.domicile}
+                            onChange={(e) => patch("domicile", e.target.value)}
+                            placeholder="Surabaya, Jawa Timur"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Link LinkedIn", "LinkedIn URL")}</span>
+                          <input
+                            value={form.linkedinUrl}
+                            onChange={(e) => patch("linkedinUrl", e.target.value)}
+                            placeholder="https://linkedin.com/in/..."
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Link portofolio / GitHub", "Portfolio / GitHub URL")}</span>
+                          <input
+                            value={form.portfolioUrl}
+                            onChange={(e) => patch("portfolioUrl", e.target.value)}
+                            placeholder="https://..."
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>
+                            {t("Link CV lama / Drive berkas", "Old CV / Drive link")}
+                          </span>
+                          <input
+                            value={form.oldCvLink}
+                            onChange={(e) => patch("oldCvLink", e.target.value)}
+                            placeholder="https://drive.google.com/..."
+                          />
+                        </label>
+                      </div>
+                    </section>
+                  </>
+                )}
+
+                {/* STEP 2: Profil & Pendidikan */}
+                {form.mode === "full" && step === 2 && (
+                  <>
+                    <section className="intake-group is-first">
+                      <div className="intake-group-head">
+                        <h2>{t("Ringkasan Tentang Kamu", "About You")}</h2>
+                        <p>
+                          {t(
+                            "Tulis pakai bahasa sehari-hari saja, tim kami yang merapikannya jadi kalimat profesional.",
+                            "Write in plain language; our writers will polish it into recruiter-ready copy.",
+                          )}
+                        </p>
+                      </div>
+                      <div className="intake-grid">
+                        <label className="intake-field is-full">
+                          <span>{t("Status saat ini & latar belakang", "Current status & background")}</span>
+                          <textarea
+                            rows={2}
+                            value={form.currentStatus}
+                            onChange={(e) => patch("currentStatus", e.target.value)}
+                            placeholder={t(
+                              "Misal: Fresh graduate Akuntansi, atau 2 tahun pengalaman admin gudang",
+                              "e.g. Accounting fresh graduate, or 2 years in warehouse admin",
+                            )}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("3 keahlian paling menonjol", "Top 3 strengths")}</span>
+                          <input
+                            value={form.topStrengths}
+                            onChange={(e) => patch("topStrengths", e.target.value)}
+                            placeholder="Excel, laporan keuangan, negosiasi vendor"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Gaya paragraf profil", "Summary tone")}</span>
+                          <select
+                            value={form.summaryStyle}
+                            onChange={(e) =>
+                              patch(
+                                "summaryStyle",
+                                e.target.value as CvIntakeData["summaryStyle"],
+                              )
+                            }
+                          >
+                            <option value="Padat dengan highlight pencapaian">
+                              Padat dengan angka pencapaian
+                            </option>
+                            <option value="Naratif bersih tanpa angka">
+                              Naratif bersih tanpa angka
+                            </option>
+                          </select>
+                        </label>
+                        <label className="intake-field is-full">
+                          <span>{t("Kontribusi yang ingin kamu tawarkan", "Value you want to bring")}</span>
+                          <textarea
+                            rows={2}
+                            value={form.careerFocus}
+                            onChange={(e) => patch("careerFocus", e.target.value)}
+                            placeholder={t(
+                              "Opsional. Masalah apa yang biasanya kamu bantu bereskan di tim?",
+                              "Optional. What problems do you help teams solve?",
+                            )}
+                          />
+                        </label>
+                      </div>
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head is-row">
+                        <div>
+                          <h2>{t("Pendidikan", "Education")}</h2>
+                          <p>{t("Urutkan dari yang paling terakhir.", "Start with the most recent.")}</p>
                         </div>
-                        <div className="intake-voucher-row">
-                          <label className="intake-voucher-input-wrap">
-                            <Tag size={15} strokeWidth={2.2} aria-hidden="true" />
-                            <input
-                              type="text"
-                              value={voucherInput}
-                              onChange={(e) => {
-                                setVoucherInput(e.target.value.toUpperCase());
-                                setVoucherError("");
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void applyVoucherCode();
-                                }
-                              }}
-                              placeholder={t(
-                                "Punya kode voucher? (misal: ARAHIN5K)",
-                                "Have a voucher code? (e.g. ARAHIN5K)",
-                              )}
-                              aria-label={t("Kode voucher promo", "Promo voucher code")}
-                            />
-                          </label>
+                        {form.educations.length < 5 && (
                           <button
                             type="button"
-                            className="outline intake-voucher-apply-btn"
-                            disabled={voucherBusy || !voucherInput.trim()}
-                            onClick={() => void applyVoucherCode()}
+                            className="quiet intake-add-link"
+                            onClick={() =>
+                              patch("educations", [
+                                ...form.educations,
+                                { ...EMPTY_EDUCATION },
+                              ])
+                            }
                           >
-                            {voucherBusy
-                              ? t("Memeriksa...", "Checking...")
-                              : t("Terapkan", "Apply")}
+                            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                            <span>{t("Tambah pendidikan", "Add education")}</span>
                           </button>
-                          {appliedVoucher && (
-                            <button
-                              type="button"
-                              className="quiet intake-voucher-clear-btn"
-                              onClick={clearVoucher}
-                              aria-label={t("Hapus voucher", "Remove voucher")}
-                            >
-                              <X size={14} strokeWidth={2.2} aria-hidden="true" />
-                              <span>{t("Hapus", "Remove")}</span>
-                            </button>
-                          )}
-                        </div>
-                        {appliedVoucher && (
-                          <p className="intake-voucher-ok" role="status">
-                            <Check size={14} strokeWidth={2.4} aria-hidden="true" />
-                            <span>
-                              {t("Voucher", "Voucher")} <strong>{appliedVoucher.code}</strong>{" "}
-                              {t("aktif!", "applied!")}{" "}
-                              {t(appliedVoucher.noteId, appliedVoucher.noteEn)}
-                            </span>
-                          </p>
-                        )}
-                        {voucherError && (
-                          <p className="intake-voucher-err" role="alert">
-                            {voucherError}
-                          </p>
                         )}
                       </div>
-                      <label className="intake-field">
-                        <span>{t("Tujuan penggunaan CV *", "CV Purpose *")}</span>
-                        <select
-                          value={form.purpose}
-                          onChange={(e) => patch("purpose", e.target.value)}
-                        >
-                          <option value="Kerja Full-time">Kerja Full-time</option>
-                          <option value="Magang / MBKM">Magang / MBKM</option>
-                          <option value="Beasiswa">Beasiswa</option>
-                          <option value="Pertukaran Pelajar / Mahasiswa">Pertukaran Pelajar / Mahasiswa</option>
-                          <option value="Freelance / Proyek Klien">Freelance / Proyek Klien</option>
-                        </select>
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Target posisi / role utama *", "Primary target role *")}</span>
-                        <input
-                          required
-                          value={form.targetRole}
-                          onChange={(e) => patch("targetRole", e.target.value)}
-                          placeholder={t("Contoh: Frontend Developer / Staff Administrasi", "e.g. Frontend Developer / Admin Staff")}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Target posisi alternatif (opsional)", "Alternative role (optional)")}</span>
-                        <input
-                          value={form.altRole}
-                          onChange={(e) => patch("altRole", e.target.value)}
-                          placeholder={t("Contoh: UI/UX Designer", "e.g. UI/UX Designer")}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Bidang industri / perusahaan incaran", "Target industry / company")}</span>
-                        <input
-                          value={form.industry}
-                          onChange={(e) => patch("industry", e.target.value)}
-                          placeholder={t("Contoh: Perbankan BUMN, Teknologi/SaaS, FMCG", "e.g. Banking, Tech/SaaS, FMCG")}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Bahasa CV", "CV Language")}</span>
-                        <select
-                          value={form.cvLanguage}
-                          onChange={(e) =>
-                            patch(
-                              "cvLanguage",
-                              e.target.value as CvIntakeData["cvLanguage"],
-                            )
-                          }
-                        >
-                          <option value="Indonesia">Bahasa Indonesia</option>
-                          <option value="Inggris">Bahasa Inggris (English)</option>
-                          <option value="Keduanya (ID + EN)">Keduanya (ID + EN)</option>
-                        </select>
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Target jumlah halaman", "Target page length")}</span>
-                        <select
-                          value={form.targetPages}
-                          onChange={(e) => patch("targetPages", e.target.value)}
-                        >
-                          <option value="Serahkan ke tim">Serahkan ke tim (Rekomendasi)</option>
-                          <option value="1 halaman ringkas">1 halaman ringkas</option>
-                          <option value="2 halaman ideal">2 halaman ideal</option>
-                          <option value="3 halaman lengkap">3 halaman lengkap</option>
-                        </select>
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Foto formal di CV", "Formal photo")}</span>
-                        <select
-                          value={form.includePhoto}
-                          onChange={(e) =>
-                            patch(
-                              "includePhoto",
-                              e.target.value as CvIntakeData["includePhoto"],
-                            )
-                          }
-                        >
-                          <option value="Tanpa foto">Tanpa foto (Standar ATS murni)</option>
-                          <option value="Ya, saya kirim fotonya">Ya, saya kirim fotonya lewat WA</option>
-                        </select>
-                      </label>
+
+                      {form.educations.map((edu, idx) => (
+                        <div key={idx} className="intake-repeat-item">
+                          <div className="intake-repeat-head">
+                            <strong>{t(`Pendidikan ${idx + 1}`, `Education ${idx + 1}`)}</strong>
+                            {form.educations.length > 1 && (
+                              <button
+                                type="button"
+                                className="quiet intake-del-btn"
+                                onClick={() =>
+                                  patch(
+                                    "educations",
+                                    form.educations.filter((_, i) => i !== idx),
+                                  )
+                                }
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span>{t("Hapus", "Remove")}</span>
+                              </button>
+                            )}
+                          </div>
+                          <div className="intake-grid">
+                            <label className="intake-field">
+                              <span>{t("Kampus / sekolah & kota", "School / university & city")}</span>
+                              <input
+                                value={edu.institution}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, institution: e.target.value };
+                                  patch("educations", next);
+                                }}
+                                placeholder="Universitas Airlangga, Surabaya"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Jenjang & jurusan", "Degree & major")}</span>
+                              <input
+                                value={edu.major}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, major: e.target.value };
+                                  patch("educations", next);
+                                }}
+                                placeholder="S1 Manajemen"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Tahun masuk - lulus", "Start - end year")}</span>
+                              <input
+                                value={edu.period}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, period: e.target.value };
+                                  patch("educations", next);
+                                }}
+                                placeholder="2022 - 2026"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("IPK / nilai rata-rata", "GPA / score")}</span>
+                              <input
+                                value={edu.gpa}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, gpa: e.target.value };
+                                  patch("educations", next);
+                                }}
+                                placeholder="3.75 / 4.00"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Tugas akhir / mata kuliah relevan", "Thesis / coursework")}</span>
+                              <input
+                                value={edu.focus}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, focus: e.target.value };
+                                  patch("educations", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Beasiswa / predikat akademik", "Honors / scholarships")}</span>
+                              <input
+                                value={edu.achievements}
+                                onChange={(e) => {
+                                  const next = [...form.educations];
+                                  next[idx] = { ...edu, achievements: e.target.value };
+                                  patch("educations", next);
+                                }}
+                                placeholder="Cumlaude / Beasiswa Unggulan"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+                  </>
+                )}
+
+                {/* STEP 3: Pengalaman & Proyek */}
+                {form.mode === "full" && step === 3 && (
+                  <>
+                    <section className="intake-group is-first">
+                      <div className="intake-group-head is-row">
+                        <div>
+                          <h2>{t("Pengalaman Kerja & Magang", "Work & Internship Experience")}</h2>
+                          <p>
+                            {t(
+                              "Sertakan angka kalau ingat (jumlah klien, persen kenaikan, ukuran tim). Kalau tidak, ceritakan saja tugas utamamu.",
+                              "Include numbers if you remember them (clients, % growth, team size). Otherwise just describe what you did.",
+                            )}
+                          </p>
+                        </div>
+                        {form.experiences.length < 8 && (
+                          <button
+                            type="button"
+                            className="quiet intake-add-link"
+                            onClick={() =>
+                              patch("experiences", [
+                                ...form.experiences,
+                                { ...EMPTY_EXPERIENCE },
+                              ])
+                            }
+                          >
+                            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                            <span>{t("Tambah pengalaman", "Add experience")}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {form.experiences.map((exp, idx) => (
+                        <div key={idx} className="intake-repeat-item">
+                          <div className="intake-repeat-head">
+                            <strong>{t(`Pengalaman ${idx + 1}`, `Experience ${idx + 1}`)}</strong>
+                            {form.experiences.length > 1 && (
+                              <button
+                                type="button"
+                                className="quiet intake-del-btn"
+                                onClick={() =>
+                                  patch(
+                                    "experiences",
+                                    form.experiences.filter((_, i) => i !== idx),
+                                  )
+                                }
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span>{t("Hapus", "Remove")}</span>
+                              </button>
+                            )}
+                          </div>
+                          <div className="intake-grid">
+                            <label className="intake-field">
+                              <span>{t("Jenis", "Type")}</span>
+                              <select
+                                value={exp.kind}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, kind: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                              >
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Magang">Magang</option>
+                                <option value="Freelance">Freelance</option>
+                                <option value="Usaha Sendiri">Usaha Sendiri</option>
+                              </select>
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Jabatan / posisi", "Job title")}</span>
+                              <input
+                                value={exp.role}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, role: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                                placeholder="Social Media Specialist Intern"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Perusahaan / instansi", "Company / organization")}</span>
+                              <input
+                                value={exp.company}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, company: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Lokasi & periode", "Location & dates")}</span>
+                              <input
+                                value={exp.period}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, period: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                                placeholder="Jakarta (Remote), Jan 2025 - Des 2025"
+                              />
+                            </label>
+                            <label className="intake-field is-full">
+                              <span>{t("Tugas sehari-hari", "Daily responsibilities")}</span>
+                              <textarea
+                                rows={2}
+                                value={exp.duties}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, duties: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field is-full">
+                              <span>{t("Hasil atau angka yang dicapai", "Measurable results")}</span>
+                              <textarea
+                                rows={2}
+                                value={exp.metrics}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, metrics: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                                placeholder="Tangani 12 klien/bulan, naikkan engagement Instagram 35% dalam 3 bulan"
+                              />
+                            </label>
+                            <label className="intake-field is-full">
+                              <span>{t("Tools / software yang dipakai", "Tools used")}</span>
+                              <input
+                                value={exp.tools}
+                                onChange={(e) => {
+                                  const next = [...form.experiences];
+                                  next[idx] = { ...exp, tools: e.target.value };
+                                  patch("experiences", next);
+                                }}
+                                placeholder="Figma, Excel, Notion, Meta Business Suite"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head is-row">
+                        <div>
+                          <h2>{t("Proyek / Portofolio", "Projects & Portfolio")}</h2>
+                          <p>{t("Opsional. Cocok untuk tugas kuliah, proyek klien, atau karya pribadi.", "Optional. Great for coursework, freelance work, or side projects.")}</p>
+                        </div>
+                        {form.projects.length < 8 && (
+                          <button
+                            type="button"
+                            className="quiet intake-add-link"
+                            onClick={() =>
+                              patch("projects", [
+                                ...form.projects,
+                                { ...EMPTY_PROJECT },
+                              ])
+                            }
+                          >
+                            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                            <span>{t("Tambah proyek", "Add project")}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {form.projects.map((proj, idx) => (
+                        <div key={idx} className="intake-repeat-item">
+                          <div className="intake-repeat-head">
+                            <strong>{t(`Proyek ${idx + 1}`, `Project ${idx + 1}`)}</strong>
+                            {form.projects.length > 1 && (
+                              <button
+                                type="button"
+                                className="quiet intake-del-btn"
+                                onClick={() =>
+                                  patch(
+                                    "projects",
+                                    form.projects.filter((_, i) => i !== idx),
+                                  )
+                                }
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span>{t("Hapus", "Remove")}</span>
+                              </button>
+                            )}
+                          </div>
+                          <div className="intake-grid">
+                            <label className="intake-field">
+                              <span>{t("Nama proyek", "Project name")}</span>
+                              <input
+                                value={proj.name}
+                                onChange={(e) => {
+                                  const next = [...form.projects];
+                                  next[idx] = { ...proj, name: e.target.value };
+                                  patch("projects", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Peran & waktu", "Role & date")}</span>
+                              <input
+                                value={proj.role}
+                                onChange={(e) => {
+                                  const next = [...form.projects];
+                                  next[idx] = { ...proj, role: e.target.value };
+                                  patch("projects", next);
+                                }}
+                                placeholder="Lead Designer, Okt 2025"
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Link demo / GitHub / Behance", "Project link")}</span>
+                              <input
+                                value={proj.link}
+                                onChange={(e) => {
+                                  const next = [...form.projects];
+                                  next[idx] = { ...proj, link: e.target.value };
+                                  patch("projects", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Tools / teknologi", "Tools / stack")}</span>
+                              <input
+                                value={proj.tools}
+                                onChange={(e) => {
+                                  const next = [...form.projects];
+                                  next[idx] = { ...proj, tools: e.target.value };
+                                  patch("projects", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field is-full">
+                              <span>{t("Ringkasan pengerjaan & hasil", "What you built & outcome")}</span>
+                              <textarea
+                                rows={2}
+                                value={proj.description}
+                                onChange={(e) => {
+                                  const next = [...form.projects];
+                                  next[idx] = { ...proj, description: e.target.value };
+                                  patch("projects", next);
+                                }}
+                                placeholder="Merancang 24 layar aplikasi pemesanan kelas, diuji ke 15 pengguna"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+                  </>
+                )}
+
+                {/* STEP 4: Organisasi, Duta, Prestasi & Publikasi */}
+                {form.mode === "full" && step === 4 && (
+                  <>
+                    <section className="intake-group is-first">
+                      <div className="intake-group-head is-row">
+                        <div>
+                          <h2>{t("Organisasi & Kepanitiaan", "Organizations & Volunteering")}</h2>
+                          <p>{t("Semua bagian di langkah ini opsional. Lewati kalau tidak ada.", "Everything in this step is optional. Skip what you do not have.")}</p>
+                        </div>
+                        {form.organizations.length < 8 && (
+                          <button
+                            type="button"
+                            className="quiet intake-add-link"
+                            onClick={() =>
+                              patch("organizations", [
+                                ...form.organizations,
+                                { ...EMPTY_ORGANIZATION },
+                              ])
+                            }
+                          >
+                            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                            <span>{t("Tambah organisasi", "Add organization")}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {form.organizations.map((org, idx) => (
+                        <div key={idx} className="intake-repeat-item">
+                          <div className="intake-repeat-head">
+                            <strong>{t(`Organisasi ${idx + 1}`, `Organization ${idx + 1}`)}</strong>
+                            {form.organizations.length > 1 && (
+                              <button
+                                type="button"
+                                className="quiet intake-del-btn"
+                                onClick={() =>
+                                  patch(
+                                    "organizations",
+                                    form.organizations.filter((_, i) => i !== idx),
+                                  )
+                                }
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span>{t("Hapus", "Remove")}</span>
+                              </button>
+                            )}
+                          </div>
+                          <div className="intake-grid">
+                            <label className="intake-field">
+                              <span>{t("Jabatan / divisi", "Role / division")}</span>
+                              <input
+                                value={org.role}
+                                onChange={(e) => {
+                                  const next = [...form.organizations];
+                                  next[idx] = { ...org, role: e.target.value };
+                                  patch("organizations", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field">
+                              <span>{t("Nama organisasi & periode", "Organization & dates")}</span>
+                              <input
+                                value={org.organization}
+                                onChange={(e) => {
+                                  const next = [...form.organizations];
+                                  next[idx] = { ...org, organization: e.target.value };
+                                  patch("organizations", next);
+                                }}
+                              />
+                            </label>
+                            <label className="intake-field is-full">
+                              <span>{t("Tanggung jawab & hasil", "Responsibilities & scale")}</span>
+                              <textarea
+                                rows={2}
+                                value={org.duties}
+                                onChange={(e) => {
+                                  const next = [...form.organizations];
+                                  next[idx] = { ...org, duties: e.target.value };
+                                  patch("organizations", next);
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Program Duta, Asisten, atau Mentoring", "Ambassador, Assistant, or Mentoring")}</h2>
+                      </div>
+                      <div className="intake-grid">
+                        <label className="intake-field">
+                          <span>{t("Nama program & penyelenggara", "Program & organizer")}</span>
+                          <input
+                            value={form.ambassadorProgram}
+                            onChange={(e) => patch("ambassadorProgram", e.target.value)}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Tahun & link bukti", "Year & link")}</span>
+                          <input
+                            value={form.ambassadorYearLink}
+                            onChange={(e) => patch("ambassadorYearLink", e.target.value)}
+                          />
+                        </label>
+                        <label className="intake-field is-full">
+                          <span>{t("Selektivitas & kontribusi", "Selection & contribution")}</span>
+                          <textarea
+                            rows={2}
+                            value={form.ambassadorImpact}
+                            onChange={(e) => patch("ambassadorImpact", e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Prestasi & Penghargaan", "Awards & Honors")}</h2>
+                      </div>
                       <label className="intake-field is-full">
-                        <span>
-                          {t(
-                            "Link / teks Job Description lowongan yang dilamar (opsional, untuk optimasi keyword ATS)",
-                            "Job description link or text (optional, for ATS keyword matching)",
-                          )}
-                        </span>
+                        <span>{t("Tulis peringkat, nama lomba, penyelenggara, dan tahun", "List rank, competition, organizer, and year")}</span>
                         <textarea
                           rows={3}
-                          value={form.jobDescription}
-                          onChange={(e) => patch("jobDescription", e.target.value)}
-                          placeholder={t(
-                            "Tempel link lowongan atau persyaratan utama dari lowongan incaranmu...",
-                            "Paste job posting link or key qualifications...",
-                          )}
+                          value={form.achievements}
+                          onChange={(e) => patch("achievements", e.target.value)}
+                          placeholder={"1. Juara 1 | UI/UX National Competition | Kemendikbud | Nov 2025\n2. ..."}
                         />
                       </label>
-                    </div>
-                  </fieldset>
+                    </section>
 
-                  <fieldset className="intake-card">
-                    <legend>{t("B. Identitas & Tautan Profesional", "B. Identity & Professional Links")}</legend>
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Publikasi / Karya Ilmiah / HKI", "Publications & Research")}</h2>
+                      </div>
+                      <div className="intake-grid">
+                        <label className="intake-field">
+                          <span>{t("Peran", "Role")}</span>
+                          <input
+                            value={form.publicationRole}
+                            onChange={(e) => patch("publicationRole", e.target.value)}
+                            placeholder="Penulis utama / Pemegang HKI"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Judul karya", "Title")}</span>
+                          <input
+                            value={form.publicationTitle}
+                            onChange={(e) => patch("publicationTitle", e.target.value)}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Jurnal / konferensi / penerbit", "Journal / publisher")}</span>
+                          <input
+                            value={form.publicationVenue}
+                            onChange={(e) => patch("publicationVenue", e.target.value)}
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Tahun & link DOI / Scholar", "Date & DOI / Scholar URL")}</span>
+                          <input
+                            value={form.publicationLink}
+                            onChange={(e) => patch("publicationLink", e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    </section>
+                  </>
+                )}
+
+                {/* STEP 5: Skills, Sertifikasi, Referensi */}
+                {form.mode === "full" && step === 5 && (
+                  <>
+                    <section className="intake-group is-first">
+                      <div className="intake-group-head">
+                        <h2>{t("Keahlian & Bahasa", "Skills & Languages")}</h2>
+                      </div>
+                      <div className="intake-grid">
+                        <label className="intake-field">
+                          <span>{t("Keahlian inti (hard skills)", "Core hard skills")}</span>
+                          <textarea
+                            rows={2}
+                            value={form.hardSkills}
+                            onChange={(e) => patch("hardSkills", e.target.value)}
+                            placeholder="Wireframing, laporan keuangan, digital ads"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Software / tools / bahasa pemrograman", "Software & tools")}</span>
+                          <textarea
+                            rows={2}
+                            value={form.softwareTools}
+                            onChange={(e) => patch("softwareTools", e.target.value)}
+                            placeholder="Figma, Excel (Pivot, VLOOKUP), React, SQL"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Soft skills utama", "Key soft skills")}</span>
+                          <input
+                            value={form.softSkills}
+                            onChange={(e) => patch("softSkills", e.target.value)}
+                            placeholder="Problem solving, koordinasi lintas tim"
+                          />
+                        </label>
+                        <label className="intake-field">
+                          <span>{t("Bahasa & skor tes (jika ada)", "Languages & test scores")}</span>
+                          <input
+                            value={form.languages}
+                            onChange={(e) => patch("languages", e.target.value)}
+                            placeholder="Indonesia (Aktif), Inggris (TOEFL ITP 560)"
+                          />
+                        </label>
+                      </div>
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Sertifikasi & Pelatihan", "Certifications & Training")}</h2>
+                      </div>
+                      <label className="intake-field is-full">
+                        <span>{t("Nama sertifikat, penyelenggara, tahun, dan link kredensial", "Certificate name, issuer, year, and link")}</span>
+                        <textarea
+                          rows={3}
+                          value={form.certifications}
+                          onChange={(e) => patch("certifications", e.target.value)}
+                          placeholder="1. Google UX Design Certificate | Coursera | 2025 | https://..."
+                        />
+                      </label>
+                    </section>
+
+                    <section className="intake-group">
+                      <div className="intake-group-head">
+                        <h2>{t("Referensi", "References")}</h2>
+                      </div>
+                      <label className="intake-field is-full">
+                        <span>{t("Isi hanya jika diminta lowongan (Nama, jabatan, kontak)", "Only if requested by the employer (Name, role, contact)")}</span>
+                        <input
+                          value={form.references}
+                          onChange={(e) => patch("references", e.target.value)}
+                        />
+                      </label>
+                    </section>
+                  </>
+                )}
+
+                {/* Catatan & Lampiran (Quick Mode or Step 5) */}
+                {(form.mode === "quick" || step === 5) && (
+                  <section className="intake-group">
+                    <div className="intake-group-head">
+                      <h2>{t("Catatan & Lampiran", "Notes & Attachments")}</h2>
+                    </div>
                     <div className="intake-grid">
-                      <label className="intake-field">
-                        <span>{t("Nama lengkap (+ gelar jika diinginkan) *", "Full name *")}</span>
-                        <input
-                          required
-                          value={form.fullName}
-                          onChange={(e) => patch("fullName", e.target.value)}
-                          placeholder="Contoh: Raka Pratama, S.Kom."
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Headline di bawah nama", "Headline under name")}</span>
-                        <input
-                          value={form.headline}
-                          onChange={(e) => patch("headline", e.target.value)}
-                          placeholder="Contoh: Frontend Developer | UI/UX Designer"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Nomor HP / WhatsApp aktif *", "Active Phone / WhatsApp *")}</span>
-                        <input
-                          required
-                          type="tel"
-                          value={form.phone}
-                          onChange={(e) => patch("phone", e.target.value)}
-                          placeholder="08xxxxxxxxxx"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Email profesional *", "Professional Email *")}</span>
-                        <input
-                          required
-                          type="email"
-                          value={form.email}
-                          onChange={(e) => patch("email", e.target.value)}
-                          placeholder="nama@email.com"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Domisili (Kota, Provinsi) *", "Domicile (City, Province) *")}</span>
-                        <input
-                          required
-                          value={form.domicile}
-                          onChange={(e) => patch("domicile", e.target.value)}
-                          placeholder="Contoh: Surabaya, Jawa Timur"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Link LinkedIn", "LinkedIn URL")}</span>
-                        <input
-                          value={form.linkedinUrl}
-                          onChange={(e) => patch("linkedinUrl", e.target.value)}
-                          placeholder="https://linkedin.com/in/..."
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Link Portofolio / Website / GitHub / Behance", "Portfolio / GitHub / Website URL")}</span>
-                        <input
-                          value={form.portfolioUrl}
-                          onChange={(e) => patch("portfolioUrl", e.target.value)}
-                          placeholder="https://..."
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>
-                          {t(
-                            "Link CV lama / folder Google Drive lampiran (opsional)",
-                            "Old CV / Google Drive folder link (optional)",
+                      <label className="intake-field is-full">
+                        <span>{t("Catatan untuk penulis CV", "Notes for your CV writer")}</span>
+                        <textarea
+                          rows={2}
+                          value={form.specialNotes}
+                          onChange={(e) => patch("specialNotes", e.target.value)}
+                          placeholder={t(
+                            "Misal: tonjolkan magang terbaru, atau sebutkan bagian CV lama yang perlu diperbarui.",
+                            "e.g. Highlight my latest internship, or note what needs updating from my old CV.",
                           )}
+                        />
+                      </label>
+                      <label className="intake-field">
+                        <span>{t("Kapan CV ini dibutuhkan?", "When do you need this CV?")}</span>
+                        <input
+                          value={form.deadline}
+                          onChange={(e) => patch("deadline", e.target.value)}
+                          placeholder={t("Misal: Besok sore / 2 hari lagi", "e.g. Tomorrow evening / in 2 days")}
+                        />
+                      </label>
+                      <div className="intake-field is-full">
+                        <span>{t("Berkas yang akan ikut kamu kirim di WhatsApp:", "Files you plan to send on WhatsApp:")}</span>
+                        <div className="intake-check-list">
+                          {ATTACHMENT_OPTIONS.map((opt) => (
+                            <label key={opt} className="intake-check-row">
+                              <input
+                                type="checkbox"
+                                checked={form.attachments.includes(opt)}
+                                onChange={() => toggleAttachment(opt)}
+                              />
+                              <span>{opt}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {/* Navigation / Submit Footer */}
+                <div className="intake-footer-bar">
+                  {form.mode === "full" && step > 1 ? (
+                    <button
+                      type="button"
+                      className="outline"
+                      onClick={() => {
+                        setErrorMsg("");
+                        setStep((s) => Math.max(1, s - 1));
+                        window.scrollTo({ top: 120, behavior: "smooth" });
+                      }}
+                    >
+                      <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+                      <span>{t("Kembali", "Back")}</span>
+                    </button>
+                  ) : (
+                    <span className="intake-step-meta">
+                      {form.mode === "quick"
+                        ? t("Mode ringkas · 1 halaman", "Quick form · 1 page")
+                        : t(`Langkah ${step} dari 5`, `Step ${step} of 5`)}
+                    </span>
+                  )}
+
+                  {form.mode === "full" && step < 5 ? (
+                    <button
+                      key="btn-next-step"
+                      type="button"
+                      className="btn-tactile"
+                      onClick={goNextStep}
+                    >
+                      <span>{t("Lanjut", "Continue")}</span>
+                      <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      key="btn-submit-intake"
+                      type="submit"
+                      className="btn-tactile"
+                      disabled={busy}
+                    >
+                      <Check size={16} strokeWidth={2.4} aria-hidden="true" />
+                      <span>
+                        {busy
+                          ? t("Mengirim data...", "Sending details...")
+                          : t("Kirim Data Pesanan", "Submit Order Details")}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Sticky Order Summary Rail (Single clean surface, zero nested boxes) */}
+              <aside
+                className="intake-summary-rail"
+                aria-label={t("Ringkasan pesanan", "Order summary")}
+              >
+                <div className="intake-summary-block">
+                  <label className="intake-field">
+                    <span>{t("Paket layanan *", "Service package *")}</span>
+                    <select
+                      value={form.serviceProduct}
+                      onChange={(e) => {
+                        const nextProd = e.target
+                          .value as CvIntakeData["serviceProduct"];
+                        patch("serviceProduct", nextProd);
+                        if (appliedVoucher) {
+                          void applyVoucherCode(appliedVoucher.code, nextProd);
+                        }
+                      }}
+                    >
+                      <option value="cv">
+                        {t("Jasa CV PDF ATS", "ATS CV PDF Service")} ({fmtRp(servicePrices.cv)})
+                      </option>
+                      <option value="bundle">
+                        {t("CV + Surat Lamaran", "CV + Cover Letter")} ({fmtRp(servicePrices.bundle)} · {t("Terlaris", "Popular")})
+                      </option>
+                      <option value="review">
+                        {t("Review & Bedah CV", "CV Review & Audit")} ({fmtRp(servicePrices.review)})
+                      </option>
+                      <option value="linkedin">
+                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} ({fmtRp(servicePrices.linkedin)})
+                      </option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="intake-summary-block intake-price-display">
+                  <div className="intake-price-line">
+                    <span>{t("Estimasi total", "Estimated total")}</span>
+                    <div className="intake-price-nums">
+                      {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                        <span className="intake-price-strike">
+                          {fmtRp(basePrice)}
                         </span>
-                        <input
-                          value={form.oldCvLink}
-                          onChange={(e) => patch("oldCvLink", e.target.value)}
-                          placeholder="https://drive.google.com/..."
-                        />
-                      </label>
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              {/* STEP 2 (Full Mode): C. Profil Singkat & D. Pendidikan */}
-              {form.mode === "full" && step === 2 && (
-                <div className="intake-section-stack">
-                  <fieldset className="intake-card">
-                    <legend>{t("C. Profil Singkat (Tentang Saya / About Me)", "C. Professional Summary")}</legend>
-                    <div className="intake-grid">
-                      <label className="intake-field is-full">
-                        <span>{t("Status saat ini & latar belakang singkat", "Current status & brief background")}</span>
-                        <textarea
-                          rows={2}
-                          value={form.currentStatus}
-                          onChange={(e) => patch("currentStatus", e.target.value)}
-                          placeholder={t(
-                            "Misal: Mahasiswa semester 7 Teknik Informatika / Fresh graduate Akuntansi / 2 tahun pengalaman admin operasional",
-                            "e.g. Final-year CS student / Accounting fresh graduate / 2 years operations experience",
-                          )}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("3 keahlian atau keunggulan utama", "Top 3 core strengths / skills")}</span>
-                        <input
-                          value={form.topStrengths}
-                          onChange={(e) => patch("topStrengths", e.target.value)}
-                          placeholder="Contoh: Analisis data Excel, laporan keuangan, komunikasi klien"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Gaya penulisan ringkasan", "Summary writing style")}</span>
-                        <select
-                          value={form.summaryStyle}
-                          onChange={(e) =>
-                            patch(
-                              "summaryStyle",
-                              e.target.value as CvIntakeData["summaryStyle"],
-                            )
-                          }
-                        >
-                          <option value="Padat dengan highlight pencapaian">
-                            Padat dengan highlight pencapaian
-                          </option>
-                          <option value="Naratif bersih tanpa angka">
-                            Naratif bersih tanpa angka
-                          </option>
-                        </select>
-                      </label>
-                      <label className="intake-field is-full">
-                        <span>{t("Fokus karier / kontribusi yang ingin diberikan", "Career focus / value you want to bring")}</span>
-                        <textarea
-                          rows={2}
-                          value={form.careerFocus}
-                          onChange={(e) => patch("careerFocus", e.target.value)}
-                          placeholder={t(
-                            "Ceritakan kontribusi apa yang ingin kamu bawa di posisi target...",
-                            "Share the value you aim to deliver in your target role...",
-                          )}
-                        />
-                      </label>
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <div className="intake-card-head">
-                      <legend>{t("D. Riwayat Pendidikan (urut dari terbaru)", "D. Education History (newest first)")}</legend>
-                      {form.educations.length < 5 && (
-                        <button
-                          type="button"
-                          className="outline intake-add-btn"
-                          onClick={() =>
-                            patch("educations", [...form.educations, { ...EMPTY_EDUCATION }])
-                          }
-                        >
-                          <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-                          <span>{t("Tambah Pendidikan", "Add Education")}</span>
-                        </button>
                       )}
-                    </div>
-                    {form.educations.map((edu, idx) => (
-                      <div key={idx} className="intake-repeat-block">
-                        <div className="intake-repeat-head">
-                          <strong>{t(`Pendidikan ${idx + 1}`, `Education ${idx + 1}`)}</strong>
-                          {form.educations.length > 1 && (
-                            <button
-                              type="button"
-                              className="quiet intake-del-btn"
-                              onClick={() =>
-                                patch(
-                                  "educations",
-                                  form.educations.filter((_, i) => i !== idx),
-                                )
-                              }
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              <span>{t("Hapus", "Remove")}</span>
-                            </button>
-                          )}
-                        </div>
-                        <div className="intake-grid">
-                          <label className="intake-field">
-                            <span>{t("Nama Universitas / Sekolah & Kota", "University / School & City")}</span>
-                            <input
-                              value={edu.institution}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, institution: e.target.value };
-                                patch("educations", next);
-                              }}
-                              placeholder="Contoh: Universitas Airlangga, Surabaya"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Jenjang & Jurusan / Program Studi", "Degree & Major")}</span>
-                            <input
-                              value={edu.major}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, major: e.target.value };
-                                patch("educations", next);
-                              }}
-                              placeholder="Contoh: S1 Manajemen"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Tahun masuk - lulus (atau Sekarang)", "Start - End Year")}</span>
-                            <input
-                              value={edu.period}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, period: e.target.value };
-                                patch("educations", next);
-                              }}
-                              placeholder="2022 - 2026"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("IPK / Nilai rata-rata", "GPA / Average Score")}</span>
-                            <input
-                              value={edu.gpa}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, gpa: e.target.value };
-                                patch("educations", next);
-                              }}
-                              placeholder="3.75 / 4.00"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Fokus studi / mata kuliah relevan / Tugas Akhir", "Relevant coursework / Thesis")}</span>
-                            <input
-                              value={edu.focus}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, focus: e.target.value };
-                                patch("educations", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Pencapaian akademik / beasiswa / predikat", "Academic honors / scholarship")}</span>
-                            <input
-                              value={edu.achievements}
-                              onChange={(e) => {
-                                const next = [...form.educations];
-                                next[idx] = { ...edu, achievements: e.target.value };
-                                patch("educations", next);
-                              }}
-                              placeholder="Cumlaude / Penerima Beasiswa ..."
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    ))}
-                  </fieldset>
-                </div>
-              )}
-
-              {/* STEP 3 (Full Mode): E. Pengalaman & F. Proyek */}
-              {form.mode === "full" && step === 3 && (
-                <div className="intake-section-stack">
-                  <fieldset className="intake-card">
-                    <div className="intake-card-head">
-                      <legend>{t("E. Pengalaman Kerja / Magang / Freelance / Usaha", "E. Work / Internship / Freelance Experience")}</legend>
-                      {form.experiences.length < 8 && (
-                        <button
-                          type="button"
-                          className="outline intake-add-btn"
-                          onClick={() =>
-                            patch("experiences", [...form.experiences, { ...EMPTY_EXPERIENCE }])
-                          }
-                        >
-                          <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-                          <span>{t("Tambah Pengalaman", "Add Experience")}</span>
-                        </button>
-                      )}
-                    </div>
-                    {form.experiences.map((exp, idx) => (
-                      <div key={idx} className="intake-repeat-block">
-                        <div className="intake-repeat-head">
-                          <strong>{t(`Pengalaman ${idx + 1}`, `Experience ${idx + 1}`)}</strong>
-                          {form.experiences.length > 1 && (
-                            <button
-                              type="button"
-                              className="quiet intake-del-btn"
-                              onClick={() =>
-                                patch(
-                                  "experiences",
-                                  form.experiences.filter((_, i) => i !== idx),
-                                )
-                              }
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              <span>{t("Hapus", "Remove")}</span>
-                            </button>
-                          )}
-                        </div>
-                        <div className="intake-grid">
-                          <label className="intake-field">
-                            <span>{t("Jenis", "Type")}</span>
-                            <select
-                              value={exp.kind}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, kind: e.target.value };
-                                patch("experiences", next);
-                              }}
-                            >
-                              <option value="Full-time">Full-time</option>
-                              <option value="Part-time">Part-time</option>
-                              <option value="Magang">Magang / Internship</option>
-                              <option value="Freelance">Freelance</option>
-                              <option value="Usaha Sendiri">Usaha Sendiri</option>
-                            </select>
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Jabatan / Posisi", "Job Title / Role")}</span>
-                            <input
-                              value={exp.role}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, role: e.target.value };
-                                patch("experiences", next);
-                              }}
-                              placeholder="Contoh: Social Media Specialist Intern"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Nama Perusahaan / Instansi / Brand", "Company / Brand")}</span>
-                            <input
-                              value={exp.company}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, company: e.target.value };
-                                patch("experiences", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Lokasi & Periode (Bulan Tahun - selesai)", "Location & Period")}</span>
-                            <input
-                              value={exp.period}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, period: e.target.value };
-                                patch("experiences", next);
-                              }}
-                              placeholder="Jakarta (Remote) · Jan 2025 - Des 2025"
-                            />
-                          </label>
-                          <label className="intake-field is-full">
-                            <span>{t("Tugas utama sehari-hari", "Key daily responsibilities")}</span>
-                            <textarea
-                              rows={2}
-                              value={exp.duties}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, duties: e.target.value };
-                                patch("experiences", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field is-full">
-                            <span>
-                              {t(
-                                "Hasil / angka terukur (jumlah proyek, klien, naikkan omzet/trafik %, hemat waktu %, ukuran tim)",
-                                "Quantified results (projects, clients, % growth, time saved, team size)",
-                              )}
-                            </span>
-                            <textarea
-                              rows={2}
-                              value={exp.metrics}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, metrics: e.target.value };
-                                patch("experiences", next);
-                              }}
-                              placeholder="Contoh: Menangani 12 klien/bulan, menaikkan engagement Instagram 35% dalam 3 bulan"
-                            />
-                          </label>
-                          <label className="intake-field is-full">
-                            <span>{t("Software / tools utama yang dipakai", "Main software / tools used")}</span>
-                            <input
-                              value={exp.tools}
-                              onChange={(e) => {
-                                const next = [...form.experiences];
-                                next[idx] = { ...exp, tools: e.target.value };
-                                patch("experiences", next);
-                              }}
-                              placeholder="Figma, Excel, Notion, Meta Business Suite"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    ))}
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <div className="intake-card-head">
-                      <legend>{t("F. Proyek Unggulan / Portofolio (opsional)", "F. Featured Projects / Portfolio (optional)")}</legend>
-                      {form.projects.length < 8 && (
-                        <button
-                          type="button"
-                          className="outline intake-add-btn"
-                          onClick={() =>
-                            patch("projects", [...form.projects, { ...EMPTY_PROJECT }])
-                          }
-                        >
-                          <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-                          <span>{t("Tambah Proyek", "Add Project")}</span>
-                        </button>
-                      )}
-                    </div>
-                    {form.projects.map((proj, idx) => (
-                      <div key={idx} className="intake-repeat-block">
-                        <div className="intake-repeat-head">
-                          <strong>{t(`Proyek ${idx + 1}`, `Project ${idx + 1}`)}</strong>
-                          {form.projects.length > 1 && (
-                            <button
-                              type="button"
-                              className="quiet intake-del-btn"
-                              onClick={() =>
-                                patch(
-                                  "projects",
-                                  form.projects.filter((_, i) => i !== idx),
-                                )
-                              }
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              <span>{t("Hapus", "Remove")}</span>
-                            </button>
-                          )}
-                        </div>
-                        <div className="intake-grid">
-                          <label className="intake-field">
-                            <span>{t("Nama proyek", "Project name")}</span>
-                            <input
-                              value={proj.name}
-                              onChange={(e) => {
-                                const next = [...form.projects];
-                                next[idx] = { ...proj, name: e.target.value };
-                                patch("projects", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Peran & Bulan/Tahun", "Role & Month/Year")}</span>
-                            <input
-                              value={proj.role}
-                              onChange={(e) => {
-                                const next = [...form.projects];
-                                next[idx] = { ...proj, role: e.target.value };
-                                patch("projects", next);
-                              }}
-                              placeholder="Lead Designer · Okt 2025"
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Link live demo / GitHub / Behance / studi kasus", "Project / Demo / GitHub Link")}</span>
-                            <input
-                              value={proj.link}
-                              onChange={(e) => {
-                                const next = [...form.projects];
-                                next[idx] = { ...proj, link: e.target.value };
-                                patch("projects", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Teknologi / tools yang dipakai", "Tech / tools used")}</span>
-                            <input
-                              value={proj.tools}
-                              onChange={(e) => {
-                                const next = [...form.projects];
-                                next[idx] = { ...proj, tools: e.target.value };
-                                patch("projects", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field is-full">
-                            <span>{t("Masalah yang diselesaikan, pengerjaan & hasil skala proyek", "Problem solved, work done & project scale/impact")}</span>
-                            <textarea
-                              rows={2}
-                              value={proj.description}
-                              onChange={(e) => {
-                                const next = [...form.projects];
-                                next[idx] = { ...proj, description: e.target.value };
-                                patch("projects", next);
-                              }}
-                              placeholder="Contoh: Merancang 24 layar aplikasi pemesanan kelas, diuji ke 15 user dengan completion rate 93%"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    ))}
-                  </fieldset>
-                </div>
-              )}
-
-              {/* STEP 4 (Full Mode): G. Organisasi, H. Duta, I. Prestasi, J. Publikasi */}
-              {form.mode === "full" && step === 4 && (
-                <div className="intake-section-stack">
-                  <fieldset className="intake-card">
-                    <div className="intake-card-head">
-                      <legend>{t("G. Organisasi, Kepanitiaan & Volunteer (opsional)", "G. Organizations & Volunteering (optional)")}</legend>
-                      {form.organizations.length < 8 && (
-                        <button
-                          type="button"
-                          className="outline intake-add-btn"
-                          onClick={() =>
-                            patch("organizations", [
-                              ...form.organizations,
-                              { ...EMPTY_ORGANIZATION },
-                            ])
-                          }
-                        >
-                          <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-                          <span>{t("Tambah Organisasi", "Add Organization")}</span>
-                        </button>
-                      )}
-                    </div>
-                    {form.organizations.map((org, idx) => (
-                      <div key={idx} className="intake-repeat-block">
-                        <div className="intake-repeat-head">
-                          <strong>{t(`Organisasi / Acara ${idx + 1}`, `Organization ${idx + 1}`)}</strong>
-                          {form.organizations.length > 1 && (
-                            <button
-                              type="button"
-                              className="quiet intake-del-btn"
-                              onClick={() =>
-                                patch(
-                                  "organizations",
-                                  form.organizations.filter((_, i) => i !== idx),
-                                )
-                              }
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              <span>{t("Hapus", "Remove")}</span>
-                            </button>
-                          )}
-                        </div>
-                        <div className="intake-grid">
-                          <label className="intake-field">
-                            <span>{t("Jabatan / Divisi", "Position / Division")}</span>
-                            <input
-                              value={org.role}
-                              onChange={(e) => {
-                                const next = [...form.organizations];
-                                next[idx] = { ...org, role: e.target.value };
-                                patch("organizations", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field">
-                            <span>{t("Nama Organisasi / Acara & Periode", "Organization / Event & Period")}</span>
-                            <input
-                              value={org.organization}
-                              onChange={(e) => {
-                                const next = [...form.organizations];
-                                next[idx] = { ...org, organization: e.target.value };
-                                patch("organizations", next);
-                              }}
-                            />
-                          </label>
-                          <label className="intake-field is-full">
-                            <span>{t("Tanggung jawab & skala hasil nyata (jumlah tim, peserta, mitra, konten)", "Responsibilities & measurable scale")}</span>
-                            <textarea
-                              rows={2}
-                              value={org.duties}
-                              onChange={(e) => {
-                                const next = [...form.organizations];
-                                next[idx] = { ...org, duties: e.target.value };
-                                patch("organizations", next);
-                              }}
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    ))}
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <legend>{t("H. Program Duta / Ambassador / Asisten / Mentoring (opsional)", "H. Ambassador / Assistant / Mentoring (optional)")}</legend>
-                    <div className="intake-grid">
-                      <label className="intake-field">
-                        <span>{t("Nama program & penyelenggara (Batch)", "Program & organizer (Batch)")}</span>
-                        <input
-                          value={form.ambassadorProgram}
-                          onChange={(e) => patch("ambassadorProgram", e.target.value)}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Tahun & link bukti/konten", "Year & proof link")}</span>
-                        <input
-                          value={form.ambassadorYearLink}
-                          onChange={(e) => patch("ambassadorYearLink", e.target.value)}
-                        />
-                      </label>
-                      <label className="intake-field is-full">
-                        <span>{t("Selektivitas & kontribusi (terpilih dari X pendaftar, membimbing X peserta)", "Selectivity & impact")}</span>
-                        <textarea
-                          rows={2}
-                          value={form.ambassadorImpact}
-                          onChange={(e) => patch("ambassadorImpact", e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <legend>{t("I. Prestasi & Penghargaan (opsional)", "I. Awards & Achievements (optional)")}</legend>
-                    <label className="intake-field is-full">
-                      <span>{t("Format: Peringkat/Juara | Nama Lomba | Penyelenggara & Tingkat | Bulan & Tahun | Link", "Format: Rank | Competition | Organizer & Level | Date | Link")}</span>
-                      <textarea
-                        rows={3}
-                        value={form.achievements}
-                        onChange={(e) => patch("achievements", e.target.value)}
-                        placeholder={"1. Juara 1 | UI/UX National Competition | Kemendikbud (Nasional) | Nov 2025\n2. ..."}
-                      />
-                    </label>
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <legend>{t("J. Publikasi / Karya Ilmiah / HKI (opsional)", "J. Publications / Research / IP (optional)")}</legend>
-                    <div className="intake-grid">
-                      <label className="intake-field">
-                        <span>{t("Peran (Penulis utama / bersama / Pemegang HKI)", "Role")}</span>
-                        <input
-                          value={form.publicationRole}
-                          onChange={(e) => patch("publicationRole", e.target.value)}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Judul karya / artikel", "Title")}</span>
-                        <input
-                          value={form.publicationTitle}
-                          onChange={(e) => patch("publicationTitle", e.target.value)}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Nama Jurnal / Konferensi / Penerbit", "Journal / Conference / Publisher")}</span>
-                        <input
-                          value={form.publicationVenue}
-                          onChange={(e) => patch("publicationVenue", e.target.value)}
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Bulan/Tahun & Link DOI / Google Scholar", "Date & DOI / Scholar URL")}</span>
-                        <input
-                          value={form.publicationLink}
-                          onChange={(e) => patch("publicationLink", e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              {/* STEP 5 (Full Mode): K. Skills, L. Sertifikasi, M. Referensi */}
-              {form.mode === "full" && step === 5 && (
-                <div className="intake-section-stack">
-                  <fieldset className="intake-card">
-                    <legend>{t("K. Kemampuan (Skills) & Bahasa", "K. Skills & Languages")}</legend>
-                    <div className="intake-grid">
-                      <label className="intake-field">
-                        <span>{t("Hard skills (keahlian inti sesuai bidang)", "Core hard skills")}</span>
-                        <textarea
-                          rows={2}
-                          value={form.hardSkills}
-                          onChange={(e) => patch("hardSkills", e.target.value)}
-                          placeholder="Contoh: Wireframing, User Research, Financial Reporting, Digital Ads"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Software / tools / bahasa pemrograman", "Software / tools / programming languages")}</span>
-                        <textarea
-                          rows={2}
-                          value={form.softwareTools}
-                          onChange={(e) => patch("softwareTools", e.target.value)}
-                          placeholder="Contoh: Figma, Excel (VLOOKUP, Pivot), React, TypeScript, SQL"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Soft skills utama (3-5 poin terkuat)", "Top 3-5 soft skills")}</span>
-                        <input
-                          value={form.softSkills}
-                          onChange={(e) => patch("softSkills", e.target.value)}
-                          placeholder="Problem solving, kolaborasi lintas tim, manajemen waktu"
-                        />
-                      </label>
-                      <label className="intake-field">
-                        <span>{t("Kemampuan bahasa asing + skor tes (TOEFL/IELTS/JLPT)", "Languages + test scores")}</span>
-                        <input
-                          value={form.languages}
-                          onChange={(e) => patch("languages", e.target.value)}
-                          placeholder="Indonesia (Aktif), Inggris (TOEFL ITP 560, 2025)"
-                        />
-                      </label>
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <legend>{t("L. Sertifikasi, Lisensi & Pelatihan (opsional)", "L. Certifications & Training (optional)")}</legend>
-                    <label className="intake-field is-full">
-                      <span>{t("Format: Nama Sertifikat | Lembaga Penyelenggara | Tahun | Link kredensial", "Format: Certificate Name | Issuer | Year | Credential URL")}</span>
-                      <textarea
-                        rows={3}
-                        value={form.certifications}
-                        onChange={(e) => patch("certifications", e.target.value)}
-                        placeholder={"1. Google UX Design Professional Certificate | Coursera | 2025 | https://...\n2. ..."}
-                      />
-                    </label>
-                  </fieldset>
-
-                  <fieldset className="intake-card">
-                    <legend>{t("M. Referensi / Kontak Rekomendasi (opsional)", "M. References (optional)")}</legend>
-                    <label className="intake-field is-full">
-                      <span>{t("Isi hanya jika diminta lowongan (Nama | Jabatan & Perusahaan | Email/HP)", "Only if requested (Name | Role & Company | Email/Phone)")}</span>
-                      <input
-                        value={form.references}
-                        onChange={(e) => patch("references", e.target.value)}
-                      />
-                    </label>
-                  </fieldset>
-                </div>
-              )}
-
-              {/* Section N (shown on Quick mode OR Step 5 of Full mode) */}
-              {(form.mode === "quick" || step === 5) && (
-                <fieldset className="intake-card">
-                  <legend>{t("N. Catatan Khusus & Checklist Lampiran", "N. Special Notes & Attachment Checklist")}</legend>
-                  <div className="intake-grid">
-                    <label className="intake-field is-full">
-                      <span>{t("Hal yang wajib ditonjolkan atau tidak perlu dicantumkan", "Things to highlight or exclude")}</span>
-                      <textarea
-                        rows={2}
-                        value={form.specialNotes}
-                        onChange={(e) => patch("specialNotes", e.target.value)}
-                        placeholder={t(
-                          "Misal: Fokuskan pengalaman magang terbaru & proyek UI, atau jelaskan data yang ingin diperbarui dari CV lama.",
-                          "e.g. Highlight latest internship & UI projects, or note updates from your old CV.",
-                        )}
-                      />
-                    </label>
-                    <label className="intake-field">
-                      <span>{t("Target deadline pakai CV", "Target deadline")}</span>
-                      <input
-                        value={form.deadline}
-                        onChange={(e) => patch("deadline", e.target.value)}
-                        placeholder={t("Contoh: Besok sore / 2 hari lagi", "e.g. Tomorrow evening / 2 days")}
-                      />
-                    </label>
-                    <div className="intake-field is-full">
-                      <span>{t("Lampiran yang akan dikirim via WhatsApp setelah submit:", "Attachments you will send on WhatsApp after submit:")}</span>
-                      <div className="intake-check-grid">
-                        {ATTACHMENT_OPTIONS.map((opt) => (
-                          <label key={opt} className="intake-check-item">
-                            <input
-                              type="checkbox"
-                              checked={form.attachments.includes(opt)}
-                              onChange={() => toggleAttachment(opt)}
-                            />
-                            <span>{opt}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <strong>{fmtRp(effectiveTotal)}</strong>
                     </div>
                   </div>
-                </fieldset>
-              )}
+                  {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                    <p className="intake-voucher-ok" role="status">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                      <span>
+                        {appliedVoucher.code} · {t("Hemat", "Save")}{" "}
+                        {fmtRp(appliedVoucher.discountAmount)}
+                      </span>
+                    </p>
+                  )}
+                </div>
 
-              {/* Step / Submit Footer */}
-              <div className="intake-submit-bar">
-                {form.mode === "full" && step > 1 ? (
+                <div className="intake-summary-block">
+                  <label className="intake-field">
+                    <span>{t("Kode voucher", "Voucher code")}</span>
+                    <div className="intake-voucher-inline">
+                      <input
+                        type="text"
+                        value={voucherInput}
+                        onChange={(e) => {
+                          setVoucherInput(e.target.value.toUpperCase());
+                          setVoucherError("");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void applyVoucherCode();
+                          }
+                        }}
+                        placeholder="FRESHGRAD"
+                        aria-label={t("Kode voucher promo", "Promo voucher code")}
+                      />
+                      {appliedVoucher ? (
+                        <button
+                          type="button"
+                          className="outline intake-voucher-btn"
+                          onClick={clearVoucher}
+                          aria-label={t("Hapus voucher", "Remove voucher")}
+                        >
+                          <X size={15} strokeWidth={2.2} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="outline intake-voucher-btn"
+                          disabled={voucherBusy || !voucherInput.trim()}
+                          onClick={() => void applyVoucherCode()}
+                        >
+                          {voucherBusy ? "..." : t("Pakai", "Apply")}
+                        </button>
+                      )}
+                    </div>
+                  </label>
+                  {voucherError && (
+                    <p className="intake-voucher-err" role="alert">
+                      {voucherError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="intake-summary-block intake-summary-steps">
+                  <h3>{t("Alur setelah kirim", "What happens next")}</h3>
+                  <ol>
+                    <li>
+                      {t(
+                        "Kamu langsung dapat Kode Lacak pesanan.",
+                        "You get a live Tracking Code immediately.",
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        "Lanjut konfirmasi & bayar di WhatsApp (QRIS / Transfer).",
+                        "Confirm and pay on WhatsApp (QRIS / Transfer).",
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        `Estimasi selesai ${serviceEstimate}, pantau progres di /track.`,
+                        `Ready in ${serviceEstimate}, track anytime at /track.`,
+                      )}
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="intake-summary-foot">
                   <button
                     type="button"
-                    className="outline"
-                    onClick={() => {
-                      setErrorMsg("");
-                      setStep((s) => Math.max(1, s - 1));
-                      window.scrollTo({ top: 180, behavior: "smooth" });
-                    }}
+                    className="quiet intake-reset-btn"
+                    onClick={resetDraft}
                   >
-                    <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>{t("Langkah Sebelumnya", "Previous Step")}</span>
+                    <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>{t("Kosongkan draf", "Clear draft")}</span>
                   </button>
-                ) : (
-                  <span className="muted intake-step-counter">
-                    {form.mode === "quick"
-                      ? t("Mode Isi Cepat · 1 halaman ringkas", "Quick Mode · Single compact page")
-                      : t(`Langkah ${step} dari 5`, `Step ${step} of 5`)}
-                  </span>
-                )}
-
-                {form.mode === "full" && step < 5 ? (
-                  <button
-                    key="btn-next-step"
-                    type="button"
-                    className="btn-tactile"
-                    onClick={goNextStep}
-                  >
-                    <span>{t("Lanjut ke Langkah Berikutnya", "Continue to Next Step")}</span>
-                    <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <button
-                    key="btn-submit-intake"
-                    type="submit"
-                    className="btn-tactile"
-                    disabled={busy}
-                  >
-                    <Check size={16} strokeWidth={2.4} aria-hidden="true" />
-                    <span>
-                      {busy
-                        ? t("Mengirim & Menyiapkan Kode Lacak...", "Submitting & Creating Tracking Code...")
-                        : t("Kirim Data & Dapatkan Kode Lacak", "Submit Data & Get Tracking Code")}
-                    </span>
-                  </button>
-                )}
-              </div>
+                </div>
+              </aside>
             </form>
           )}
         </div>

@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
-| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing, `overflow: clip` hero lock), UX Style Writing Pass, & Dashboard/Editor Guided Tour | **LIVE (PASS)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac` + fix |
+| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, Mobile 390px spacing, `overflow: clip` hero lock), UX Style Writing Pass, & Dashboard/Editor Guided Tour | **LIVE (PASS)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac`, `fe4862d` + popup lock |
 
 ---
 
@@ -30,6 +30,7 @@
    - Seluruh perhitungan harga dan diskon voucher wajib diverifikasi ulang di server (tidak pernah percaya kalkulasi angka dari browser).
    - Global `user-select: none` aktif di seluruh web, tetap mengizinkan seleksi di `input`/`textarea` dan `@media print`.
 4. **Kebijakan Sinkronisasi PRD:** Setiap kali ada penambahan fitur, edit kode, atau revisi UI/UX, `docs/PRD.md` wajib diperbarui agar spesifikasi selalu sesuai kondisi produksi terbaru.
+5. **Kunci Desain Tombol Close Pop-up Promo (`.promo-popup-close`):** DILARANG PERNAH mengubah ukuran, posisi, warna, atau opacity tombol close (`X`) pada `components/promo-popup.tsx` & `app/globals.css` (wajib tetap persis `<X size={5} strokeWidth={1.5} />`, `top: 5px; left: 5px; width: 8px; height: 8px; background: transparent; opacity: 0.34`).
 
 ---
 
@@ -68,9 +69,9 @@
   - Mendukung deep-link `?voucher=KODE` dari halaman `/pricing` (khusus voucher `applies_to === "services"` langsung mengarah ke `/order-form?voucher=...` dan terpasang otomatis).
   - **Validasi Ulang Server-Side:** `app/api/orders/intake/route.ts` memvalidasi ulang `voucherCode` terhadap DB `promo_vouchers` sebelum menulis `waSummary`, `rowValues[24]` Google Spreadsheet, dan respons JSON (anti-manipulasi diskon client).
 
-### 4.2 Konsistensi Navigasi, Pop-up Promo, & Hero Mobile 390px
+### 4.2 Konsistensi Navigasi & Hero Mobile 390px
 - **Navbar Seragam (`components/public-page-shell.tsx`):** Menambahkan tautan `Form CV` (`/order-form`, `activeNav="order-form"`) di desktop navbar semua halaman dalam agar konsisten dengan Beranda.
-- **Tombol Close Pop-up Promo (`components/promo-popup.tsx`, `app/globals.css`):** Diperbesar dari `5px` menjadi ikon `16px` di dalam tombol lingkaran `36px x 36px` kaca gelap (`top: 10px; right: 10px`) agar mudah ditekan di layar sentuh HP tanpa menutupi logo pojok kiri atas.
+- **Tombol Close Pop-up Promo (`components/promo-popup.tsx`, `app/globals.css`):** Dikunci sesuai desain asli owner (`size={5}`, `top: 5px; left: 5px; width: 8px; height: 8px; transparent; opacity: 0.34`), tidak boleh diubah.
 - **Ruang Lega Hero Mobile 390px (`app/globals.css`):** Menambah ruang vertikal antara tautan `Lihat contoh template ATS` dan potongan rambut talent pria (`40px+` celah bersih, `0px` horizontal overflow).
 
 ### 4.3 Hardening Visual QA & QC Global (`.subpage-hero.is-emerald` & `/services`)

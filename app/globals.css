@@ -4595,33 +4595,25 @@ input[type="checkbox"] {
 }
 .promo-popup-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 5px;
+  left: 5px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  min-height: 8px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(6, 36, 26, 0.82);
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(6px);
-  opacity: 0.94;
-  transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
-}
-.promo-popup-close:hover {
-  background: rgba(6, 78, 59, 0.96);
-  opacity: 1;
-  transform: scale(1.05);
+  border: 0;
+  background: transparent;
+  color: rgba(128, 140, 134, 0.58);
+  opacity: 0.34;
 }
 .promo-popup-close:focus-visible {
-  outline: 2px solid #a7f3d0;
+  outline: 1px solid rgba(5, 122, 85, 0.65);
   outline-offset: 2px;
 }
 .promo-popup-poster-link {

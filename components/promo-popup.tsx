@@ -213,7 +213,7 @@ export function PromoPopup({
             onClick={dismiss}
             aria-label={t("Tutup jendela promo", "Close promo popup")}
           >
-            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+            <X size={5} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
 

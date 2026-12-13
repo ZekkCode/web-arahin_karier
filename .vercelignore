@@ -1,0 +1,20 @@
+# File yang tetap aman disimpan di GitHub, tapi tidak perlu ikut di-upload saat deploy Vercel
+docs/
+e2e/
+tests/
+nginx/
+supabase/
+scripts/
+playwright.config.ts
+Dockerfile
+Dockerfile.pdf-worker
+docker-compose.lb.yml
+docker-compose.scale.yml
+AGENTS.md
+README.md
+LICENSE
+private/
+panduan-setup-sebelum-production/
+.agents/
+test-results/
+playwright-report/

@@ -1,15 +1,38 @@
-node_modules/
-.next/
+# ==============================================================================
+# 1. RAHASIA & KREDENSIAL (WAJIB IGNORE - JANGAN PERNAH PUSH KE GITHUB)
+# ==============================================================================
 .env*
 !.env.example
-*.tsbuildinfo
-next-env.d.ts
-supabase/.temp/
-supabase/.branches/
-playwright-report/
-test-results/
+*.pem
+*.key
+.vercel/
+.vercel-auth/
 
+# ==============================================================================
+# 2. DATA PRIBADI, DOKUMEN INTERNAL & TOOLING LOKAL
+# ==============================================================================
 private/
 panduan-setup-sebelum-production/
-.vercel/
 .agents/
+
+# ==============================================================================
+# 3. DEPENDENCIES & HASIL BUILD / CACHE (DIGENERATE ULANG DI VERCEL/SERVER)
+# ==============================================================================
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# ==============================================================================
+# 4. ARTIFAK TESTING, LOG & FILE SISTEM OS
+# ==============================================================================
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

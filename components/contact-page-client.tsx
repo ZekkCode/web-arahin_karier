@@ -68,11 +68,11 @@ export function ContactPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <h1>{t("Hubungi tim Arahin Karier", "Contact Arahin Karier")}</h1>
+          <h1>{t("Kontak & Bantuan", "Contact & Support")}</h1>
           <p className="subpage-lead">
             {t(
-              "Butuh bantuan soal pesanan Jasa CV, aktivasi paket Pro, atau kendala akun? Chat kami langsung lewat WhatsApp.",
-              "Need help with a CV order, Pro activation, or your account? Reach us directly on WhatsApp.",
+              "Ada kendala order, akun, atau pembayaran? Chat kami di WhatsApp.",
+              "Need help with an order, account, or payment? Message us on WhatsApp.",
             )}
           </p>
         </div>

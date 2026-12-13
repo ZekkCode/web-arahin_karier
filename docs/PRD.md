@@ -20,9 +20,9 @@
 ## 2. Aturan Desain, Keamanan, & UX Writing Wajib (Non-Negotiable)
 
 1. **Strict Zero Em-Dash (`\u2014`) & Zero En-Dash (`\u2013`):** Dilarang keras di seluruh UI, copy, CSS, SQL, WhatsApp template, dan dokumentasi (dijaga otomatis oleh `tests/integrations.test.ts`).
-2. **UX Style Writing Standard:**
-   - **Hangat, manusiawi, & langsung ke manfaat (*benefit-first*):** Hindari kalimat teknis kaku atau pasif. Contoh: *"Santai, drafmu tersimpan otomatis di browser"* alih-alih kalimat sistem yang kaku.
-   - **Empatik pada pesan error & validasi:** Jelaskan langkah perbaikan singkat dengan nada ramah (bukan sekadar kode error).
+2. **UX Style Writing Standard (Anti-AI-Slop Writing):**
+   - **Singkat, langsung, & bebas filler:** Headline halaman dalam maksimal 2-5 kata (1 baris desktop); subjudul maksimal 1 kalimat padat (<= 14 kata) tanpa kalimat korporat klise.
+   - **Empatik pada pesan error & validasi:** Jelaskan langkah perbaikan singkat dengan kalimat aktif.
    - **Bilingual Konsisten (ID & EN):** Seluruh copy, microcopy, validasi, dan panduan tour tersedia rapi dalam Bahasa Indonesia dan Inggris melalui `tr(lang, id, en)`.
 3. **Proteksi Privasi & Keamanan:**
    - Dilarang menanamkan nomor kontak pribadi/email pribadi owner secara mentah di kode publik (`tests/integrations.test.ts`).

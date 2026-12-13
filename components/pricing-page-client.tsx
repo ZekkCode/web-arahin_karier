@@ -102,16 +102,11 @@ export function PricingPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <h1>
-            {t(
-              "Harga paket Editor CV dan Jasa CV",
-              "CV Editor plans and CV Service pricing",
-            )}
-          </h1>
+          <h1>{t("Harga Paket", "Pricing")}</h1>
           <p className="subpage-lead">
             {t(
-              "Coba gratis dengan 2 ekspor PDF tanpa watermark. Kalau butuh cepat terima beres, pesan Jasa CV mulai Rp10.000.",
-              "Start free with 2 watermark-free PDF exports, or hand it to our writers from Rp10,000.",
+              "Gratis 2 ekspor PDF. Jasa CV mulai Rp10.000.",
+              "2 free PDF exports. CV Services from Rp10,000.",
             )}
           </p>
 
@@ -195,11 +190,11 @@ export function PricingPageClient({
           <div className="landing-inner">
             <div className="subpage-section-head">
               <div>
-                <h2>{t("Editor CV Mandiri", "Self-Serve CV Editor")}</h2>
+                <h2>{t("Editor CV Mandiri", "Self-Serve Editor")}</h2>
                 <p className="muted">
                   {t(
-                    "Susun sendiri dengan pratinjau A4 langsung, Bank Profil, dan AI penyesuai lowongan.",
-                    "Write your own CV with live A4 preview, Profile Bank, and AI role tailoring.",
+                    "Pratinjau A4 langsung, Bank Profil, dan AI penyesuai lowongan.",
+                    "Live A4 preview, Profile Bank, and AI role tailoring.",
                   )}
                 </p>
               </div>
@@ -421,11 +416,11 @@ export function PricingPageClient({
           <div className="landing-inner">
             <div className="subpage-section-head">
               <div>
-                <h2>{t("Paket Jasa CV & Karier (Tanpa Login)", "Done-for-You CV & Career Services")}</h2>
+                <h2>{t("Jasa CV (Tanpa Login)", "CV Services (No Login)")}</h2>
                 <p className="muted">
                   {t(
-                    "Kirim catatan singkat lewat WhatsApp, langsung dirapikan menjadi berkas siap kirim. Satu kali pengerjaan, tanpa revisi.",
-                    "Send your notes on WhatsApp and receive clean ready-to-send files. One-time service, no revisions.",
+                    "Kirim catatan lewat WA atau form. Satu kali pengerjaan, tanpa revisi.",
+                    "Send notes via WA or form. One-time pass, no revisions.",
                   )}
                 </p>
               </div>

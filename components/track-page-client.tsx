@@ -169,13 +169,11 @@ export function TrackPageClient({
     >
       <section className="subpage-hero track-hero-light">
         <div className="landing-inner">
-          <h1>
-            {t("Lacak progres pesanan CV", "Track your CV order")}
-          </h1>
+          <h1>{t("Lacak Pesanan", "Track Order")}</h1>
           <p className="subpage-lead">
             {t(
-              "Masukkan kode pesanan dari form atau admin (contoh: AK-2026-001). Demi privasi, halaman ini hanya menampilkan inisial nama dan tahap pengerjaan.",
-              "Enter the order code from your form or admin (e.g. AK-2026-001). For privacy, only masked initials and current stage appear here.",
+              "Masukkan kode order (contoh: AK-2026-001). Hanya inisial nama yang tampil.",
+              "Enter your order code (e.g. AK-2026-001). Only initials appear here.",
             )}
           </p>
 

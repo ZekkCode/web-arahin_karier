@@ -472,11 +472,11 @@ export function OrderFormClient({
       <header className="intake-header">
         <div className="landing-inner intake-header-inner">
           <div className="intake-header-copy">
-            <h1>{t("Kirim Data CV Kamu", "Send Your CV Details")}</h1>
+            <h1>{t("Kirim Data CV", "Send CV Details")}</h1>
             <p>
               {t(
-                "Isi bagian yang kamu punya saja, lalu lanjut konfirmasi pembayaran lewat WhatsApp. Drafmu tersimpan otomatis di perangkat ini.",
-                "Fill in what you have, then confirm payment on WhatsApp. Your draft saves automatically on this device.",
+                "Isi bagian yang kamu punya, lalu bayar di WhatsApp. Draf tersimpan otomatis.",
+                "Fill in what you have, then pay on WhatsApp. Your draft saves automatically.",
               )}
             </p>
           </div>

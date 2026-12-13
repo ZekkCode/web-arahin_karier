@@ -32,16 +32,11 @@ export default async function AboutPage() {
     <PublicPageShell initialLang={lang} signedIn={signedIn} activeNav="about">
       <section className="subpage-hero">
         <div className="landing-inner">
-          <h1>
-            {t(
-              "Tentang Arahin Karier",
-              "About Arahin Karier",
-            )}
-          </h1>
+          <h1>{t("Tentang Arahin Karier", "About Arahin Karier")}</h1>
           <p className="subpage-lead">
             {t(
-              "Dibangun oleh ZekkTech di Mojokerto, Jawa Timur. Kami menyediakan editor CV ATS gratis dan jasa penulisan berkas lamaran agar pelamar kerja bisa mengirim CV yang rapi tanpa biaya mahal.",
-              "Built by ZekkTech in Mojokerto, East Java. We pair a free ATS CV editor with personal career writing services so job seekers can send crisp applications without overpaying.",
+              "Editor CV ATS gratis dan jasa penulisan lamaran dari ZekkTech, Mojokerto.",
+              "Free ATS CV editor and career writing service by ZekkTech, Mojokerto.",
             )}
           </p>
         </div>
@@ -52,33 +47,33 @@ export default async function AboutPage() {
           <div className="about-pillars-flat">
             <div className="about-pillar-item">
               <FileCheck2 size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Satu Kolom, Ramah ATS", "Single-Column ATS Format")}</h2>
+              <h2>{t("Satu Kolom ATS", "Single-Column ATS")}</h2>
               <p className="muted">
                 {t(
-                  "Semua template memakai format A4 satu kolom dengan font standar supaya teks mudah dibaca mesin seleksi maupun HRD.",
-                  "Every template uses a clean single-column A4 grid and standard fonts so ATS scanners and recruiters read your CV effortlessly.",
+                  "Format A4 satu kolom dengan font standar agar mudah dibaca HRD.",
+                  "Single-column A4 format with standard fonts recruiters read fast.",
                 )}
               </p>
             </div>
 
             <div className="about-pillar-item">
               <Sparkles size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Berbasis Pengalaman Asli", "Grounded in Real Facts")}</h2>
+              <h2>{t("Fakta Asli", "Real Experience Only")}</h2>
               <p className="muted">
                 {t(
-                  "Baik AI penyesuai lowongan maupun Jasa CV kami fokus mempertajam pengalaman nyatamu, bukan mengarang pencapaian fiktif.",
-                  "Both our AI tailoring tool and CV writers sharpen your real experience rather than inventing fake credentials.",
+                  "Kami merapikan pengalaman nyatamu, bukan mengarang pencapaian.",
+                  "We sharpen your actual work without inventing credentials.",
                 )}
               </p>
             </div>
 
             <div className="about-pillar-item">
               <Shield size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Harga Jelas & Data Terjaga", "Upfront Pricing & Privacy")}</h2>
+              <h2>{t("Harga Jelas", "Clear Pricing")}</h2>
               <p className="muted">
                 {t(
-                  "Data akunmu terpisah aman, harga paket tampil sejak awal tanpa biaya tersembunyi, dan mendukung Midtrans maupun transfer manual.",
-                  "Account data stays strictly isolated, pricing is upfront with zero hidden fees, and payments work via Midtrans or bank transfer.",
+                  "Harga tampil di depan. Data akun terpisah dan bayar lewat Midtrans atau transfer.",
+                  "Upfront prices, private accounts, and Midtrans or bank transfer.",
                 )}
               </p>
             </div>
@@ -118,11 +113,11 @@ export default async function AboutPage() {
           <section className="about-brand-section" aria-label={t("Identitas Brand Arahin Karier", "Arahin Karier Brand Identity")}>
             <div className="about-brand-head">
               <div>
-                <h2>{t("Identitas Brand Arahin Karier", "Arahin Karier Brand Identity")}</h2>
+                <h2>{t("Identitas Brand", "Brand Identity")}</h2>
                 <p className="muted">
                   {t(
-                    "Monogram AK menggabungkan panah arah ke atas dan siluet langkah tumbuh dengan tiga warna utama brand kami.",
-                    "The AK monogram combines an upward arrow and forward stride, anchored by our three brand colors.",
+                    "Monogram AK dan tiga warna utama Arahin Karier.",
+                    "The AK monogram and three core Arahin Karier colors.",
                   )}
                 </p>
               </div>

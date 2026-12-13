@@ -87,15 +87,12 @@ export function ServicesPageClient({
         <div className="landing-inner services-hero-grid">
           <div className="services-hero-copy">
             <h1>
-              {t(
-                "Kirim catatan singkat, terima CV ATS siap kirim.",
-                "Send your notes, get a recruiter-ready ATS CV.",
-              )}
+              {t("Jasa CV ATS siap kirim.", "Recruiter-ready ATS CV service.")}
             </h1>
             <p className="subpage-lead is-on-dark">
               {t(
-                "Kirim CV lama atau cerita pengalamanmu lewat WhatsApp atau formulir online. Tim kami merapikan struktur, kalimat pencapaian, dan layout A4 dalam 1-2 hari kerja.",
-                "Share your old CV or rough notes on WhatsApp or our intake form. Our writers sharpen your impact bullets and A4 ATS layout in 1-2 business days.",
+                "Kirim CV lama atau catatan singkat. Selesai dalam 1-2 hari kerja.",
+                "Send your old CV or quick notes. Delivered in 1-2 business days.",
               )}
             </p>
             <div className="services-hero-actions">
@@ -140,11 +137,11 @@ export function ServicesPageClient({
         <div className="landing-inner">
           <div className="subpage-section-head">
             <div>
-              <h2>{t("Pilih paket Jasa CV", "Choose a CV Service")}</h2>
+              <h2>{t("Pilih paket", "Choose a package")}</h2>
               <p className="muted">
                 {t(
-                  "Dikerjakan satu kali dari catatanmu tanpa revisi, dengan format PDF A4 standar ATS.",
-                  "Drafted in one pass from your notes (no revisions) in clean A4 ATS PDF.",
+                  "Satu kali pengerjaan tanpa revisi. Format PDF A4 standar ATS.",
+                  "One-time pass, no revisions. Clean A4 ATS PDF.",
                 )}
               </p>
             </div>

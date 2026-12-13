@@ -146,16 +146,11 @@ export function TemplatesPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <h1>
-            {t(
-              "Template CV ATS & surat lamaran A4",
-              "A4 ATS CV & cover letter templates",
-            )}
-          </h1>
+          <h1>{t("Template CV ATS", "ATS CV Templates")}</h1>
           <p className="subpage-lead">
             {t(
-              "Format satu kolom bersih dengan teks yang mudah dibaca mesin rekrutmen dan HRD. Coba ganti font di bawah sebelum dipakai.",
-              "Clean single-column layouts with selectable text built for ATS scanners and recruiters. Test fonts live below before editing.",
+              "Format satu kolom, teks bisa diseleksi. Coba ganti font di bawah.",
+              "Single-column layouts with selectable text. Test fonts below.",
             )}
           </p>
 

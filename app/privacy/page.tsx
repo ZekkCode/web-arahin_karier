@@ -34,46 +34,38 @@ export default async function PrivacyPage() {
           </p>
 
           <section>
-            <h2>{english ? "1. Data We Collect" : "1. Data yang Kami Kumpulkan"}</h2>
+            <h2>{english ? "1. Data We Store" : "1. Data yang Disimpan"}</h2>
             <p>
               {english
-                ? "When you create an account or use Arahin Karier, we store your account email, authentication metadata (Email or Google OAuth via Supabase Auth), CV and cover letter drafts, application tracker notes, and service order details you voluntarily submit."
-                : "Saat kamu mendaftar atau menggunakan Arahin Karier, kami menyimpan alamat email akun, metadata autentikasi (Email atau Google OAuth melalui Supabase Auth), draf CV dan surat lamaran, catatan pelacak lamaran, serta detail pesanan jasa yang kamu kirimkan secara sukarela."}
+                ? "We store your email, sign-in method (Email or Google), CV and cover letter drafts, tracker notes, and any order details you submit."
+                : "Kami menyimpan email akun, metode masuk (Email atau Google), draf CV, catatan lamaran, dan data pesanan yang kamu kirim."}
             </p>
           </section>
 
           <section>
-            <h2>
-              {english
-                ? "2. How Your Data Is Used & Protected"
-                : "2. Penggunaan & Perlindungan Data"}
-            </h2>
+            <h2>{english ? "2. Data Protection" : "2. Perlindungan Data"}</h2>
             <p>
               {english
-                ? "Your drafts and exported PDF files are stored privately using Row Level Security (RLS) and private storage buckets accessible only by your account. Before sending text to external AI providers for CV polishing or job tailoring, Arahin Karier automatically redacts personal email addresses, phone numbers, and profile links."
-                : "Seluruh draf dan file PDF ekspor tersimpan secara privat dengan Row Level Security (RLS) dan bucket penyimpanan tertutup yang hanya bisa diakses akunmu. Sebelum mengirim teks ke penyedia AI untuk fitur poles CV atau sesuaikan lowongan, Arahin Karier menyensor otomatis alamat email, nomor telepon, dan tautan pribadi."}
+                ? "Your drafts and PDF exports stay private in isolated storage accessible only to your account. Before any AI polish or tailor request, we strip emails, phone numbers, and personal links automatically."
+                : "Draf dan file PDF tersimpan privat dan hanya bisa dibuka akunmu. Sebelum dikirim ke AI untuk poles CV, kami menyensor email, nomor HP, dan tautan pribadi secara otomatis."}
             </p>
           </section>
 
           <section>
-            <h2>{english ? "3. Third-Party Services" : "3. Layanan Pihak Ketiga"}</h2>
+            <h2>{english ? "3. Infrastructure Partners" : "3. Layanan Pihak Ketiga"}</h2>
             <p>
               {english
-                ? "We rely on trusted infrastructure providers including Supabase (database, auth, and private storage), Google OAuth (optional sign-in), Cloudflare Turnstile (anti-bot verification), Midtrans (optional payment gateway), and WhatsApp (manual career service consultation)."
-                : "Kami menggunakan penyedia infrastruktur tepercaya meliputi Supabase (database, autentikasi, dan penyimpanan privat), Google OAuth (opsional masuk dengan Google), Cloudflare Turnstile (proteksi anti-bot), Midtrans (opsional pembayaran otomatis), serta WhatsApp (konsultasi jasa CV)."}
+                ? "We use Supabase for database and storage, Google OAuth for sign-in, Cloudflare Turnstile for anti-bot checks, Midtrans for online payments, and WhatsApp for CV service orders."
+                : "Kami memakai Supabase untuk database dan penyimpanan, Google OAuth untuk masuk akun, Cloudflare Turnstile untuk anti-bot, Midtrans untuk pembayaran, dan WhatsApp untuk konsultasi Jasa CV."}
             </p>
           </section>
 
           <section>
-            <h2>
-              {english
-                ? "4. Data Retention & Deletion"
-                : "4. Penyimpanan & Penghapusan Data"}
-            </h2>
+            <h2>{english ? "4. Deleting Your Data" : "4. Penghapusan Data"}</h2>
             <p>
               {english
-                ? "You may edit or delete your CV drafts, profile bank entries, and application tracker items at any time from your workspace. To request permanent account deletion, contact us via the official WhatsApp consultation channel listed on our homepage."
-                : "Kamu dapat mengubah atau menghapus draf CV, data Bank Profil, dan catatan pelacak lamaran kapan saja langsung dari ruang kerjamu. Untuk permintaan penghapusan akun permanen, hubungi kami lewat kanal resmi WhatsApp yang tertera di halaman utama."}
+                ? "Edit or delete drafts anytime inside your workspace. To delete your account permanently, message us on our official WhatsApp."
+                : "Ubah atau hapus draf kapan saja di ruang kerja. Untuk hapus akun permanen, hubungi kami lewat WhatsApp resmi."}
             </p>
           </section>
         </article>

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, Copy, FileText, Sparkles, Tag } from "lucide-react";
+import { ArrowUpRight, Check, Copy, FileText, Tag } from "lucide-react";
 import type { CmsFaq, CmsService } from "@/lib/cms";
 import {
   calcDiscountPercent,
@@ -143,19 +143,17 @@ export function PricingPageClient({
             <div className="pricing-promo-bar" aria-label={t("Kode promo aktif", "Active promo codes")}>
               <span className="pricing-promo-label">
                 <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
-                <span>{t("Promo aktif:", "Active promos:")}</span>
+                <span>{t("Voucher aktif:", "Active vouchers:")}</span>
               </span>
               <div className="pricing-promo-list">
                 {activeVouchers.slice(0, 3).map((v) => (
-                  <div key={v.code} className="pricing-promo-inline">
+                  <div key={v.code} className="voucher-ticket">
                     <span className="pricing-promo-code">{v.code}</span>
-                    <span className="muted">
+                    <span className="voucher-ticket-sep" aria-hidden="true" />
+                    <span className="voucher-ticket-val">
                       {v.discount_type === "percent"
-                        ? t(`Diskon ${v.discount_value}%`, `${v.discount_value}% off`)
-                        : t(
-                            `Potongan Rp${v.discount_value.toLocaleString("id-ID")}`,
-                            `Rp${v.discount_value.toLocaleString("id-ID")} off`,
-                          )}
+                        ? `-${v.discount_value}%`
+                        : `-Rp${v.discount_value.toLocaleString("id-ID")}`}
                     </span>
                     <button
                       type="button"
@@ -166,7 +164,7 @@ export function PricingPageClient({
                         window.setTimeout(() => setCopiedCode(""), 1800);
                       }}
                     >
-                      <Copy size={13} strokeWidth={2} aria-hidden="true" />
+                      <Copy size={12} strokeWidth={2} aria-hidden="true" />
                       <span>
                         {copiedCode === v.code
                           ? t("Disalin", "Copied")
@@ -213,28 +211,19 @@ export function PricingPageClient({
 
             <div className="pricing-editor-grid">
               {/* Free Tier */}
-              <article className="pricing-card">
-                <div className="pricing-card-top">
-                  <div className="pricing-title-row">
-                    <h3>{t("Gratis", "Free")}</h3>
-                    <span className="pricing-badge is-soft">
-                      {t("Selamanya", "Forever")}
-                    </span>
-                  </div>
-                  <p className="muted">
-                    {t(
-                      "Cukup untuk mulai merapikan CV pertama tanpa kartu kredit.",
-                      "Everything to build and export your first ATS CV.",
-                    )}
-                  </p>
-                </div>
+              <article className="pricing-col">
+                <h3 className="pricing-col-title">{t("Gratis", "Free")}</h3>
+                <p className="muted pricing-col-desc">
+                  {t(
+                    "Cukup untuk mulai merapikan CV pertama tanpa kartu kredit.",
+                    "Everything you need to build and export your first ATS CV.",
+                  )}
+                </p>
 
-                <div className="pricing-price-block">
-                  <div className="pricing-price-line">
-                    <strong className="pricing-amount">Rp0</strong>
-                    <span className="muted">/ {t("akun", "account")}</span>
-                  </div>
-                </div>
+                <p className="pricing-price-line">
+                  <strong className="pricing-amount">Rp0</strong>
+                  <span className="muted">/ {t("akun", "account")}</span>
+                </p>
 
                 <ul className="pricing-feature-list">
                   <li>
@@ -270,52 +259,36 @@ export function PricingPageClient({
 
               {/* Weekly Plan */}
               {weekly && (
-                <article className="pricing-card">
-                  <div className="pricing-card-top">
-                    <div className="pricing-title-row">
-                      <h3>{t("Pro Mingguan", "Pro Weekly")}</h3>
-                      {(weekly.badge_id || weeklySave) && (
-                        <span className="pricing-badge">
-                          {t(
-                            weekly.badge_id || `Hemat ${weeklySave}%`,
-                            weekly.badge_en || `Save ${weeklySave}%`,
-                          )}
-                        </span>
+                <article className="pricing-col">
+                  <h3 className="pricing-col-title">{t("Pro Mingguan", "Pro Weekly")}</h3>
+                  <p className="muted pricing-col-desc">
+                    {weekly.description ||
+                      t(
+                        "Cocok untuk sprint melamar kerja 7 hari penuh.",
+                        "Built for an intensive 7-day job application sprint.",
                       )}
-                    </div>
-                    <p className="muted">
-                      {weekly.description ||
-                        t(
-                          "Cocok untuk sprint melamar kerja 7 hari penuh.",
-                          "Built for an intensive 7-day job application sprint.",
-                        )}
-                    </p>
-                  </div>
+                  </p>
 
-                  <div className="pricing-price-block">
-                    {weekly.compare_at_price &&
-                      weekly.price &&
-                      weekly.compare_at_price > weekly.price && (
-                        <div className="pricing-compare-row">
-                          <span className="price-compare">
-                            {formatRupiahCompact(weekly.compare_at_price, lang)}
-                          </span>
-                          {weeklySave && (
-                            <span className="price-save-pill">
-                              {t(`Hemat ${weeklySave}%`, `Save ${weeklySave}%`)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    <div className="pricing-price-line">
-                      <strong className="pricing-amount">
-                        {weekly.price
-                          ? formatRupiahCompact(weekly.price, lang)
-                          : t("Hubungi admin", "Contact admin")}
-                      </strong>
-                      <span className="muted">/ {t("7 hari", "7 days")}</span>
-                    </div>
-                  </div>
+                  {weekly.compare_at_price &&
+                    weekly.price &&
+                    weekly.compare_at_price > weekly.price && (
+                      <p className="pricing-compare-row">
+                        <span className="price-compare">
+                          {formatRupiahCompact(weekly.compare_at_price, lang)}
+                        </span>
+                        {weeklySave && (
+                          <span className="voucher-stub">-{weeklySave}%</span>
+                        )}
+                      </p>
+                    )}
+                  <p className="pricing-price-line">
+                    <strong className="pricing-amount">
+                      {weekly.price
+                        ? formatRupiahCompact(weekly.price, lang)
+                        : t("Hubungi admin", "Contact admin")}
+                    </strong>
+                    <span className="muted">/ {t("7 hari", "7 days")}</span>
+                  </p>
 
                   <ul className="pricing-feature-list">
                     <li>
@@ -362,51 +335,39 @@ export function PricingPageClient({
 
               {/* Monthly Plan */}
               {monthly && (
-                <article className="pricing-card is-featured">
-                  <div className="pricing-card-top">
-                    <div className="pricing-title-row">
-                      <h3>{t("Pro Bulanan", "Pro Monthly")}</h3>
-                      <span className="pricing-badge is-primary">
-                        <Sparkles size={12} strokeWidth={2.3} aria-hidden="true" />
-                        {t(
-                          monthly.badge_id || "Paling Populer",
-                          monthly.badge_en || "Most Popular",
-                        )}
-                      </span>
-                    </div>
-                    <p className="muted">
-                      {monthly.description ||
-                        t(
-                          "Akses 30 hari penuh untuk lamar banyak posisi & perusahaan.",
-                          "Full 30-day access for high-volume applications.",
-                        )}
-                    </p>
-                  </div>
-
-                  <div className="pricing-price-block">
-                    {monthly.compare_at_price &&
-                      monthly.price &&
-                      monthly.compare_at_price > monthly.price && (
-                        <div className="pricing-compare-row">
-                          <span className="price-compare">
-                            {formatRupiahCompact(monthly.compare_at_price, lang)}
-                          </span>
-                          {monthlySave && (
-                            <span className="price-save-pill">
-                              {t(`Hemat ${monthlySave}%`, `Save ${monthlySave}%`)}
-                            </span>
-                          )}
-                        </div>
+                <article className="pricing-col is-featured">
+                  <span className="pricing-featured-tag">
+                    {t("Paling banyak dipilih", "Most chosen")}
+                  </span>
+                  <h3 className="pricing-col-title">{t("Pro Bulanan", "Pro Monthly")}</h3>
+                  <p className="muted pricing-col-desc">
+                    {monthly.description ||
+                      t(
+                        "Akses 30 hari penuh untuk lamar banyak posisi & perusahaan.",
+                        "Full 30-day access for high-volume applications.",
                       )}
-                    <div className="pricing-price-line">
-                      <strong className="pricing-amount">
-                        {monthly.price
-                          ? formatRupiahCompact(monthly.price, lang)
-                          : t("Hubungi admin", "Contact admin")}
-                      </strong>
-                      <span className="muted">/ {t("30 hari", "30 days")}</span>
-                    </div>
-                  </div>
+                  </p>
+
+                  {monthly.compare_at_price &&
+                    monthly.price &&
+                    monthly.compare_at_price > monthly.price && (
+                      <p className="pricing-compare-row">
+                        <span className="price-compare">
+                          {formatRupiahCompact(monthly.compare_at_price, lang)}
+                        </span>
+                        {monthlySave && (
+                          <span className="voucher-stub">-{monthlySave}%</span>
+                        )}
+                      </p>
+                    )}
+                  <p className="pricing-price-line">
+                    <strong className="pricing-amount">
+                      {monthly.price
+                        ? formatRupiahCompact(monthly.price, lang)
+                        : t("Hubungi admin", "Contact admin")}
+                    </strong>
+                    <span className="muted">/ {t("30 hari", "30 days")}</span>
+                  </p>
 
                   <ul className="pricing-feature-list">
                     <li>
@@ -477,53 +438,38 @@ export function PricingPageClient({
             <div className="pricing-service-grid">
               {publishedServices.map((svc) => {
                 const savePct = calcDiscountPercent(svc.price, svc.compare_at_price);
-                const badgeText = t(svc.badge_id || "", svc.badge_en || "");
                 return (
                   <article
                     key={svc.product}
                     className={
                       svc.highlight
-                        ? "pricing-card is-featured"
-                        : "pricing-card"
+                        ? "pricing-col is-featured"
+                        : "pricing-col"
                     }
                   >
-                    <div className="pricing-card-top">
-                      <div className="pricing-title-row">
-                        <h3>{t(svc.name_id, svc.name_en)}</h3>
-                        {badgeText && (
-                          <span
-                            className={
-                              svc.highlight
-                                ? "pricing-badge is-primary"
-                                : "pricing-badge"
-                            }
-                          >
-                            {badgeText}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {svc.highlight && (
+                      <span className="pricing-featured-tag">
+                        {t("Paling banyak dipesan", "Most ordered")}
+                      </span>
+                    )}
+                    <h3 className="pricing-col-title">{t(svc.name_id, svc.name_en)}</h3>
 
-                    <div className="pricing-price-block">
-                      {svc.compare_at_price && svc.compare_at_price > svc.price && (
-                        <div className="pricing-compare-row">
-                          <span className="price-compare">
-                            {formatRupiahCompact(svc.compare_at_price, lang)}
-                          </span>
-                          {savePct && (
-                            <span className="price-save-pill">
-                              {t(`Hemat ${savePct}%`, `Save ${savePct}%`)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div className="pricing-price-line">
-                        <strong className="pricing-amount">
-                          {svc.is_starting_price ? t("mulai ", "from ") : ""}
-                          {formatRupiahCompact(svc.price, lang)}
-                        </strong>
-                      </div>
-                    </div>
+                    {svc.compare_at_price && svc.compare_at_price > svc.price && (
+                      <p className="pricing-compare-row">
+                        <span className="price-compare">
+                          {formatRupiahCompact(svc.compare_at_price, lang)}
+                        </span>
+                        {savePct && (
+                          <span className="voucher-stub">-{savePct}%</span>
+                        )}
+                      </p>
+                    )}
+                    <p className="pricing-price-line">
+                      <strong className="pricing-amount">
+                        {svc.is_starting_price ? t("mulai ", "from ") : ""}
+                        {formatRupiahCompact(svc.price, lang)}
+                      </strong>
+                    </p>
 
                     <ul className="pricing-feature-list">
                       <li>

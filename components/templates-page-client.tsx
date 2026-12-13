@@ -212,12 +212,10 @@ export function TemplatesPageClient({
                   </div>
                 </div>
                 <div className="template-showcase-body">
-                  <div className="pricing-title-row">
-                    <h2>{t(item.nameId, item.nameEn)}</h2>
-                    <span className="pricing-badge">
-                      {t(item.badgeId, item.badgeEn)}
-                    </span>
-                  </div>
+                  <span className="template-showcase-meta">
+                    {t(item.badgeId, item.badgeEn)}
+                  </span>
+                  <h2>{t(item.nameId, item.nameEn)}</h2>
                   <p className="muted">{t(item.descId, item.descEn)}</p>
                   <div className="template-showcase-actions">
                     <button

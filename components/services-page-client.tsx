@@ -157,12 +157,11 @@ export function ServicesPageClient({
           <div className="pricing-service-grid">
             {published.map((svc) => {
               const savePct = calcDiscountPercent(svc.price, svc.compare_at_price);
-              const badgeText = t(svc.badge_id || "", svc.badge_en || "");
               return (
                 <article
                   key={svc.product}
                   className={
-                    svc.highlight ? "pricing-card is-featured" : "pricing-card"
+                    svc.highlight ? "pricing-col is-featured" : "pricing-col"
                   }
                 >
                   <div className="services-card-thumb">
@@ -176,42 +175,28 @@ export function ServicesPageClient({
                       aria-hidden="true"
                     />
                   </div>
-                  <div className="pricing-card-top">
-                    <div className="pricing-title-row">
-                      <h3>{t(svc.name_id, svc.name_en)}</h3>
-                      {badgeText && (
-                        <span
-                          className={
-                            svc.highlight
-                              ? "pricing-badge is-primary"
-                              : "pricing-badge"
-                          }
-                        >
-                          {badgeText}
-                        </span>
+                  {svc.highlight && (
+                    <span className="pricing-featured-tag">
+                      {t("Paling banyak dipesan", "Most ordered")}
+                    </span>
+                  )}
+                  <h3 className="pricing-col-title">{t(svc.name_id, svc.name_en)}</h3>
+                  {svc.compare_at_price && svc.compare_at_price > svc.price && (
+                    <p className="pricing-compare-row">
+                      <span className="price-compare">
+                        {formatRupiahCompact(svc.compare_at_price, lang)}
+                      </span>
+                      {savePct && (
+                        <span className="voucher-stub">-{savePct}%</span>
                       )}
-                    </div>
-                  </div>
-                  <div className="pricing-price-block">
-                    {svc.compare_at_price && svc.compare_at_price > svc.price && (
-                      <div className="pricing-compare-row">
-                        <span className="price-compare">
-                          {formatRupiahCompact(svc.compare_at_price, lang)}
-                        </span>
-                        {savePct && (
-                          <span className="price-save-pill">
-                            {t(`Hemat ${savePct}%`, `Save ${savePct}%`)}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className="pricing-price-line">
-                      <strong className="pricing-amount">
-                        {svc.is_starting_price ? t("mulai ", "from ") : ""}
-                        {formatRupiahCompact(svc.price, lang)}
-                      </strong>
-                    </div>
-                  </div>
+                    </p>
+                  )}
+                  <p className="pricing-price-line">
+                    <strong className="pricing-amount">
+                      {svc.is_starting_price ? t("mulai ", "from ") : ""}
+                      {formatRupiahCompact(svc.price, lang)}
+                    </strong>
+                  </p>
                   <ul className="pricing-feature-list">
                     <li>
                       <Check size={15} strokeWidth={2.3} aria-hidden="true" />

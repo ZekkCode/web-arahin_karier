@@ -9,7 +9,6 @@ import {
   FileText,
   Printer,
   Receipt,
-  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -520,14 +519,8 @@ export function BillingPageClient({
                             ? t("Pro Mingguan", "Pro Weekly")
                             : t("Pro Bulanan", "Pro Monthly")}
                         </strong>
-                        {(p.badge_id || savePct) && (
-                          <span className="pricing-badge is-primary">
-                            <Sparkles size={11} strokeWidth={2.2} aria-hidden="true" />
-                            {t(
-                              p.badge_id || `Hemat ${savePct}%`,
-                              p.badge_en || `Save ${savePct}%`,
-                            )}
-                          </span>
+                        {savePct && (
+                          <span className="voucher-stub">-{savePct}%</span>
                         )}
                       </div>
                       <div className="billing-plan-price-row">

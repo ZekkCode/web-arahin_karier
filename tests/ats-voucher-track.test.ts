@@ -192,6 +192,7 @@ test("SQL migration 202612050004 creates promo_vouchers with seeds & order track
       "supabase/migrations/202612050003_pricing_promos.sql",
       "supabase/migrations/202612050004_vouchers_and_tracking.sql",
       "supabase/migrations/202612100001_cv_intake_and_public_tracking.sql",
+      "supabase/migrations/202612130001_admin_integration_settings.sql",
     ]) {
       const sql = await readFile(resolve(process.cwd(), mig), "utf8");
       await db.exec(sql);
@@ -227,12 +228,18 @@ test("SQL migration 202612050004 creates promo_vouchers with seeds & order track
     );
     assert.equal(rls.rows[0]?.relrowsecurity, true);
 
-    // Verify service_role has table privileges on both tables (matches Supabase Cloud)
-    const grants = await db.query<{ pv: boolean; ci: boolean }>(
-      "select has_table_privilege('service_role', 'public.promo_vouchers', 'SELECT,INSERT,UPDATE,DELETE') as pv, has_table_privilege('service_role', 'public.cv_intake_submissions', 'SELECT,INSERT,UPDATE,DELETE') as ci",
+    // Verify service_role has table privileges on promo_vouchers, cv_intake_submissions, and admin_integration_settings
+    const grants = await db.query<{ pv: boolean; ci: boolean; ai: boolean }>(
+      "select has_table_privilege('service_role', 'public.promo_vouchers', 'SELECT,INSERT,UPDATE,DELETE') as pv, has_table_privilege('service_role', 'public.cv_intake_submissions', 'SELECT,INSERT,UPDATE,DELETE') as ci, has_table_privilege('service_role', 'public.admin_integration_settings', 'SELECT,INSERT,UPDATE,DELETE') as ai",
     );
     assert.equal(grants.rows[0]?.pv, true);
     assert.equal(grants.rows[0]?.ci, true);
+    assert.equal(grants.rows[0]?.ai, true);
+
+    const anonDenied = await db.query<{ ai: boolean }>(
+      "select has_table_privilege('anon', 'public.admin_integration_settings', 'SELECT') as ai",
+    );
+    assert.equal(anonDenied.rows[0]?.ai, false);
   } finally {
     await db.close();
   }

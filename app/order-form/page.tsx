@@ -5,6 +5,7 @@ import { mergeServiceConfigFromCms } from "@/lib/cms";
 import type { CvIntakeData } from "@/lib/cv-intake";
 import {
   configured,
+  getGoogleIntegrationConfig,
   getPublicCmsData,
   publicServiceConfig,
   sessionClient,
@@ -41,7 +42,10 @@ export default async function OrderFormPage({
     }
   }
 
-  const cms = await getPublicCmsData();
+  const [cms, googleCfg] = await Promise.all([
+    getPublicCmsData(),
+    getGoogleIntegrationConfig(),
+  ]);
   const svcCfg = mergeServiceConfigFromCms(publicServiceConfig(), cms);
   const validProducts = new Set<CvIntakeData["serviceProduct"]>([
     "cv",
@@ -55,7 +59,7 @@ export default async function OrderFormPage({
     ? (params.product as CvIntakeData["serviceProduct"])
     : "bundle";
   const initialMode = params.mode === "quick" ? "quick" : "full";
-  const googleFormUrl = (process.env.NEXT_PUBLIC_GOOGLE_FORM_URL || "").trim();
+  const googleFormUrl = googleCfg.formPublicUrl;
 
   return (
     <OrderFormClient

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
   const ctx = await getAdminPageContext("/admin-ak", "dashboard:read");
-  const recapLinks = getAdminOrderRecapLinks();
+  const recapLinks = await getAdminOrderRecapLinks();
   return (
     <AdminShell
       lang={ctx.lang}
@@ -16,7 +16,12 @@ export default async function AdminOverviewPage() {
       denied={ctx.denied}
       mfaRequired={ctx.mfaRequired}
     >
-      <AdminDashboard lang={ctx.lang} role={ctx.role} recapLinks={recapLinks} />
+      <AdminDashboard
+        lang={ctx.lang}
+        role={ctx.role}
+        setupMode={ctx.setupMode}
+        recapLinks={recapLinks}
+      />
     </AdminShell>
   );
 }

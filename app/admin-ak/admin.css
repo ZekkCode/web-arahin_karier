@@ -474,6 +474,12 @@
   text-decoration: underline;
 }
 
+.admin-setup-banner.is-ok {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
 @media (max-width: 720px) {
   .admin-recap-row {
     flex-direction: column;

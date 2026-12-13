@@ -40,10 +40,12 @@ type OverviewPayload = {
 export function AdminDashboard({
   lang,
   role,
+  setupMode = false,
   recapLinks,
 }: {
   lang: Locale;
   role: AdminRole;
+  setupMode?: boolean;
   recapLinks: AdminOrderRecapLinks;
 }) {
   const [data, setData] = useState<OverviewPayload | null>(null);
@@ -209,7 +211,12 @@ export function AdminDashboard({
         </div>
       </section>
 
-      <OrderRecapLinksCard lang={lang} links={recapLinks} />
+      <OrderRecapLinksCard
+        lang={lang}
+        role={role}
+        setupMode={setupMode}
+        links={recapLinks}
+      />
 
       <section className="admin-card">
         <div className="admin-card-head">

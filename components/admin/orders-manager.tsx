@@ -602,7 +602,12 @@ export function OrdersManager({
             </div>
           )}
           </section>
-          <OrderRecapLinksCard lang={lang} links={recapLinks} />
+          <OrderRecapLinksCard
+            lang={lang}
+            role={role}
+            setupMode={setupMode}
+            links={recapLinks}
+          />
         </>
       )}
 
@@ -1251,7 +1256,12 @@ export function OrdersManager({
 
       {tab === "intake" && (
         <>
-          <OrderRecapLinksCard lang={lang} links={recapLinks} />
+          <OrderRecapLinksCard
+            lang={lang}
+            role={role}
+            setupMode={setupMode}
+            links={recapLinks}
+          />
           <section className="admin-card">
             <div className="admin-card-head">
               <h2>{t("Respon Masuk dari Form Data CV (/order-form)", "Submitted CV Intake Forms (/order-form)")}</h2>

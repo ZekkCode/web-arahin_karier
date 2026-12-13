@@ -23,12 +23,35 @@ import {
   answer,
   checkOrigin,
   configured,
+  getGoogleIntegrationConfig,
   invalidatePublicCmsCache,
   Problem,
   recordAuditEvent,
   requireAdmin,
   serviceClient,
 } from "@/lib/server";
+
+const optionalGoogleUrl = (allowedHosts: string[]) =>
+  z
+    .string()
+    .trim()
+    .max(500)
+    .default("")
+    .refine(
+      (value) => {
+        if (!value) return true;
+        try {
+          const parsed = new URL(value);
+          return (
+            parsed.protocol === "https:" &&
+            allowedHosts.includes(parsed.hostname.toLowerCase())
+          );
+        } catch {
+          return false;
+        }
+      },
+      { message: "URL harus memakai https:// pada domain Google resmi" },
+    );
 
 const ordersMutation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("order-start"), id: uuid }),
@@ -86,6 +109,21 @@ const ordersMutation = z.discriminatedUnion("op", [
       .trim()
       .toUpperCase()
       .regex(/^[A-Z0-9-]{4,24}$/),
+  }),
+  z.object({
+    op: z.literal("google-integration-save"),
+    data: z.object({
+      accountEmail: z.string().trim().max(160).default(""),
+      spreadsheetUrl: optionalGoogleUrl(["docs.google.com"]),
+      formPublicUrl: optionalGoogleUrl(["docs.google.com", "forms.gle"]),
+      formEditUrl: optionalGoogleUrl(["docs.google.com"]),
+      appsScriptUrl: optionalGoogleUrl(["script.google.com"]),
+      webhookUrl: optionalGoogleUrl(["script.google.com"]),
+      webhookSecret: z.string().trim().max(200).optional(),
+    }),
+  }),
+  z.object({
+    op: z.literal("google-integration-test"),
   }),
 ]);
 
@@ -331,20 +369,25 @@ export async function POST(request: Request) {
     const body = ordersMutation.parse(await request.json());
 
     const requiredPerm =
-      body.op === "order-confirm"
-        ? "orders:confirm"
-        : body.op === "template-save" ||
-            body.op === "plan-save" ||
-            body.op === "voucher-save" ||
-            body.op === "voucher-delete"
-          ? "pricing:write"
-          : body.op.startsWith("impact-")
-            ? "impact:write"
-            : "orders:write";
+      body.op === "google-integration-save" ||
+      body.op === "google-integration-test"
+        ? "integrations:write"
+        : body.op === "order-confirm"
+          ? "orders:confirm"
+          : body.op === "template-save" ||
+              body.op === "plan-save" ||
+              body.op === "voucher-save" ||
+              body.op === "voucher-delete"
+            ? "pricing:write"
+            : body.op.startsWith("impact-")
+              ? "impact:write"
+              : "orders:write";
 
     const { user, role } = await requireAdmin(requiredPerm);
     if (
-      (body.op === "order-confirm" ||
+      (body.op === "google-integration-save" ||
+        body.op === "google-integration-test" ||
+        body.op === "order-confirm" ||
         body.op === "template-save" ||
         body.op === "plan-save" ||
         body.op === "voucher-save" ||
@@ -581,6 +624,99 @@ export async function POST(request: Request) {
         entityId: body.tracking_code,
       });
       return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "google-integration-save") {
+      const current = await getGoogleIntegrationConfig();
+      const nextSecret =
+        body.data.webhookSecret && body.data.webhookSecret.length > 0
+          ? body.data.webhookSecret
+          : current.webhookSecret;
+
+      const { error } = await server
+        .from("admin_integration_settings")
+        .upsert(
+          {
+            id: 1,
+            google_account_email: body.data.accountEmail,
+            google_sheet_url: body.data.spreadsheetUrl,
+            google_form_public_url: body.data.formPublicUrl,
+            google_form_edit_url: body.data.formEditUrl,
+            google_apps_script_url: body.data.appsScriptUrl,
+            google_webhook_url: body.data.webhookUrl,
+            google_webhook_secret: nextSecret,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        );
+      if (error) throw error;
+
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "google_integration_save",
+        entityType: "admin_integration_settings",
+        entityId: "1",
+        metadata: {
+          hasWebhookUrl: Boolean(body.data.webhookUrl),
+          hasWebhookSecret: Boolean(nextSecret),
+        },
+      });
+      invalidatePublicCmsCache();
+      return NextResponse.json({
+        ok: true,
+        webhookConfigured: Boolean(body.data.webhookUrl && nextSecret),
+        hasWebhookSecret: Boolean(nextSecret),
+      });
+    }
+
+    if (body.op === "google-integration-test") {
+      const cfg = await getGoogleIntegrationConfig();
+      if (!cfg.webhookUrl || !/^https:\/\/script\.google\.com\//i.test(cfg.webhookUrl)) {
+        return NextResponse.json(
+          { ok: false, connected: false, error: "MISSING_WEBHOOK_URL" },
+          { status: 400 },
+        );
+      }
+      if (!cfg.webhookSecret) {
+        return NextResponse.json(
+          { ok: false, connected: false, error: "MISSING_WEBHOOK_SECRET" },
+          { status: 400 },
+        );
+      }
+      try {
+        const res = await fetch(cfg.webhookUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            secret: cfg.webhookSecret,
+            trackingCode: "AK-TEST-PING",
+            rowValues: [],
+          }),
+          signal: AbortSignal.timeout(9000),
+        });
+        const text = await res.text();
+        let parsedRes: { ok?: boolean; error?: string } | null = null;
+        try {
+          parsedRes = JSON.parse(text) as { ok?: boolean; error?: string };
+        } catch {
+          parsedRes = null;
+        }
+        const connected = res.ok && parsedRes?.ok === true;
+        return NextResponse.json({
+          ok: true,
+          connected,
+          detail: connected
+            ? "OK"
+            : parsedRes?.error || `HTTP_${res.status}`,
+        });
+      } catch {
+        return NextResponse.json({
+          ok: true,
+          connected: false,
+          detail: "NETWORK_TIMEOUT",
+        });
+      }
     }
 
     if (body.op === "tracking-update") {

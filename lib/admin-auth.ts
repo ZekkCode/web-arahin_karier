@@ -10,6 +10,7 @@ export type AdminPermission =
   | "orders:confirm"
   | "impact:write"
   | "roles:manage"
+  | "integrations:write"
   | "owner-cv:access"
   | "audit:read";
 
@@ -24,6 +25,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "orders:confirm",
     "impact:write",
     "roles:manage",
+    "integrations:write",
     "owner-cv:access",
     "audit:read",
   ],

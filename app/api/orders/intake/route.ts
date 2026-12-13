@@ -11,13 +11,16 @@ import {
   answer,
   checkOrigin,
   configured,
+  getGoogleIntegrationConfig,
   Problem,
   recordAuditEvent,
   serviceClient,
 } from "@/lib/server";
 
-function verifyWebhookSecret(provided: string | null): boolean {
-  const expected = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;
+function verifyWebhookSecret(
+  provided: string | null,
+  expected: string,
+): boolean {
   if (!expected || !provided) return false;
   const a = Buffer.from(provided, "utf8");
   const b = Buffer.from(expected, "utf8");
@@ -39,6 +42,8 @@ export async function POST(request: Request) {
       );
     }
 
+    const googleCfg = await getGoogleIntegrationConfig();
+
     if (isGoogleFormSync) {
       const limit = await checkRateLimitAsync(`intake-gform:${ip}`, 30, 60_000);
       if (!limit.allowed) {
@@ -50,7 +55,7 @@ export async function POST(request: Request) {
       const secretHeader =
         request.headers.get("x-webhook-secret") ||
         (typeof raw.secret === "string" ? raw.secret : null);
-      if (!verifyWebhookSecret(secretHeader)) {
+      if (!verifyWebhookSecret(secretHeader, googleCfg.webhookSecret)) {
         throw new Problem(403, "INVALID_SECRET");
       }
     } else {
@@ -88,7 +93,7 @@ export async function POST(request: Request) {
     // Forward web intake directly to Google Apps Script Web App -> Google Spreadsheet
     // Apps Script always returns HTTP 200 even on script error, so verify JSON body `{ ok: true }`
     let sheetSynced = isGoogleFormSync;
-    const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
+    const webhookUrl = googleCfg.webhookUrl;
     if (!isGoogleFormSync && webhookUrl && /^https:\/\/script\.google\.com\//i.test(webhookUrl)) {
       try {
         const res = await fetch(webhookUrl, {
@@ -96,7 +101,7 @@ export async function POST(request: Request) {
           redirect: "follow",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            secret: process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || "",
+            secret: googleCfg.webhookSecret,
             ...sheetPayload,
           }),
           signal: AbortSignal.timeout(9000),

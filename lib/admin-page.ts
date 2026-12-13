@@ -9,6 +9,7 @@ import {
 import type { AdminRole } from "./cms";
 import {
   configured,
+  getGoogleIntegrationConfig,
   loopback,
   resolveAdminRole,
   sessionClient,
@@ -90,25 +91,24 @@ export async function getAdminPageContext(
   };
 }
 
-export function getAdminOrderRecapLinks(): AdminOrderRecapLinks {
+export async function getAdminOrderRecapLinks(): Promise<AdminOrderRecapLinks> {
+  const cfg = await getGoogleIntegrationConfig();
   return {
-    accountEmail:
-      process.env.ADMIN_GOOGLE_ACCOUNT?.trim() || "arahkaryavisual@gmail.com",
+    accountEmail: cfg.accountEmail || "arahkaryavisual@gmail.com",
     spreadsheetUrl:
-      process.env.ADMIN_GOOGLE_SHEET_URL?.trim() ||
+      cfg.spreadsheetUrl ||
       "https://docs.google.com/spreadsheets/d/1nYWduJS6eqlf8eMtWdHOw53hi5Wk9xBeFCaaKac_nqU/edit",
     formPublicUrl:
-      process.env.NEXT_PUBLIC_GOOGLE_FORM_URL?.trim() ||
+      cfg.formPublicUrl ||
       "https://docs.google.com/forms/d/e/1FAIpQLScyjNaqBQ4LO5szaxpYtZOhgAhXsogmWcJLH8Tt3AXSERphOQ/viewform",
     formEditUrl:
-      process.env.ADMIN_GOOGLE_FORM_EDIT_URL?.trim() ||
+      cfg.formEditUrl ||
       "https://docs.google.com/forms/d/1323Qr4kwG6uh2viwxmUaoo3xGWEeM5FeReOYDu_y-Og/edit",
     appsScriptUrl:
-      process.env.ADMIN_APPS_SCRIPT_URL?.trim() ||
+      cfg.appsScriptUrl ||
       "https://script.google.com/home/projects/18UoGWyPZcxMMaj2PMmKBgJkGUt0nllgFr0wJdraWccKrJ7MDadodAP0L/edit",
-    webhookConfigured: Boolean(
-      process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim() &&
-        process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim(),
-    ),
+    webhookUrl: cfg.webhookUrl,
+    webhookConfigured: Boolean(cfg.webhookUrl && cfg.webhookSecret),
+    hasWebhookSecret: Boolean(cfg.webhookSecret),
   };
 }

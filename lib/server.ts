@@ -453,17 +453,85 @@ function purgeCloudflareEdgeCache() {
   });
 }
 
+export const GOOGLE_INTEGRATION_CACHE_TAG = "google-integration-private";
+
+export type GoogleIntegrationConfig = {
+  accountEmail: string;
+  spreadsheetUrl: string;
+  formPublicUrl: string;
+  formEditUrl: string;
+  appsScriptUrl: string;
+  webhookUrl: string;
+  webhookSecret: string;
+};
+
+function envGoogleIntegrationDefaults(): GoogleIntegrationConfig {
+  return {
+    accountEmail:
+      process.env.ADMIN_GOOGLE_ACCOUNT?.trim() || "arahkaryavisual@gmail.com",
+    spreadsheetUrl: process.env.ADMIN_GOOGLE_SHEET_URL?.trim() || "",
+    formPublicUrl: process.env.NEXT_PUBLIC_GOOGLE_FORM_URL?.trim() || "",
+    formEditUrl: process.env.ADMIN_GOOGLE_FORM_EDIT_URL?.trim() || "",
+    appsScriptUrl: process.env.ADMIN_APPS_SCRIPT_URL?.trim() || "",
+    webhookUrl: process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim() || "",
+    webhookSecret: process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim() || "",
+  };
+}
+
+export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationConfig> {
+  const fallback = envGoogleIntegrationDefaults();
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return fallback;
+  }
+  try {
+    const { data, error } = await serviceClient()
+      .from("admin_integration_settings")
+      .select(
+        "google_account_email,google_sheet_url,google_form_public_url,google_form_edit_url,google_apps_script_url,google_webhook_url,google_webhook_secret",
+      )
+      .eq("id", 1)
+      .maybeSingle<{
+        google_account_email: string;
+        google_sheet_url: string;
+        google_form_public_url: string;
+        google_form_edit_url: string;
+        google_apps_script_url: string;
+        google_webhook_url: string;
+        google_webhook_secret: string;
+      }>();
+    if (error || !data) return fallback;
+    return {
+      accountEmail: data.google_account_email?.trim() || fallback.accountEmail,
+      spreadsheetUrl: data.google_sheet_url?.trim() || fallback.spreadsheetUrl,
+      formPublicUrl:
+        data.google_form_public_url?.trim() || fallback.formPublicUrl,
+      formEditUrl: data.google_form_edit_url?.trim() || fallback.formEditUrl,
+      appsScriptUrl:
+        data.google_apps_script_url?.trim() || fallback.appsScriptUrl,
+      webhookUrl: data.google_webhook_url?.trim() || fallback.webhookUrl,
+      webhookSecret:
+        data.google_webhook_secret?.trim() || fallback.webhookSecret,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 export function invalidatePublicCmsCache() {
   try {
     revalidateTag(CMS_CACHE_TAG, { expire: 0 });
     revalidateTag(PLANS_CACHE_TAG, { expire: 0 });
     revalidateTag(VOUCHERS_CACHE_TAG, { expire: 0 });
     revalidateTag(IMPACT_CACHE_TAG, { expire: 0 });
+    revalidateTag(GOOGLE_INTEGRATION_CACHE_TAG, { expire: 0 });
     revalidatePath("/");
     revalidatePath("/pricing");
     revalidatePath("/billing");
     revalidatePath("/services");
     revalidatePath("/templates");
+    revalidatePath("/order-form");
+    revalidatePath("/admin-ak");
+    revalidatePath("/admin-ak/orders");
     purgeCloudflareEdgeCache();
   } catch {
     // Ignore outside Next.js request lifecycle (e.g., unit tests)

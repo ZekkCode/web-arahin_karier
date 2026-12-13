@@ -45,10 +45,10 @@ import { PublicPageShell } from "./public-page-shell";
 
 const FULL_STEPS = [
   { num: 1, id: "Target & Kontak", en: "Target & Contact" },
-  { num: 2, id: "Profil & Pendidikan", en: "Summary & Education" },
-  { num: 3, id: "Pengalaman & Proyek", en: "Experience & Projects" },
-  { num: 4, id: "Organisasi & Prestasi", en: "Orgs & Awards" },
-  { num: 5, id: "Keahlian & Catatan", en: "Skills & Notes" },
+  { num: 2, id: "Pendidikan", en: "Education" },
+  { num: 3, id: "Pengalaman", en: "Experience" },
+  { num: 4, id: "Organisasi", en: "Activities" },
+  { num: 5, id: "Keahlian", en: "Skills" },
 ] as const;
 
 type SubmitResult = {
@@ -1717,16 +1717,16 @@ export function OrderFormClient({
                       }}
                     >
                       <option value="cv">
-                        {t("Jasa CV PDF ATS", "ATS CV PDF Service")} ({fmtRp(servicePrices.cv)})
+                        {t("CV PDF ATS", "ATS CV PDF")} · {fmtRp(servicePrices.cv)}
                       </option>
                       <option value="bundle">
-                        {t("CV + Surat Lamaran", "CV + Cover Letter")} ({fmtRp(servicePrices.bundle)} · {t("Terlaris", "Popular")})
+                        {t("CV + Surat Lamaran", "CV + Cover Letter")} · {fmtRp(servicePrices.bundle)}
                       </option>
                       <option value="review">
-                        {t("Review & Bedah CV", "CV Review & Audit")} ({fmtRp(servicePrices.review)})
+                        {t("Review & Bedah CV", "CV Review & Audit")} · {fmtRp(servicePrices.review)}
                       </option>
                       <option value="linkedin">
-                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} ({fmtRp(servicePrices.linkedin)})
+                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} · {fmtRp(servicePrices.linkedin)}
                       </option>
                     </select>
                   </label>

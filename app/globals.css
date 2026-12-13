@@ -6364,7 +6364,7 @@ button.intake-seg-btn.is-active {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
-  gap: 0.25rem 1.25rem;
+  gap: 0.25rem 1.05rem;
   border-bottom: 1px solid #e2ebe6;
   margin-bottom: 1.75rem;
   scrollbar-width: none;
@@ -6642,7 +6642,8 @@ button.intake-step-tab.is-done {
 }
 .intake-summary-steps ol {
   margin: 0;
-  padding-left: 1.15rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
   display: grid;
   gap: 0.42rem;
   font-size: 0.82rem;

@@ -306,32 +306,32 @@ export function OrderFormClient({
   function validateCoreFields(): string | null {
     if (form.targetRole.trim().length < 2) {
       return t(
-        "Isi Target posisi / role utama pada Bagian A terlebih dahulu.",
-        "Please fill in your primary target role in Section A first.",
+        "Yuk isi Target posisi utama di Bagian A dulu agar tim bisa menyesuaikan keyword CV-mu.",
+        "Please add your primary target role in Section A so we can tailor your CV keywords.",
       );
     }
     if (form.fullName.trim().length < 2) {
       return t(
-        "Isi Nama lengkap pada Bagian B terlebih dahulu.",
+        "Isi Nama lengkap di Bagian B dulu ya.",
         "Please enter your full name in Section B first.",
       );
     }
     if (form.phone.replace(/\D/g, "").length < 8) {
       return t(
-        "Masukkan Nomor HP / WhatsApp aktif (minimal 8 digit).",
-        "Enter an active phone / WhatsApp number (min. 8 digits).",
+        "Masukkan Nomor WhatsApp aktif (minimal 8 digit) supaya tim mudah mengirim draf CV.",
+        "Enter an active WhatsApp number (min. 8 digits) so we can send your CV draft.",
       );
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       return t(
-        "Masukkan alamat Email profesional yang valid.",
-        "Enter a valid professional email address.",
+        "Format email belum valid. Cek kembali alamat email profesionalmu ya.",
+        "That email looks incomplete. Please double-check your professional email address.",
       );
     }
     if (form.domicile.trim().length < 2) {
       return t(
-        "Isi Domisili (Kota, Provinsi) pada Bagian B.",
-        "Enter your domicile (City, Province) in Section B.",
+        "Isi Domisili (Kota, Provinsi) di Bagian B dulu ya.",
+        "Please fill in your city and province in Section B.",
       );
     }
     return null;
@@ -456,8 +456,8 @@ export function OrderFormClient({
           </h1>
           <p className="subpage-lead is-on-dark">
             {t(
-              "Draf otomatis tersimpan di browser agar tidak hilang saat mengetik. Bagian yang tidak relevan boleh dikosongkan. Setelah kirim, kamu langsung mendapat Kode Lacak (/track) & format konfirmasi WhatsApp.",
-              "Drafts auto-save in your browser as you type. Leave non-relevant sections blank. Submitting generates a live Tracking Code (/track) and clean WhatsApp summary.",
+              "Santai, drafmu tersimpan otomatis di browser. Bagian yang belum relevan boleh dikosongkan. Setelah dikirim, Kode Lacak (/track) dan format WhatsApp langsung aktif.",
+              "Relax, your draft auto-saves as you type. Leave optional sections blank. Submitting instantly generates your Tracking Code (/track) and WhatsApp confirmation.",
             )}
           </p>
 
@@ -698,8 +698,8 @@ export function OrderFormClient({
                 <span className="intake-autosave-note">
                   <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" />
                   {t(
-                    "Draf otomatis tersimpan di browser ini. Kosongkan bagian yang belum relevan.",
-                    "Draft auto-saved locally in your browser. Leave optional fields blank.",
+                    "Draf aman tersimpan otomatis. Kosongkan saja bagian yang belum relevan.",
+                    "Draft auto-saved safely. Skip any section that does not apply.",
                   )}
                 </span>
                 <button
@@ -1798,8 +1798,8 @@ export function OrderFormClient({
                     <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                     <span>
                       {busy
-                        ? t("Mengirim & Sinkron ke Spreadsheet…", "Submitting & Syncing to Spreadsheet…")
-                        : t("Kirim Data CV & Buat Kode Lacak", "Submit CV Data & Get Tracking Code")}
+                        ? t("Mengirim & Menyiapkan Kode Lacak...", "Submitting & Creating Tracking Code...")
+                        : t("Kirim Data & Dapatkan Kode Lacak", "Submit Data & Get Tracking Code")}
                     </span>
                   </button>
                 )}

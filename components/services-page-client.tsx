@@ -97,8 +97,8 @@ export function ServicesPageClient({
             </h1>
             <p className="subpage-lead is-on-dark">
               {t(
-                "Tanpa perlu bikin akun atau pusing atur margin Word. Cocok untuk fresh graduate, pindah karier, hingga optimasi profil LinkedIn.",
-                "No account needed and zero Word margin headaches. Ideal for fresh graduates, career switchers, and LinkedIn makeovers.",
+                "Cukup kirim catatan singkat atau CV lama. Tim kami rapikan struktur, kalimat pencapaian, hingga layout ATS agar berkasmu siap dikirim ke HRD.",
+                "Just send quick notes or your old CV. We rewrite your impact bullets and polish the ATS layout so your application is ready for recruiters.",
               )}
             </p>
             <div className="services-hero-actions">

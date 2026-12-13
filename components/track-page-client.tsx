@@ -180,8 +180,8 @@ export function TrackPageClient({
           </h1>
           <p className="subpage-lead is-on-dark">
             {t(
-              "Masukkan kode pesanan yang kamu terima dari admin WhatsApp. Demi privasi, halaman ini hanya menampilkan inisial nama dan tahap pengerjaan.",
-              "Enter the order code sent by our WhatsApp admin. For your privacy, only masked initials and production progress are shown.",
+              "Masukkan kode pesanan dari admin (contoh: AK-2026-001) untuk cek progres CV-mu secara real-time. Demi privasi, halaman ini hanya menampilkan inisial nama dan tahap pengerjaan.",
+              "Enter the order code from our admin (e.g. AK-2026-001) to check your CV progress live. For your privacy, only masked initials and production stages are shown.",
             )}
           </p>
 

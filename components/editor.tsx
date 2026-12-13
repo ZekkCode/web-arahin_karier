@@ -36,6 +36,51 @@ import {
   Paper,
 } from "./common";
 import { AtsScorePanel } from "./ats-score-panel";
+import { GuidedTour, type TourStep } from "./guided-tour";
+import { Compass } from "lucide-react";
+
+const EDITOR_TOUR_STEPS: readonly TourStep[] = [
+  {
+    id: "editor-form",
+    selector: '[data-tour="editor-form"]',
+    badge: ["Langkah 1", "Step 1"],
+    title: ["Isi Data CV di Sisi Kiri", "Fill Your CV Details on the Left"],
+    body: [
+      "Ketik biodata, pengalaman, pendidikan, hingga skill di panel ini. Perubahan langsung tersimpan otomatis jadi kamu tidak perlu takut hilang.",
+      "Type your identity, experience, education, and skills here. Every change auto-saves so you never lose your progress.",
+    ],
+  },
+  {
+    id: "editor-preview",
+    selector: '[data-tour="editor-preview"]',
+    badge: ["Langkah 2", "Step 2"],
+    title: ["Pratinjau Kertas A4 Real-Time", "Live A4 Paper Preview"],
+    body: [
+      "Setiap huruf langsung tersusun rapi sesuai margin standar ATS di kanan. Ganti template atau ukuran font kapan saja tanpa merusak tata letak.",
+      "Every edit appears live in clean ATS-ready A4 margins on the right. Switch templates or font sizes anytime without breaking layout.",
+    ],
+  },
+  {
+    id: "editor-ats",
+    selector: '[data-tour="editor-ats"]',
+    badge: ["Langkah 3", "Step 3"],
+    title: ["Cek Skor ATS & Keyword Lowongan", "Check ATS Score & Job Keywords"],
+    body: [
+      "Klik tab Skor ATS untuk melihat kekuatan kata kerja dampak, angka kuantitatif, dan kecocokan keyword lowongan sebelum kamu melamar.",
+      "Click the ATS Score tab to check action verbs, quantified achievements, and keyword matches before applying.",
+    ],
+  },
+  {
+    id: "editor-export",
+    selector: '[data-tour="editor-export"]',
+    badge: ["Langkah 4", "Step 4"],
+    title: ["Unduh PDF A4 Siap Kirim HRD", "Export Ready-to-Send A4 PDF"],
+    body: [
+      "Sudah puas? Klik Ekspor PDF untuk mengunduh file A4 teks tajam yang ramah mesin ATS. Setiap akun mendapat 2 ekspor gratis.",
+      "Happy with your CV? Click Export PDF for a crisp, searchable A4 PDF. Every account includes 2 free exports.",
+    ],
+  },
+];
 
 type Copy = { lang: Locale; t: (id: string, en: string) => string };
 
@@ -551,6 +596,7 @@ export function Editor({
   const [jobDupError, setJobDupError] = useState("");
   const [jobDupBusy, setJobDupBusy] = useState(false);
   const [tailorTrigger, setTailorTrigger] = useState(0);
+  const [tourSignal, setTourSignal] = useState(0);
   const formRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const state = useRef({
@@ -773,12 +819,25 @@ export function Editor({
         </div>
         <div className="action-row">
           <button
+            type="button"
+            className="quiet"
+            onClick={() => setTourSignal((n) => n + 1)}
+            aria-label={t("Buka panduan singkat editor", "Open quick editor guide")}
+          >
+            <Compass size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>{t("Panduan", "Guide")}</span>
+          </button>
+          <button
             className="outline"
             onClick={() => void save(data).catch(() => {})}
           >
             {t("Simpan", "Save")}
           </button>
-          <button disabled={exporting} onClick={() => void downloadPdf()}>
+          <button
+            data-tour="editor-export"
+            disabled={exporting}
+            onClick={() => void downloadPdf()}
+          >
             <DownloadIcon />
             {exporting
               ? t("Menyiapkan…", "Preparing…")
@@ -845,7 +904,12 @@ export function Editor({
         </button>
       </div>
       <div className="editor-grid" data-screen={screen}>
-        <div className="editor-form" ref={formRef} tabIndex={-1}>
+        <div
+          className="editor-form"
+          data-tour="editor-form"
+          ref={formRef}
+          tabIndex={-1}
+        >
           <div className="fields-grid">
             <Field label={t("Nama draf", "Draft name")}>
               <input
@@ -1168,6 +1232,7 @@ export function Editor({
         </div>
         <div
           className="preview-panel"
+          data-tour="editor-preview"
           ref={previewRef}
           tabIndex={0}
           role="region"
@@ -1189,6 +1254,7 @@ export function Editor({
               </button>
               <button
                 type="button"
+                data-tour="editor-ats"
                 className={rightTab === "ats" ? "is-active" : ""}
                 aria-pressed={rightTab === "ats"}
                 onClick={() => setRightTab("ats")}
@@ -1209,6 +1275,13 @@ export function Editor({
           )}
         </div>
       </div>
+      <GuidedTour
+        storageKey="arahin_tour_editor_v1"
+        steps={EDITOR_TOUR_STEPS}
+        lang={lang}
+        autoStartOnce
+        openSignal={tourSignal}
+      />
     </div>
   );
 }

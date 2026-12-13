@@ -1,143 +1,111 @@
-# PRD: Production Readiness Polish (Sprint 3) - Arahin Karier
+# Master PRD: Arahin Karier (Living Production Specification)
 
 - **Produk:** Arahin Karier (`https://arahin-karier.zakariamp.id`)
-- **Status:** Siap Implementasi (Hasil `/grill-me`, seluruh keputusan sudah dikunci)
-- **Target:** Menutup 4 celah produksi di Vercel Serverless agar seluruh alur pengguna (Daftar, Editor CV, Ekspor PDF, AI Poles CV, dan Checkout Manual `/billing`) berjalan 100% end-to-end tanpa error konfigurasi.
+- **Repositori:** `https://github.com/ZekkCode/web-arahin_karier` (`main`)
+- **Stack:** Next.js 16.4.6 (App Router, Turbopack, `output: "standalone"`) + Tailwind CSS v4 + Supabase Cloud (`rhnefxitgvcijyaiscih.supabase.co`, 10 migrasi SQL aktif) + Cloudflare DNS + Vercel Production + Google Form & Spreadsheet 2-arah (`arahkaryavisual@gmail.com`)
+- **Terakhir Diperbarui:** 2026-12-14 (Disinkronkan otomatis setiap ada penambahan fitur, revisi, atau perbaikan QC)
 
 ---
 
-## 1. Ringkasan Ruang Lingkup (In-Scope & Out-of-Scope)
+## 1. Status Sprint & Riwayat Rilis
 
-### In-Scope (4 Fitur / Perbaikan Terkunci)
-1. **Auto-Fallback Ekspor PDF A4 di Vercel Serverless** (tetap patuh kuota, idempotensi, dan dukungan `PDF_WORKER_URL`).
-2. **Cloudflare Turnstile Opsional Otomatis + Anti-Bot Honeypot pada `/register`**.
-3. **Koneksi Vercel AI Gateway (`AI_GATEWAY_API_KEY`) untuk AI Poles / Translate / Tailor CV**.
-4. **Instruksi Pembayaran Transfer Manual / QRIS Dapat Diatur Langsung dari Dashboard Admin** (tanpa edit `.env` atau redeploy Vercel).
-
-### Out-of-Scope (Keputusan `/grill-me`)
-- Notifikasi otomatis Telegram / Email saat order baru masuk (ditunda; tetap rekap ke Google Spreadsheet + Panel Admin + WhatsApp).
-- Pemasangan `@sparticuz/chromium-min` di Vercel Serverless (tidak dipakai agar cold start tetap cepat dan ukuran bundle ringan).
-- Migrasi DNS BiznetGio ke Cloudflare (tindakan manual di dashboard Cloudflare/BiznetGio, di luar perubahan kode).
+| Sprint | Fokus Utama | Status | Commit Referensi |
+| :--- | :--- | :--- | :--- |
+| **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
+| **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
+| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing), UX Style Writing Pass, & Dual Spotlight Guided Tour | **LIVE (IN VERIFICATION)** | `3ef2bf5`, `a3a738a`, `e059d2f`, & current |
 
 ---
 
-## 2. Spesifikasi Detail per Fitur
+## 2. Aturan Desain, Keamanan, & UX Writing Wajib (Non-Negotiable)
 
-### Fitur 1: Auto-Fallback Ekspor PDF A4 di Vercel Serverless
-
-- **Masalah Saat Ini:**
-  - Di `lib/pdf.ts` (`renderHtmlToPdfLocal`), server memanggil `playwright.chromium.launch()`. Di lingkungan Vercel Serverless (`VERCEL=1`), binary Chromium tidak tersedia secara bawaan sehingga jika `PDF_WORKER_URL` kosong, tombol **Ekspor PDF** akan gagal (`500 SERVER_ERROR`).
-- **Solusi Teknis:**
-  - Di `lib/exports.ts` (`exportDraft`):
-    - Deteksi `const useClientPrint = process.env.VERCEL === "1" && !process.env.PDF_WORKER_URL?.trim();`.
-    - Saat `useClientPrint === true`:
-      - Tetap validasi dokumen via `load()` (`resolveDocument`) dan template premium.
-      - Tetap eksekusi RPC atomik `finalize_export` di Supabase dengan `p_path: "client-print/${crypto.randomUUID()}"` agar kuota 2 ekspor gratis, pembatasan template Pro, idempotensi `requestId`, dan riwayat ekspor di database tetap 100% terjaga.
-      - Kembalikan `{ id: committed.data.export_id, localPrint: true }`.
-    - Saat `useClientPrint === false` (lokal, Docker, VPS, atau `PDF_WORKER_URL` terisi):
-      - Jalankan alur existing (`generatePdf` -> upload ke Supabase Storage `documents` -> `finalize_export`) dan kembalikan `{ id, localPrint: false }`.
-  - Di `app/api/workspace/route.ts` (`case "export"`) & `app/api/admin/cv/route.ts` (`case "export"`):
-    - Kembalikan objek `{ id, localPrint }` langsung dari `exportDraft(...)`.
-  - Di `app/api/exports/[id]/route.ts`:
-    - Jika `object_path` berawalan `client-print/`, kembalikan status bersih `409 CLIENT_PRINT_EXPORT` (tidak memicu error Storage 500).
-  - Di `components/editor.tsx`:
-    - Sudah mendukung `if (response.localPrint) { openLocalA4Print(data, fonts); await refresh(); return; }`. Pastikan pesan sukses singkat menjelaskan bahwa dialog cetak A4 siap disimpan sebagai PDF ATS bebas watermark.
-- **Kriteria Terima (Acceptance Criteria):**
-  - User login di Vercel mengklik **Ekspor PDF** -> kuota berkurang 1 di DB, dialog Print-to-PDF A4 bersih terbuka, tanpa error 500.
-  - Template Pro tetap ditolak `409 EXPORT_LIMIT` untuk akun gratis.
-  - Uji lokal / `PDF_WORKER_URL` tetap menghasilkan PDF biner dari server seperti semula.
+1. **Strict Zero Em-Dash (`\u2014`) & Zero En-Dash (`\u2013`):** Dilarang keras di seluruh UI, copy, CSS, SQL, WhatsApp template, dan dokumentasi (dijaga otomatis oleh `tests/integrations.test.ts`).
+2. **UX Style Writing Standard:**
+   - **Hangat, manusiawi, & langsung ke manfaat (*benefit-first*):** Hindari kalimat teknis kaku atau pasif. Contoh: *"Santai, drafmu tersimpan otomatis di browser"* alih-alih kalimat sistem yang kaku.
+   - **Empatik pada pesan error & validasi:** Jelaskan langkah perbaikan singkat dengan nada ramah (bukan sekadar kode error).
+   - **Bilingual Konsisten (ID & EN):** Seluruh copy, microcopy, validasi, dan panduan tour tersedia rapi dalam Bahasa Indonesia dan Inggris melalui `tr(lang, id, en)`.
+3. **Proteksi Privasi & Keamanan:**
+   - Dilarang menanamkan nomor kontak pribadi/email pribadi owner secara mentah di kode publik (`tests/integrations.test.ts`).
+   - Dilarang mencetak atau meng-commit kunci rahasia (`SUPABASE_SERVICE_ROLE_KEY`, `AI_GATEWAY_API_KEY`, `GOOGLE_SHEETS_WEBHOOK_SECRET`, `OWNER_PASSWORD`).
+   - Seluruh perhitungan harga dan diskon voucher wajib diverifikasi ulang di server (tidak pernah percaya kalkulasi angka dari browser).
+   - Global `user-select: none` aktif di seluruh web, tetap mengizinkan seleksi di `input`/`textarea` dan `@media print`.
+4. **Kebijakan Sinkronisasi PRD:** Setiap kali ada penambahan fitur, edit kode, atau revisi UI/UX, `docs/PRD.md` wajib diperbarui agar spesifikasi selalu sesuai kondisi produksi terbaru.
 
 ---
 
-### Fitur 2: Cloudflare Turnstile Opsional Otomatis + Honeypot di `/register`
+## 3. Spesifikasi Fitur Sprint 3 (Sudah Live di Production)
 
-- **Masalah Saat Ini:**
-  - Di `lib/server.ts` (`verifyTurnstile`), ketika `loopback()` bernilai `false` di Vercel dan `TURNSTILE_SECRET_KEY` belum diisi, setiap pendaftaran akun baru di `/register` ditolak dengan `503 TURNSTILE_SETUP`.
-- **Solusi Teknis:**
-  - Di `lib/server.ts` (`verifyTurnstile`):
-    - Jika `loopback()` bernilai `true` -> `return`.
-    - Jika `!process.env.TURNSTILE_SECRET_KEY` -> `return` (Turnstile nonaktif sementara, tidak memblokir pendaftaran dengan `503`).
-    - Jika `process.env.TURNSTILE_SECRET_KEY` terisi -> wajib validasi token ke `https://challenges.cloudflare.com/turnstile/v0/siteverify` dan cocokkan `body.hostname === new URL(resolvedAppOrigin()).hostname` (tetap ketat 100% saat aktif!).
-  - Di `app/api/auth/route.ts` (`mode: "signup"`):
-    - Tambahkan validasi anti-bot field tersembunyi `hp: z.string().max(200).optional()`: jika terisi -> tolak `400 INVALID_INPUT`.
-    - Tetap pertahankan rate limit per IP (`12` percobaan per 5 menit).
-  - Di `components/auth-page-client.tsx`:
-    - Tambahkan input honeypot tersembunyi (`aria-hidden="true"`, offscreen, `tabIndex={-1}`, `autoComplete="off"`) pada form daftar dan kirim sebagai `hp`.
-- **Kriteria Terima (Acceptance Criteria):**
-  - Pendaftaran akun baru di `https://arahin-karier.zakariamp.id/register` berhasil tanpa error `503 TURNSTILE_SETUP` meskipun Turnstile belum dikonfigurasi.
-  - Bot yang mengisi field honeypot `hp` langsung ditolak `400 INVALID_INPUT`.
-  - Unit test Turnstile di `tests/integrations.test.ts` (saat `TURNSTILE_SECRET_KEY` diisi) tetap 100% PASS.
+### 3.1 Auto-Fallback Ekspor PDF A4 di Vercel Serverless
+- `lib/exports.ts` mendeteksi `process.env.VERCEL === "1" && !process.env.PDF_WORKER_URL?.trim()`.
+- Tetap memvalidasi dokumen (`resolveDocument`), template Pro, kuota 2 ekspor gratis, dan RPC atomik `finalize_export` dengan `p_path: "client-print/<uuid>"`.
+- Mengembalikan `{ id, localPrint: true }` agar client (`components/editor.tsx`) langsung membuka dialog cetak A4 bersih (`openLocalA4Print`).
+- `app/api/exports/[id]/route.ts` merespons bersih `409 CLIENT_PRINT_EXPORT` untuk entri `client-print/`.
 
----
+### 3.2 Cloudflare Turnstile Opsional + Anti-Bot Honeypot `/register`
+- `lib/server.ts` (`verifyTurnstile`): otomatis bypass jika `loopback()` atau `TURNSTILE_SECRET_KEY` belum diisi; saat diisi, wajib validasi ketat ke `challenges.cloudflare.com` + pencocokan hostname.
+- `app/api/auth/route.ts` & `components/auth-page-client.tsx`: field honeypot tersembunyi `hp` menolak bot otomatis dengan `400 INVALID_INPUT` + rate limit 12 percobaan / 5 menit.
 
-### Fitur 3: Koneksi Vercel AI Gateway (`AI_GATEWAY_API_KEY`) untuk AI Poles CV
+### 3.3 Vercel AI Gateway (`AI_GATEWAY_API_KEY`)
+- `lib/server.ts` & `lib/integrations.ts` mendukung endpoint `https://ai-gateway.vercel.sh/v1/chat/completions` (default model `google/gemini-2.5-flash-lite`) dengan sensor PII wajib (`redact()`) sebelum dikirim ke LLM.
 
-- **Masalah Saat Ini:**
-  - User sudah memiliki `AI_GATEWAY_API_KEY`, tetapi `lib/server.ts` (`settings().ai`) dan `lib/integrations.ts` (`suggest()`) hanya membaca `GEMINI_API_KEY` atau `OPENAI_API_KEY`.
-- **Solusi Teknis:**
-  - Di `lib/server.ts` (`settings().ai`):
-    - Aktif (`true`) jika salah satu terpenuhi:
-      1. `Boolean(process.env.AI_GATEWAY_API_KEY?.trim())` (Vercel AI Gateway), atau
-      2. `process.env.AI_PROVIDER === "openai"` dengan `OPENAI_API_KEY` & `OPENAI_MODEL`, atau
-      3. `GEMINI_API_KEY` & `GEMINI_MODEL`.
-  - Di `lib/integrations.ts` (`suggest()`):
-    - Prioritas provider:
-      1. Jika `process.env.AI_PROVIDER === "openai"` dan `OPENAI_API_KEY` ada -> OpenAI (`https://api.openai.com/v1/chat/completions`).
-      2. Jika `process.env.AI_PROVIDER === "gemini"` dan `GEMINI_API_KEY` ada -> Gemini REST API.
-      3. Jika `process.env.AI_GATEWAY_API_KEY` ada -> Vercel AI Gateway OpenAI-compatible endpoint:
-         - URL: `https://ai-gateway.vercel.sh/v1/chat/completions`
-         - Header: `Authorization: Bearer ${process.env.AI_GATEWAY_API_KEY}`
-         - Model: `process.env.AI_GATEWAY_MODEL?.trim() || "google/gemini-2.5-flash-lite"`
-      4. Fallback ke Gemini jika `GEMINI_API_KEY` & `GEMINI_MODEL` tersedia.
-    - Tetap wajib melalui `redact()` (sensor email, nomor HP, URL sebelum dikirim ke LLM), timeout 25 detik, kuota `reserve_ai`, dan validasi panjang output `1..5000` karakter.
-- **Kriteria Terima (Acceptance Criteria):**
-  - Dengan `AI_GATEWAY_API_KEY` terisi di Vercel, `settings().ai === true` dan tombol **AI Poles / Terjemah / Sesuaikan Lowongan** di Editor CV langsung aktif.
-  - Unit test baru di `tests/integrations.test.ts` memverifikasi `AI_GATEWAY_API_KEY` memanggil `https://ai-gateway.vercel.sh/v1/chat/completions` dengan PII sudah disensor, dan test lama (Gemini & OpenAI) tetap 100% PASS.
+### 3.4 Instruksi Transfer Manual / QRIS via Dashboard Admin (Migrasi #10)
+- `supabase/migrations/202612130002_manual_payment_setting.sql` menambah kolom `manual_payment_instructions` di `public.admin_integration_settings`.
+- Dapat diubah Owner langsung dari `components/admin/order-recap-links-card.tsx` tanpa redeploy Vercel dan langsung terbaca di `/billing`.
 
 ---
 
-### Fitur 4: Instruksi Transfer Manual / QRIS Dapat Diatur dari Dashboard Admin
+## 4. Spesifikasi Fitur Sprint 4 (Buyer UX Polish, QC Hardening, UX Writing & Dual Tour)
 
-- **Masalah Saat Ini:**
-  - Di `app/api/workspace/route.ts`, `manualInstructions` hanya membaca `process.env.MANUAL_PAYMENT_INSTRUCTIONS`. Jika kosong, user tidak bisa checkout transfer manual di `/billing` (`400 MANUAL_SETUP`).
-- **Solusi Teknis:**
-  - **Migrasi SQL #10:** `supabase/migrations/202612130002_manual_payment_setting.sql`
-    - `alter table public.admin_integration_settings add column if not exists manual_payment_instructions text not null default '';`
-    - Gabungkan ke `panduan-setup-sebelum-production/ALL-MIGRATIONS-RUN-ONCE.sql` (10 migrasi) dan verifikasi di PGlite (`tests/ats-voucher-track.test.ts`).
-  - **Server Loader (`lib/server.ts`):**
-    - Tambahkan `manualPaymentInstructions: string` pada `GoogleIntegrationConfig` / `getGoogleIntegrationConfig()`, prioritas: DB `admin_integration_settings.manual_payment_instructions` -> fallback `process.env.MANUAL_PAYMENT_INSTRUCTIONS`.
-  - **Workspace & Billing (`app/api/workspace/route.ts`):**
-    - Pada `GET /api/workspace` dan `POST op: "order"`, gunakan `manualInstructions = googleCfg.manualPaymentInstructions || cfg.manualInstructions`.
-    - Pada `POST op: "order"`, jika `manualInstructions` terisi dan user memasukkan `reference` (nama pengirim / bukti transfer), order langsung tercatat di Supabase dan tampil di `/admin-ak/orders` untuk dikonfirmasi Owner (`confirm_payment` RPC).
-  - **Admin API & UI (`app/api/admin/orders/route.ts` & `components/admin/order-recap-links-card.tsx`):**
-    - Tambahkan field `manualPaymentInstructions` (textarea maks. 600 karakter) di form **Atur Link, Webhook & Pembayaran** (hanya untuk Owner `integrations:write`).
-    - Simpan langsung ke `admin_integration_settings.manual_payment_instructions` dan panggil `invalidatePublicCmsCache()`.
-- **Kriteria Terima (Acceptance Criteria):**
-  - Owner mengisi rekening / QRIS di Dashboard Admin -> klik Simpan -> langsung tampil di `/billing` tanpa redeploy Vercel.
-  - User login di `/billing` dapat membuat order transfer manual dengan voucher `LAUNCH20` dan order langsung muncul di `/admin-ak/orders`.
+### 4.1 Upgrade `/order-form` (Kontras, Alur 3 Langkah, & Kalkulator Voucher Live)
+- **File:** `app/order-form/page.tsx`, `components/order-form-client.tsx`, `lib/cv-intake.ts`, `lib/service-config.ts`, `app/api/orders/intake/route.ts`, `components/pricing-page-client.tsx`.
+- **Hero & Kejelasan Alur:**
+  - Eyebrow seragam: `FORM DATA PEMBUATAN CV | ARAHIN KARIER`.
+  - `(Bagian A-N)` dibungkus `.nowrap` agar tidak terpotong canggung di baris baru.
+  - Strip alur 3 langkah di hero: `1. Isi Data CV` -> `2. Konfirmasi & Bayar via WA` -> `3. Pantau di /track` (dengan badge lingkaran angka `display: grid; place-items: center`).
+- **Harga Dinamis CMS & Voucher Promo Live:**
+  - `resolveCareerServicePrices(svcCfg)` di `lib/service-config.ts` memasok harga layanan aktual ke dropdown & ringkasan biaya.
+  - Input **Kode Voucher** di Bagian A memvalidasi live ke `POST /api/vouchers/validate` (`scope: "services"`), menampilkan harga coret, potongan `Hemat Rp...`, dan estimasi total bayar bersih.
+  - Mendukung deep-link `?voucher=KODE` dari halaman `/pricing` (khusus voucher `applies_to === "services"` langsung mengarah ke `/order-form?voucher=...` dan terpasang otomatis).
+  - **Validasi Ulang Server-Side:** `app/api/orders/intake/route.ts` memvalidasi ulang `voucherCode` terhadap DB `promo_vouchers` sebelum menulis `waSummary`, `rowValues[24]` Google Spreadsheet, dan respons JSON (anti-manipulasi diskon client).
+
+### 4.2 Konsistensi Navigasi, Pop-up Promo, & Hero Mobile 390px
+- **Navbar Seragam (`components/public-page-shell.tsx`):** Menambahkan tautan `Form CV` (`/order-form`, `activeNav="order-form"`) di desktop navbar semua halaman dalam agar konsisten dengan Beranda.
+- **Tombol Close Pop-up Promo (`components/promo-popup.tsx`, `app/globals.css`):** Diperbesar dari `5px` menjadi ikon `16px` di dalam tombol lingkaran `36px x 36px` kaca gelap (`top: 10px; right: 10px`) agar mudah ditekan di layar sentuh HP tanpa menutupi logo pojok kiri atas.
+- **Ruang Lega Hero Mobile 390px (`app/globals.css`):** Menambah ruang vertikal antara tautan `Lihat contoh template ATS` dan potongan rambut talent pria (`40px+` celah bersih, `0px` horizontal overflow).
+
+### 4.3 Hardening Visual QA & QC Global (`.subpage-hero.is-emerald` & `/services`)
+- **Kontras Hero Global (`app/globals.css`):** Memasang dark emerald gradient scrim langsung di `.subpage-hero.is-emerald` (`rgba(4, 30, 20, 0.88)` -> `0.80` -> `0.64`) sehingga teks judul dan subjudul di `/services`, `/track`, dan `/order-form` lolos kontras tinggi (WCAG AA/AAA) tanpa bentrok dengan garis cutting-mat.
+- **Padding Bawah `/track`:** `.subpage-hero.is-emerald` kini memiliki `padding-bottom: clamp(2.1rem, 4.2vw, 3.1rem)` secara default, sedangkan `padding-bottom: 0` hanya berlaku pada `.has-standing-talent` (`/services`).
+- **Hierarki CTA `/services` (`components/services-page-client.tsx`, `app/globals.css`):**
+  - 1 Primary CTA pil putih terang (`button.services-cta-primary`, `46px`, kontras tinggi dengan teks `#064e3b` & ikon WA).
+  - 1 Secondary CTA pil kaca emerald transparan (`a.services-cta-secondary`, `46px`) sejajar satu baris.
+  - Link ke-3 (`Atau lihat paket Editor CV Mandiri`) diubah menjadi tautan teks halus dengan panah di bawah tombol (menghilangkan tombol baris ke-2 yang yatim).
+- **Isolasi CSS Specificity:** Mengecualikan `.services-cta-primary`, `.intake-mode-btn`, `.intake-step-tab`, `.tour-trigger-pill`, `.tour-close-btn`, dan `.tour-nav-btn` dari aturan global `button:not(...)`, serta menghapus `btn-tactile` dari tombol putih `/services`.
+
+### 4.4 Dual Spotlight Guided Tour (`components/guided-tour.tsx`)
+- **Komponen Reusable Tanpa Dependensi Tambahan:**
+  - Spotlight cutout ring emerald (`box-shadow: 0 0 0 9999px rgba(3, 22, 15, 0.68)` + border `#34d399`), auto-scroll halus, perhitungan posisi kartu pintar agar tidak pernah terpotong layar (desktop & mobile), navigasi keyboard (`Esc`, `ArrowLeft`, `ArrowRight`), dan proteksi anti-bentrok terhadap `PromoPopup` / modal lain.
+- **Mode 1: Beranda / Buyer Tour (`components/landing.tsx`, key `arahin_tour_landing_v1`):**
+  - Pemicu floating pill elegan di pojok kanan bawah (**`Panduan 30 Detik`** sebelum selesai, lalu mengecil menjadi **`Panduan`** agar tidak mengganggu). Tidak auto-popup sehingga tidak bentrok dengan Pop-up Promo.
+  - 4 langkah: (1) Jalur Buat Sendiri vs Jasa CV, (2) Pratinjau Template ATS, (3) Form Data CV (A-N) & Voucher, (4) Lacak Order `/track`.
+- **Mode 2: Workspace Editor Tour (`components/editor.tsx`, key `arahin_tour_editor_v1`):**
+  - **Auto-start 1x** saat user pertama kali membuka Editor CV (aman dari modal/popup), ditambah tombol **`Panduan`** di toolbar editor untuk mengulang panduan kapan saja.
+  - 4 langkah: (1) Panel Isian Kiri (`[data-tour="editor-form"]`), (2) Pratinjau Kertas A4 Real-Time (`[data-tour="editor-preview"]`), (3) Tab Skor ATS & Keyword (`[data-tour="editor-ats"]`), (4) Tombol Ekspor PDF A4 (`[data-tour="editor-export"]`).
 
 ---
 
-## 3. Rencana File yang Akan Diubah / Ditambah
+## 5. Daftar Item Eksternal / Manual (Di Luar Repo Kode)
 
-| File | Perubahan |
-| :--- | :--- |
-| `supabase/migrations/202612130002_manual_payment_setting.sql` | Migrasi #10: tambah kolom `manual_payment_instructions` di `admin_integration_settings` |
-| `lib/exports.ts` | Auto-fallback `localPrint: true` di Vercel saat `PDF_WORKER_URL` kosong (tetap jalankan `finalize_export`) |
-| `app/api/exports/[id]/route.ts` | Handle aman jika `object_path` berawalan `client-print/` |
-| `app/api/workspace/route.ts` & `app/api/admin/cv/route.ts` | Return `{ id, localPrint }` pada `op: "export"` + pakai `manualPaymentInstructions` dari DB |
-| `lib/server.ts` | `verifyTurnstile` opsional jika key belum diset; `settings().ai` dukung `AI_GATEWAY_API_KEY`; `getGoogleIntegrationConfig()` muat `manualPaymentInstructions` |
-| `app/api/auth/route.ts` & `components/auth-page-client.tsx` | Tambah honeypot anti-bot `hp` pada `/register` |
-| `lib/integrations.ts` | Tambah dukungan Vercel AI Gateway (`AI_GATEWAY_API_KEY` + `AI_GATEWAY_MODEL`) di `suggest()` |
-| `lib/admin-page.ts`, `app/api/admin/orders/route.ts`, `components/admin/order-recap-links-card.tsx` | Tambah input textarea `Instruksi Transfer Manual / QRIS` di Pengaturan Integrasi Admin |
-| `tests/integrations.test.ts` & `tests/ats-voucher-track.test.ts` | Tambah test AI Gateway, PGlite migrasi #10, dan guard 0 em-dash/en-dash |
+1. **Google Apps Script (`Kode.gs` baris 24, akun `arahkaryavisual@gmail.com`):** Perbaiki 1 huruf typo `arahin-karieer.zakariamp.id` menjadi `arahin-karier.zakariamp.id` pada `ARAHIN_WEB_INTAKE_URL` agar sinkron balik dari Google Form standalone ke Panel Admin aktif penuh.
+2. **Pembersihan Opsional Baris Uji Coba di Google Sheet:** Baris tes `AK-2026-1539` sudah dihapus dari database Supabase Cloud (`404` di `/api/track`), dan baris tesnya di tab `Respon CV (A-N)` Google Spreadsheet bisa dihapus manual kapan saja.
 
 ---
 
-## 4. Gerbang Verifikasi (Quality Gates Wajib Sebelum Push)
+## 6. Gerbang Verifikasi Wajib (Quality Gates)
 
+Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> seluruh unit test & PGlite 10 migrasi SQL PASS (termasuk guard 0 em-dash & 0 en-dash)
-4. `npm run build` -> 34/34 route PASS
-5. Push ke GitHub (`main`) -> cek live audit 41/41 PASS di `https://arahin-karier.zakariamp.id/`
+3. `npm test` -> 21/21 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, voucher, ATS score, dan security guards)
+4. `npm run build` -> 34/34 route kompilasi sukses
+5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

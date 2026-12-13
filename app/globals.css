@@ -228,7 +228,10 @@ button:not(
     .auth-pw-toggle,
     .billing-plan-option,
     .ws-mob-tab,
-    .mobile-nav-toggle
+    .mobile-nav-toggle,
+    .services-cta-primary,
+    .intake-mode-btn,
+    .intake-step-tab
   ),
 .button {
   display: inline-flex;
@@ -280,7 +283,10 @@ button:not(
     .auth-pw-toggle,
     .billing-plan-option,
     .ws-mob-tab,
-    .mobile-nav-toggle
+    .mobile-nav-toggle,
+    .services-cta-primary,
+    .intake-mode-btn,
+    .intake-step-tab
   ):enabled:active,
 .button:active {
   transform: scale(0.98);
@@ -312,7 +318,10 @@ button:not(
     .auth-pw-toggle,
     .billing-plan-option,
     .ws-mob-tab,
-    .mobile-nav-toggle
+    .mobile-nav-toggle,
+    .services-cta-primary,
+    .intake-mode-btn,
+    .intake-step-tab
   ):enabled:hover,
 .button:not(.outline):hover {
   background: var(--blue-hover);
@@ -6315,7 +6324,7 @@ input[type="checkbox"] {
   color: #ffffff;
   margin-bottom: 0.12rem;
 }
-.intake-flow-strip span {
+.intake-flow-strip div span {
   display: block;
   font-size: 0.76rem;
   line-height: 1.38;
@@ -6393,17 +6402,20 @@ input[type="checkbox"] {
   background: #ffffff;
   color: #065f46;
 }
-.intake-voucher-input-wrap input {
+.intake-field .intake-voucher-input-wrap input {
   border: 0;
+  border-radius: 0;
   padding: 0.55rem 0;
   background: transparent;
+  box-shadow: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.intake-voucher-input-wrap input:focus {
+.intake-field .intake-voucher-input-wrap input:focus {
   outline: none;
+  box-shadow: none;
 }
 .intake-voucher-input-wrap:focus-within {
   border-color: #059669;

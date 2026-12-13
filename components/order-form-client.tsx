@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,7 +16,9 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  Tag,
   Trash2,
+  X,
   Zap,
 } from "lucide-react";
 import {
@@ -39,7 +41,11 @@ import {
   saveLocalTrackingOrders,
 } from "@/lib/local-demo-store";
 import { tr, type Locale } from "@/lib/model";
-import type { PublicOrderTracking } from "@/lib/vouchers";
+import {
+  formatRupiahCompact,
+  type CareerServiceId,
+} from "@/lib/service-config";
+import type { PublicOrderTracking, VoucherEvaluation } from "@/lib/vouchers";
 import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
 
@@ -56,7 +62,17 @@ type SubmitResult = {
   trackingRecord: PublicOrderTracking;
   sheetSynced: boolean;
   dbSaved?: boolean;
+  voucherCode?: string;
+  estimatedTotalIdr?: number;
   waSummary: string;
+};
+
+type AppliedVoucher = {
+  code: string;
+  discountAmount: number;
+  finalAmount: number;
+  noteId: string;
+  noteEn: string;
 };
 
 export function OrderFormClient({
@@ -65,6 +81,9 @@ export function OrderFormClient({
   setupMode,
   initialProduct,
   initialMode,
+  initialVoucher = "",
+  servicePrices,
+  serviceEstimate,
   whatsappNumber,
   googleFormUrl,
 }: {
@@ -73,6 +92,9 @@ export function OrderFormClient({
   setupMode: boolean;
   initialProduct: CvIntakeData["serviceProduct"];
   initialMode: "quick" | "full";
+  initialVoucher?: string;
+  servicePrices: Record<CareerServiceId, number>;
+  serviceEstimate: string;
   whatsappNumber: string;
   googleFormUrl: string;
 }) {
@@ -83,6 +105,7 @@ export function OrderFormClient({
     ...DEFAULT_CV_INTAKE,
     mode: initialMode,
     serviceProduct: initialProduct,
+    voucherCode: initialVoucher,
   });
   const [hydrated, setHydrated] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,9 +113,114 @@ export function OrderFormClient({
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hp, setHp] = useState("");
+  const [voucherInput, setVoucherInput] = useState(initialVoucher);
+  const [voucherBusy, setVoucherBusy] = useState(false);
+  const [voucherError, setVoucherError] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucher | null>(
+    null,
+  );
   const [result, setResult] = useState<SubmitResult | null>(null);
 
   const t = (id: string, en: string) => tr(lang, id, en);
+  const fmtRp = (amount: number) => formatRupiahCompact(amount, lang);
+  const basePrice = servicePrices[form.serviceProduct] ?? 15000;
+  const effectiveTotal = appliedVoucher
+    ? appliedVoucher.finalAmount
+    : basePrice;
+
+  const applyVoucherCode = useCallback(
+    async (rawCode?: string, productOverride?: CareerServiceId) => {
+      const code = (rawCode ?? voucherInput).trim().toUpperCase();
+      const targetProduct = productOverride ?? form.serviceProduct;
+      const targetAmount = servicePrices[targetProduct] ?? 15000;
+      if (!code) {
+        setVoucherError(
+          tr(lang, "Masukkan kode voucher terlebih dahulu.", "Enter a voucher code first."),
+        );
+        return;
+      }
+      setVoucherBusy(true);
+      setVoucherError("");
+      try {
+        const res = await fetch("/api/vouchers/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            amount: targetAmount,
+            scope: "services",
+          }),
+        });
+        const payload = (await res.json()) as VoucherEvaluation & {
+          error?: string;
+        };
+        if (!res.ok || !payload.valid) {
+          setAppliedVoucher(null);
+          setForm((prev) => ({
+            ...prev,
+            voucherCode: "",
+            estimatedTotalIdr: targetAmount,
+          }));
+          const reason = !payload.valid && "reason" in payload ? payload.reason : null;
+          const minAmt = !payload.valid && "minAmount" in payload ? payload.minAmount : undefined;
+          setVoucherError(
+            payload.error === "RATE_LIMITED"
+              ? tr(lang, "Terlalu banyak percobaan voucher. Tunggu sebentar.", "Too many voucher attempts. Please wait.")
+              : reason === "MIN_AMOUNT" && typeof minAmt === "number"
+                ? tr(
+                    lang,
+                    `Voucher ini membutuhkan minimal transaksi ${formatRupiahCompact(minAmt, lang)}.`,
+                    `This voucher requires a minimum order of ${formatRupiahCompact(minAmt, lang)}.`,
+                  )
+                : reason === "EXPIRED"
+                  ? tr(lang, "Kode voucher sudah kedaluwarsa.", "This voucher code has expired.")
+                  : reason === "QUOTA_EXCEEDED"
+                    ? tr(lang, "Kuota pemakaian kode voucher sudah habis.", "Voucher usage quota has been reached.")
+                    : reason === "SCOPE_MISMATCH"
+                      ? tr(lang, "Kode voucher ini khusus paket Editor, bukan Jasa CV.", "This voucher applies to Editor plans only, not CV services.")
+                      : tr(
+                          lang,
+                          "Kode voucher tidak ditemukan atau tidak aktif.",
+                          "Voucher code not found or inactive.",
+                        ),
+          );
+          return;
+        }
+        const nextFinal = payload.finalAmount;
+        setAppliedVoucher({
+          code: payload.voucher.code,
+          discountAmount: payload.discountAmount,
+          finalAmount: nextFinal,
+          noteId: payload.voucher.note_id || payload.label_id,
+          noteEn: payload.voucher.note_en || payload.label_en,
+        });
+        setVoucherInput(payload.voucher.code);
+        setForm((prev) => ({
+          ...prev,
+          voucherCode: payload.voucher.code,
+          estimatedTotalIdr: nextFinal,
+        }));
+      } catch {
+        setVoucherError(
+          tr(lang, "Gagal memeriksa kode voucher. Coba ulangi.", "Failed to validate voucher code. Try again."),
+        );
+      } finally {
+        setVoucherBusy(false);
+      }
+    },
+    [form.serviceProduct, lang, servicePrices, voucherInput],
+  );
+
+  function clearVoucher() {
+    setAppliedVoucher(null);
+    setVoucherInput("");
+    setVoucherError("");
+    setForm((prev) => ({
+      ...prev,
+      voucherCode: "",
+      estimatedTotalIdr: servicePrices[prev.serviceProduct] ?? 15000,
+    }));
+  }
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -100,13 +228,55 @@ export function OrderFormClient({
         ...DEFAULT_CV_INTAKE,
         mode: initialMode,
         serviceProduct: initialProduct,
+        voucherCode: initialVoucher,
       });
       setForm(saved);
+      if (initialVoucher) {
+        setVoucherInput(initialVoucher);
+      } else if (saved.voucherCode) {
+        setVoucherInput(saved.voucherCode);
+      }
       if (setupMode && loadLocalSession()) setSignedIn(true);
       setHydrated(true);
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [initialMode, initialProduct, setupMode]);
+  }, [initialMode, initialProduct, initialVoucher, setupMode]);
+
+  useEffect(() => {
+    if (!hydrated || !initialVoucher) return;
+    let cancelled = false;
+    const targetAmount = servicePrices[initialProduct] ?? 15000;
+    void fetch("/api/vouchers/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: initialVoucher,
+        amount: targetAmount,
+        scope: "services",
+      }),
+    })
+      .then((res) => res.json().then((payload) => ({ ok: res.ok, payload })))
+      .then(({ ok, payload }: { ok: boolean; payload: VoucherEvaluation }) => {
+        if (cancelled || !ok || !payload.valid) return;
+        setAppliedVoucher({
+          code: payload.voucher.code,
+          discountAmount: payload.discountAmount,
+          finalAmount: payload.finalAmount,
+          noteId: payload.voucher.note_id || payload.label_id,
+          noteEn: payload.voucher.note_en || payload.label_en,
+        });
+        setVoucherInput(payload.voucher.code);
+        setForm((prev) => ({
+          ...prev,
+          voucherCode: payload.voucher.code,
+          estimatedTotalIdr: payload.finalAmount,
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, initialProduct, initialVoucher, servicePrices]);
 
   useEffect(() => {
     if (!hydrated || result) return;
@@ -195,7 +365,14 @@ export function OrderFormClient({
       const res = await fetch("/api/orders/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: form, hp }),
+        body: JSON.stringify({
+          data: {
+            ...form,
+            voucherCode: appliedVoucher?.code || "",
+            estimatedTotalIdr: effectiveTotal,
+          },
+          hp,
+        }),
       });
       const payload = (await res.json()) as SubmitResult & { error?: string };
       if (!res.ok || !payload.trackingCode) {
@@ -253,7 +430,7 @@ export function OrderFormClient({
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
         result.waSummary.length <= 1800
           ? result.waSummary
-          : `Halo Tim *arahinkarir.id*! Saya sudah kirim Form Data CV di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}\nTarget Posisi: ${form.targetRole}\n\n(Ringkasan lengkap sudah masuk ke sistem/spreadsheet, berikut lampiran CV lama / foto saya.)`,
+          : `Halo Tim *Arahin Karier*! Saya sudah kirim Form Data CV di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}${result.voucherCode ? `\nVoucher Promo: *${result.voucherCode}*` : ""}${typeof result.estimatedTotalIdr === "number" ? `\nEstimasi Total: *${fmtRp(result.estimatedTotalIdr)}*` : ""}\nTarget Posisi: ${form.targetRole}\n\n(Ringkasan lengkap sudah masuk ke sistem/spreadsheet, berikut lampiran CV lama / foto saya.)`,
       )}`
     : `https://wa.me/${whatsappNumber}`;
 
@@ -261,18 +438,20 @@ export function OrderFormClient({
     <PublicPageShell
       initialLang={lang}
       signedIn={signedIn}
-      activeNav="services"
+      activeNav="order-form"
       onLangChange={setLang}
     >
-      <section className="subpage-hero is-emerald">
+      <section className="subpage-hero is-emerald intake-hero">
         <div className="landing-inner">
           <span className="subpage-eyebrow is-on-dark">
-            {t("FORM DATA PEMBUATAN CV | ARAHINKARIR.ID", "CV INTAKE FORM | ARAHINKARIR.ID")}
+            {t("FORM DATA PEMBUATAN CV | ARAHIN KARIER", "CV INTAKE FORM | ARAHIN KARIER")}
           </span>
           <h1>
+            {t("Isi data CV ATS terstruktur ", "Complete your ATS CV intake ")}
+            <span className="nowrap">{t("(Bagian A-N)", "(Sections A-N)")}</span>
             {t(
-              "Isi data CV ATS terstruktur (Bagian A-N), langsung terhubung ke Spreadsheet & Lacak Order",
-              "Complete your ATS CV intake (Sections A-N), synced directly to Spreadsheet & Order Tracker",
+              ", langsung terhubung ke Spreadsheet & Lacak Order",
+              ", synced directly to Spreadsheet & Order Tracker",
             )}
           </h1>
           <p className="subpage-lead is-on-dark">
@@ -281,6 +460,40 @@ export function OrderFormClient({
               "Drafts auto-save in your browser as you type. Leave non-relevant sections blank. Submitting generates a live Tracking Code (/track) and clean WhatsApp summary.",
             )}
           </p>
+
+          {!result && (
+            <ol
+              className="intake-flow-strip"
+              aria-label={t("Alur pemesanan jasa CV", "CV service order flow")}
+            >
+              <li>
+                <span className="intake-flow-num">1</span>
+                <div>
+                  <strong>{t("Isi Data CV", "Fill CV Details")}</strong>
+                  <span>{t("Pilih paket, cek voucher, isi bagian relevan", "Choose package, check voucher, fill relevant fields")}</span>
+                </div>
+              </li>
+              <li>
+                <span className="intake-flow-num">2</span>
+                <div>
+                  <strong>{t("Konfirmasi & Bayar via WA", "Confirm & Pay on WhatsApp")}</strong>
+                  <span>{t("Kirim kode order, lampiran foto/CV lama & pembayaran", "Send order code, attachments & payment confirmation")}</span>
+                </div>
+              </li>
+              <li>
+                <span className="intake-flow-num">3</span>
+                <div>
+                  <strong>{t("Pantau di /track", "Track Live on /track")}</strong>
+                  <span>
+                    {t(
+                      `Estimasi pengerjaan ${serviceEstimate}, progres real-time`,
+                      `Est. turnaround ${serviceEstimate}, live progress updates`,
+                    )}
+                  </span>
+                </div>
+              </li>
+            </ol>
+          )}
 
           {!result && (
             <div className="intake-mode-bar">
@@ -376,6 +589,14 @@ export function OrderFormClient({
                       "Tersinkron Otomatis ke Google Spreadsheet",
                       "Synced Automatically to Google Spreadsheet",
                     )}
+                  </span>
+                )}
+                {typeof result.estimatedTotalIdr === "number" && (
+                  <span className="intake-sync-pill">
+                    <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
+                    {t("Estimasi Total: ", "Est. Total: ")}
+                    <strong>{fmtRp(result.estimatedTotalIdr)}</strong>
+                    {result.voucherCode ? ` (${result.voucherCode})` : ""}
                   </span>
                 )}
               </div>
@@ -491,6 +712,9 @@ export function OrderFormClient({
                       mode: form.mode,
                       serviceProduct: form.serviceProduct,
                     });
+                    setAppliedVoucher(null);
+                    setVoucherInput("");
+                    setVoucherError("");
                     setStep(1);
                     setErrorMsg("");
                   }}
@@ -546,19 +770,119 @@ export function OrderFormClient({
                         <span>{t("Paket Layanan *", "Service Package *")}</span>
                         <select
                           value={form.serviceProduct}
-                          onChange={(e) =>
-                            patch(
-                              "serviceProduct",
-                              e.target.value as CvIntakeData["serviceProduct"],
-                            )
-                          }
+                          onChange={(e) => {
+                            const nextProd = e.target
+                              .value as CvIntakeData["serviceProduct"];
+                            patch("serviceProduct", nextProd);
+                            if (appliedVoucher) {
+                              void applyVoucherCode(appliedVoucher.code, nextProd);
+                            }
+                          }}
                         >
-                          <option value="cv">Jasa CV PDF ATS (Rp10.000)</option>
-                          <option value="bundle">Paket CV + Surat Lamaran (Rp15.000 · Paling Laris)</option>
-                          <option value="review">Review & Bedah CV (Rp10.000)</option>
-                          <option value="linkedin">Rebranding Profil LinkedIn (Rp20.000)</option>
+                          <option value="cv">
+                            {t("Jasa CV PDF ATS", "ATS CV PDF Service")} ({fmtRp(servicePrices.cv)})
+                          </option>
+                          <option value="bundle">
+                            {t("Paket CV + Surat Lamaran", "CV + Cover Letter Bundle")} ({fmtRp(servicePrices.bundle)} · {t("Paling Laris", "Best Seller")})
+                          </option>
+                          <option value="review">
+                            {t("Review & Bedah CV", "CV Review & Audit")} ({fmtRp(servicePrices.review)})
+                          </option>
+                          <option value="linkedin">
+                            {t("Rebranding Profil LinkedIn", "LinkedIn Profile Makeover")} ({fmtRp(servicePrices.linkedin)})
+                          </option>
                         </select>
                       </label>
+                      <div className="intake-field is-full intake-price-box">
+                        <div className="intake-price-summary">
+                          <div>
+                            <span className="intake-price-kicker">
+                              {t("Ringkasan Estimasi Biaya", "Estimated Service Total")}
+                            </span>
+                            <div className="intake-price-values">
+                              {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                                <span className="intake-price-strike">
+                                  {fmtRp(basePrice)}
+                                </span>
+                              )}
+                              <strong className="intake-price-total">
+                                {fmtRp(effectiveTotal)}
+                              </strong>
+                              {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                                <span className="intake-price-saved">
+                                  {t("Hemat", "Save")} {fmtRp(appliedVoucher.discountAmount)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="intake-price-meta">
+                            {t(
+                              "Pembayaran dikonfirmasi lewat WhatsApp setelah submit (QRIS / Transfer).",
+                              "Payment confirmed via WhatsApp after submitting (QRIS / Transfer).",
+                            )}
+                          </span>
+                        </div>
+                        <div className="intake-voucher-row">
+                          <label className="intake-voucher-input-wrap">
+                            <Tag size={15} strokeWidth={2.2} aria-hidden="true" />
+                            <input
+                              type="text"
+                              value={voucherInput}
+                              onChange={(e) => {
+                                setVoucherInput(e.target.value.toUpperCase());
+                                setVoucherError("");
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void applyVoucherCode();
+                                }
+                              }}
+                              placeholder={t(
+                                "Punya kode voucher? (misal: ARAHIN5K)",
+                                "Have a voucher code? (e.g. ARAHIN5K)",
+                              )}
+                              aria-label={t("Kode voucher promo", "Promo voucher code")}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="outline intake-voucher-apply-btn"
+                            disabled={voucherBusy || !voucherInput.trim()}
+                            onClick={() => void applyVoucherCode()}
+                          >
+                            {voucherBusy
+                              ? t("Memeriksa...", "Checking...")
+                              : t("Terapkan", "Apply")}
+                          </button>
+                          {appliedVoucher && (
+                            <button
+                              type="button"
+                              className="quiet intake-voucher-clear-btn"
+                              onClick={clearVoucher}
+                              aria-label={t("Hapus voucher", "Remove voucher")}
+                            >
+                              <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                              <span>{t("Hapus", "Remove")}</span>
+                            </button>
+                          )}
+                        </div>
+                        {appliedVoucher && (
+                          <p className="intake-voucher-ok" role="status">
+                            <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                            <span>
+                              {t("Voucher", "Voucher")} <strong>{appliedVoucher.code}</strong>{" "}
+                              {t("aktif!", "applied!")}{" "}
+                              {t(appliedVoucher.noteId, appliedVoucher.noteEn)}
+                            </span>
+                          </p>
+                        )}
+                        {voucherError && (
+                          <p className="intake-voucher-err" role="alert">
+                            {voucherError}
+                          </p>
+                        )}
+                      </div>
                       <label className="intake-field">
                         <span>{t("Tujuan penggunaan CV *", "CV Purpose *")}</span>
                         <select

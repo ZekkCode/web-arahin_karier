@@ -114,6 +114,17 @@ export function getCareerServiceSpec(
   );
 }
 
+export function resolveCareerServicePrices(
+  config: ServiceCatalogConfig,
+): Record<CareerServiceId, number> {
+  return {
+    cv: config.prices.cv ?? getCareerServiceSpec("cv").defaultPrice,
+    bundle: config.prices.bundle ?? getCareerServiceSpec("bundle").defaultPrice,
+    review: getCareerServiceSpec("review").defaultPrice,
+    linkedin: getCareerServiceSpec("linkedin").defaultPrice,
+  };
+}
+
 export function formatRupiahCompact(amount: number, lang: Locale): string {
   const formatted = new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US", {
     maximumFractionDigits: 0,

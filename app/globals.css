@@ -2887,14 +2887,15 @@ input[type="checkbox"] {
     font-size: 0.79rem;
   }
   .hero-quick-link {
-    margin-top: 0.45rem;
+    margin-top: 0.55rem;
+    margin-bottom: 0.35rem;
   }
   .hero-paper-accent {
     top: 0.6rem;
     right: 0.6rem;
   }
   .hero-media-frame {
-    padding: 0.65rem 0.75rem 0;
+    padding: 1.15rem 0.75rem 0;
   }
   .hero-duo-stage {
     height: 198px;
@@ -4574,25 +4575,33 @@ input[type="checkbox"] {
 }
 .promo-popup-close {
   position: absolute;
-  top: 5px;
-  left: 5px;
+  top: 10px;
+  right: 10px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 8px;
-  height: 8px;
-  min-width: 8px;
-  min-height: 8px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: rgba(128, 140, 134, 0.58);
-  opacity: 0.34;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(6, 36, 26, 0.82);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(6px);
+  opacity: 0.94;
+  transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+.promo-popup-close:hover {
+  background: rgba(6, 78, 59, 0.96);
+  opacity: 1;
+  transform: scale(1.05);
 }
 .promo-popup-close:focus-visible {
-  outline: 1px solid rgba(5, 122, 85, 0.65);
+  outline: 2px solid #a7f3d0;
   outline-offset: 2px;
 }
 .promo-popup-poster-link {
@@ -4644,15 +4653,23 @@ input[type="checkbox"] {
   border-bottom: 1px solid var(--line);
 }
 .subpage-hero.is-emerald {
-  background-color: #06291c;
+  background-color: #05261a;
   background-image:
-    radial-gradient(56% 78% at 88% 18%, rgba(250, 204, 21, 0.2), transparent 64%),
-    radial-gradient(68% 72% at 14% 85%, rgba(16, 185, 129, 0.24), transparent 68%),
+    linear-gradient(
+      115deg,
+      rgba(4, 30, 20, 0.88) 0%,
+      rgba(5, 38, 26, 0.8) 54%,
+      rgba(5, 36, 24, 0.64) 100%
+    ),
+    radial-gradient(56% 78% at 88% 18%, rgba(250, 204, 21, 0.14), transparent 64%),
     url("/assets/bg-web-wide.webp");
   background-size: cover;
   background-position: center;
   color: var(--white);
   border-bottom: 0;
+  padding-bottom: clamp(2.1rem, 4.2vw, 3.1rem);
+}
+.subpage-hero.is-emerald.has-standing-talent {
   padding-bottom: 0;
 }
 .subpage-eyebrow {
@@ -4675,6 +4692,7 @@ input[type="checkbox"] {
 }
 .subpage-hero.is-emerald h1 {
   color: var(--white);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
 }
 .subpage-lead {
   max-width: 60ch;
@@ -4683,7 +4701,8 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 .subpage-lead.is-on-dark {
-  color: #d1fae5;
+  color: #ecfdf5;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.22);
 }
 .subpage-section {
   padding: clamp(2.4rem, 4.5vw, 3.75rem) 0;
@@ -5541,8 +5560,69 @@ input[type="checkbox"] {
 .services-hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  margin-top: 1.35rem;
+  margin-top: 1.4rem;
+}
+.services-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  padding: 0.68rem 1.35rem;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #064e3b;
+  font-size: 0.92rem;
+  font-weight: 760;
+  box-shadow: 0 10px 24px rgba(2, 24, 16, 0.34);
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.services-cta-primary:hover {
+  background: #f0fdf4;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(2, 24, 16, 0.42);
+}
+.services-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding: 0.68rem 1.3rem;
+  border-radius: 999px;
+  border: 1px solid rgba(209, 250, 229, 0.55);
+  background: rgba(6, 54, 38, 0.62);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.services-cta-secondary:hover {
+  background: rgba(6, 78, 59, 0.84);
+  border-color: #a7f3d0;
+  transform: translateY(-1px);
+}
+.services-hero-sublink {
+  margin-top: 0.9rem;
+}
+.services-hero-sublink a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: #a7f3d0;
+  text-decoration: none;
+}
+.services-hero-sublink a:hover {
+  color: #ffffff;
+  text-decoration: underline;
 }
 .services-hero-visual {
   display: flex;
@@ -5697,6 +5777,10 @@ input[type="checkbox"] {
   }
 }
 @media (max-width: 650px) {
+  .services-cta-primary,
+  .services-cta-secondary {
+    width: 100%;
+  }
   .billing-plan-picker,
   .billing-method-row {
     grid-template-columns: 1fr;
@@ -6174,6 +6258,184 @@ input[type="checkbox"] {
   align-items: center;
   gap: 0.55rem;
 }
+.subpage-hero.is-emerald.intake-hero {
+  background-color: #05261a;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(4, 32, 22, 0.82) 0%,
+      rgba(4, 40, 28, 0.74) 55%,
+      rgba(4, 34, 24, 0.88) 100%
+    ),
+    radial-gradient(56% 78% at 88% 18%, rgba(250, 204, 21, 0.14), transparent 64%),
+    url("/assets/bg-web-wide.webp");
+  padding-bottom: clamp(2rem, 4vw, 3rem);
+}
+.subpage-hero.is-emerald.intake-hero h1 {
+  max-width: 28ch;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.intake-flow-strip {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  max-width: 860px;
+}
+.intake-flow-strip li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(3, 35, 25, 0.78);
+  border: 1px solid rgba(167, 243, 208, 0.26);
+  backdrop-filter: blur(4px);
+}
+.intake-flow-num {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: #10b981;
+  color: #042419;
+}
+.intake-flow-strip strong {
+  display: block;
+  font-size: 0.86rem;
+  color: #ffffff;
+  margin-bottom: 0.12rem;
+}
+.intake-flow-strip span {
+  display: block;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: #d1fae5;
+}
+.intake-price-box {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 100%);
+  border: 1px solid #bbf7d0;
+  gap: 0.7rem;
+}
+.intake-price-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+.intake-price-kicker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #065f46;
+}
+.intake-price-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+.intake-price-strike {
+  font-size: 0.88rem;
+  color: #64748b;
+  text-decoration: line-through;
+}
+.intake-price-total {
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: #064e3b;
+}
+.intake-price-saved {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.intake-price-meta {
+  font-size: 0.78rem;
+  color: #475569;
+  max-width: 38ch;
+  line-height: 1.4;
+}
+.intake-voucher-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.intake-voucher-input-wrap {
+  flex: 1 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #065f46;
+}
+.intake-voucher-input-wrap input {
+  border: 0;
+  padding: 0.55rem 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.intake-voucher-input-wrap input:focus {
+  outline: none;
+}
+.intake-voucher-input-wrap:focus-within {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+}
+.intake-voucher-apply-btn {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.84rem;
+}
+.intake-voucher-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 40px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+}
+.intake-voucher-ok {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.81rem;
+  color: #065f46;
+}
+.intake-voucher-err {
+  margin: 0;
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
 .intake-mode-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6530,11 +6792,20 @@ button.intake-step-tab.is-done .intake-step-num {
   }
 }
 @media (max-width: 650px) {
+  .intake-flow-strip,
   .intake-mode-bar,
   .intake-grid,
   .intake-check-grid,
   .intake-stepper {
     grid-template-columns: 1fr;
+  }
+  .intake-voucher-row {
+    flex-direction: column;
+  }
+  .intake-voucher-apply-btn,
+  .intake-voucher-clear-btn {
+    width: 100%;
+    justify-content: center;
   }
   .intake-card {
     padding: 1rem;

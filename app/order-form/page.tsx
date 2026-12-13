@@ -10,6 +10,7 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
+import { resolveCareerServicePrices } from "@/lib/service-config";
 import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 export default async function OrderFormPage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; mode?: string }>;
+  searchParams: Promise<{ product?: string; mode?: string; voucher?: string }>;
 }) {
   const params = await searchParams;
   const cookieStore = await cookies();
@@ -59,6 +60,10 @@ export default async function OrderFormPage({
     ? (params.product as CvIntakeData["serviceProduct"])
     : "bundle";
   const initialMode = params.mode === "quick" ? "quick" : "full";
+  const initialVoucher =
+    typeof params.voucher === "string"
+      ? params.voucher.trim().toUpperCase().slice(0, 32)
+      : "";
   const googleFormUrl = googleCfg.formPublicUrl;
 
   return (
@@ -68,6 +73,9 @@ export default async function OrderFormPage({
       setupMode={setupMode}
       initialProduct={initialProduct}
       initialMode={initialMode}
+      initialVoucher={initialVoucher}
+      servicePrices={resolveCareerServicePrices(svcCfg)}
+      serviceEstimate={svcCfg.estimate || "1-2 hari kerja"}
       whatsappNumber={svcCfg.whatsappNumber}
       googleFormUrl={googleFormUrl}
     />

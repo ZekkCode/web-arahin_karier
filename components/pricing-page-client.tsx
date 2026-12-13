@@ -177,7 +177,11 @@ export function PricingPageClient({
                       </span>
                     </button>
                     <Link
-                      href={`/billing?plan=monthly&voucher=${encodeURIComponent(v.code)}`}
+                      href={
+                        v.applies_to === "services"
+                          ? `/order-form?voucher=${encodeURIComponent(v.code)}`
+                          : `/billing?plan=monthly&voucher=${encodeURIComponent(v.code)}`
+                      }
                       className="pricing-apply-link"
                     >
                       {t("Pakai", "Use")}

@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { mergeServiceConfigFromCms } from "@/lib/cms";
 import {
   buildTrackingRecordFromIntake,
   cvIntakeSchema,
@@ -12,10 +13,19 @@ import {
   checkOrigin,
   configured,
   getGoogleIntegrationConfig,
+  getPublicCmsData,
   Problem,
+  publicServiceConfig,
+  readReplicaClient,
   recordAuditEvent,
   serviceClient,
 } from "@/lib/server";
+import { resolveCareerServicePrices } from "@/lib/service-config";
+import {
+  DEFAULT_PROMO_VOUCHERS,
+  evaluateVoucher,
+  type PromoVoucher,
+} from "@/lib/vouchers";
 
 function verifyWebhookSecret(
   provided: string | null,
@@ -69,7 +79,47 @@ export async function POST(request: Request) {
       }
     }
 
-    const parsed = cvIntakeSchema.parse(raw.data ?? raw);
+    const parsedRaw = cvIntakeSchema.parse(raw.data ?? raw);
+
+    // Server-side authoritative pricing & voucher re-validation (never trust client price math)
+    const cms = await getPublicCmsData();
+    const svcCfg = mergeServiceConfigFromCms(publicServiceConfig(), cms);
+    const allPrices = resolveCareerServicePrices(svcCfg);
+    const baseServicePrice = allPrices[parsedRaw.serviceProduct] ?? 0;
+    let verifiedVoucherCode = "";
+    let authoritativeTotalIdr = baseServicePrice;
+
+    if (parsedRaw.voucherCode.trim()) {
+      let vouchers: PromoVoucher[] = DEFAULT_PROMO_VOUCHERS;
+      if (configured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        const { data: dbVouchers, error: vErr } = await readReplicaClient()
+          .from("promo_vouchers")
+          .select(
+            "code,discount_type,discount_value,min_amount,max_uses,used_count,applies_to,active,expires_at,note_id,note_en",
+          )
+          .returns<PromoVoucher[]>();
+        if (!vErr && dbVouchers && dbVouchers.length > 0) {
+          vouchers = dbVouchers;
+        }
+      }
+      const check = evaluateVoucher({
+        code: parsedRaw.voucherCode,
+        amount: baseServicePrice,
+        scope: "services",
+        vouchers,
+      });
+      if (check.valid) {
+        verifiedVoucherCode = check.voucher.code;
+        authoritativeTotalIdr = check.finalAmount;
+      }
+    }
+
+    const parsed = {
+      ...parsedRaw,
+      voucherCode: verifiedVoucherCode,
+      estimatedTotalIdr: authoritativeTotalIdr,
+    };
+
     const providedCode =
       typeof raw.trackingCode === "string" &&
       /^[A-Z0-9-]{4,24}$/.test(raw.trackingCode.trim().toUpperCase())
@@ -177,6 +227,8 @@ export async function POST(request: Request) {
         trackingRecord,
         sheetSynced,
         dbSaved,
+        voucherCode: verifiedVoucherCode,
+        estimatedTotalIdr: authoritativeTotalIdr,
         waSummary: customWaSummary,
       },
       { status: 200, headers: { "Cache-Control": "no-store" } },

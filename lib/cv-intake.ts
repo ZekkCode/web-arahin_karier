@@ -113,6 +113,10 @@ export const cvIntakeSchema = z.object({
   specialNotes: z.string().trim().max(1500).default(""),
   deadline: z.string().trim().max(100).default(""),
   attachments: z.array(z.string().trim().max(120)).max(10).default([]),
+
+  // Voucher Promo & Estimasi Total (diverifikasi ulang di server)
+  voucherCode: z.string().trim().max(32).default(""),
+  estimatedTotalIdr: z.number().int().min(0).max(10_000_000).optional(),
 });
 
 export type CvIntakeData = z.infer<typeof cvIntakeSchema>;
@@ -209,6 +213,7 @@ export const DEFAULT_CV_INTAKE: CvIntakeData = {
   specialNotes: "",
   deadline: "",
   attachments: [],
+  voucherCode: "",
 };
 
 export const ATTACHMENT_OPTIONS = [
@@ -235,19 +240,30 @@ export function generateTrackingCode(): string {
 }
 
 const dash = (v?: string) => (v && v.trim() ? v.trim() : "-");
+const formatIdrPlain = (amount: number) =>
+  `Rp${new Intl.NumberFormat("id-ID").format(Math.max(0, Math.round(amount)))}`;
 
 export function formatCvIntakeAsWhatsApp(
   data: CvIntakeData,
   trackingCode: string,
 ): string {
   const pkgLabel = SERVICE_PRODUCT_LABELS[data.serviceProduct].id;
+  const voucherLine = data.voucherCode.trim()
+    ? `Voucher Promo: *${data.voucherCode.trim().toUpperCase()}*`
+    : null;
+  const estimateLine =
+    typeof data.estimatedTotalIdr === "number" && data.estimatedTotalIdr >= 0
+      ? `Estimasi Total: *${formatIdrPlain(data.estimatedTotalIdr)}*`
+      : null;
   const lines: string[] = [
-    `Halo Tim *arahinkarir.id*! Saya sudah mengisi form data CV di website.`,
+    `Halo Tim *Arahin Karier*! Saya sudah mengisi form data CV di website.`,
     `Kode Order: *${trackingCode}*`,
     `Paket: *${pkgLabel}* (${data.mode === "quick" ? "Mode Isi Cepat" : "Mode Lengkap A-N"})`,
+    ...(voucherLine ? [voucherLine] : []),
+    ...(estimateLine ? [estimateLine] : []),
     "",
     "====================================",
-    "*FORM DATA PEMBUATAN CV | ARAHINKARIR.ID*",
+    "*FORM DATA PEMBUATAN CV | ARAHIN KARIER*",
     "====================================",
     "",
     "*A. TARGET KARIER & KONFIGURASI CV*",
@@ -501,7 +517,7 @@ export function formatCvIntakeAsSheetPayload(
     `Hard: ${dash(data.hardSkills)} | Tools: ${dash(data.softwareTools)} | Soft: ${dash(data.softSkills)} | Bahasa: ${dash(data.languages)}`,
     dash(data.certifications),
     dash(data.references),
-    `Deadline: ${dash(data.deadline)} | Catatan: ${dash(data.specialNotes)} | Lampiran: ${data.attachments.join(", ") || "-"}`,
+    `Deadline: ${dash(data.deadline)} | Catatan: ${dash(data.specialNotes)} | Lampiran: ${data.attachments.join(", ") || "-"}${data.voucherCode.trim() ? ` | Voucher: ${data.voucherCode.trim().toUpperCase()}` : ""}${typeof data.estimatedTotalIdr === "number" ? ` | Estimasi: ${formatIdrPlain(data.estimatedTotalIdr)}` : ""}`,
     waSummary,
     "Menunggu Data",
   ];

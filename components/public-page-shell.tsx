@@ -10,6 +10,7 @@ export type PublicActiveNav =
   | "templates"
   | "pricing"
   | "services"
+  | "order-form"
   | "track"
   | "billing"
   | "about"
@@ -78,6 +79,13 @@ export function PublicPageShell({
             className={activeNav === "services" ? "is-current" : undefined}
           >
             {t("Jasa CV", "CV Service")}
+          </Link>
+          <Link
+            href="/order-form"
+            prefetch={false}
+            className={activeNav === "order-form" ? "is-current" : undefined}
+          >
+            {t("Form CV", "CV Form")}
           </Link>
           <Link
             href="/track"

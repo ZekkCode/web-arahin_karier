@@ -83,7 +83,7 @@ export function ServicesPageClient({
       activeNav="services"
       onLangChange={setLang}
     >
-      <section className="subpage-hero is-emerald">
+      <section className="subpage-hero is-emerald has-standing-talent">
         <div className="landing-inner services-hero-grid">
           <div className="services-hero-copy">
             <span className="subpage-eyebrow is-on-dark">
@@ -104,20 +104,23 @@ export function ServicesPageClient({
             <div className="services-hero-actions">
               <button
                 type="button"
-                className="rb-glass-btn rb-glass-yellow"
+                className="services-cta-primary btn-tactile"
                 onClick={() => {
                   setWaProduct("bundle");
                   setWaSeq((n) => n + 1);
                 }}
               >
-                <WhatsAppIcon size={17} brand={false} />
+                <WhatsAppIcon size={17} brand={true} />
                 <span>{t("Pesan Paket Paling Laris", "Order Best-Seller Bundle")}</span>
               </button>
-              <Link href="/order-form" className="button outline">
-                {t("Isi Form Data CV (A-N)", "Fill CV Intake Form (A-N)")}
+              <Link href="/order-form" className="services-cta-secondary">
+                <span>{t("Isi Form Data CV (A-N)", "Fill CV Intake Form (A-N)")}</span>
               </Link>
-              <Link href="/pricing" className="button outline">
-                {t("Lihat Paket Editor Mandiri", "View Self-Serve Plans")}
+            </div>
+            <div className="services-hero-sublink">
+              <Link href="/pricing">
+                <span>{t("Atau lihat paket Editor CV Mandiri", "Or view Self-Serve CV Editor plans")}</span>
+                <ArrowUpRight size={14} strokeWidth={2.2} aria-hidden="true" />
               </Link>
             </div>
           </div>

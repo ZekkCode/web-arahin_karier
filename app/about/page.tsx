@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, FileCheck2, Shield, Sparkles } from "lucide-react";
+import { ArrowUpRight, FileCheck2, Shield, Sparkles } from "lucide-react";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { tr } from "@/lib/model";
 import { configured, sessionClient } from "@/lib/server";
@@ -32,19 +32,16 @@ export default async function AboutPage() {
     <PublicPageShell initialLang={lang} signedIn={signedIn} activeNav="about">
       <section className="subpage-hero">
         <div className="landing-inner">
-          <span className="subpage-eyebrow">
-            {t("TENTANG ARAHIN KARIER", "ABOUT ARAHIN KARIER")}
-          </span>
           <h1>
             {t(
-              "Membantu pelamar kerja di Indonesia mengirim berkas lamaran yang rapi dan terbaca HRD",
-              "Helping job seekers in Indonesia send crisp, recruiter-ready applications",
+              "Tentang Arahin Karier",
+              "About Arahin Karier",
             )}
           </h1>
           <p className="subpage-lead">
             {t(
-              "Arahin Karier adalah layanan karier digital yang dikembangkan oleh ZekkTech di Mojokerto, Indonesia. Kami menggabungkan editor CV ATS gratis dengan layanan penulisan karier personal agar setiap pelamar bisa tampil profesional tanpa biaya mahal.",
-              "Arahin Karier is a digital career platform built by ZekkTech in Mojokerto, Indonesia. We pair a free ATS CV editor with personal career writing services so every applicant can stand out affordably.",
+              "Dibangun oleh ZekkTech di Mojokerto, Jawa Timur. Kami menyediakan editor CV ATS gratis dan jasa penulisan berkas lamaran agar pelamar kerja bisa mengirim CV yang rapi tanpa biaya mahal.",
+              "Built by ZekkTech in Mojokerto, East Java. We pair a free ATS CV editor with personal career writing services so job seekers can send crisp applications without overpaying.",
             )}
           </p>
         </div>
@@ -52,78 +49,68 @@ export default async function AboutPage() {
 
       <section className="subpage-section">
         <div className="landing-inner">
-          <div className="about-pillars-grid">
-            <article className="about-pillar-card">
-              <FileCheck2 size={22} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Standar ATS Satu Kolom", "Single-Column ATS Standard")}</h2>
+          <div className="about-pillars-flat">
+            <div className="about-pillar-item">
+              <FileCheck2 size={20} strokeWidth={2} aria-hidden="true" />
+              <h2>{t("Satu Kolom, Ramah ATS", "Single-Column ATS Format")}</h2>
               <p className="muted">
                 {t(
-                  "Semua template dan hasil jasa dirancang berformat A4 satu kolom dengan font standar agar 100% mudah dipindai sistem rekrutmen maupun dibaca cepat oleh HRD.",
-                  "All templates and done-for-you outputs use clean single-column A4 formatting with standard fonts for effortless ATS parsing and human scanning.",
+                  "Semua template memakai format A4 satu kolom dengan font standar supaya teks mudah dibaca mesin seleksi maupun HRD.",
+                  "Every template uses a clean single-column A4 grid and standard fonts so ATS scanners and recruiters read your CV effortlessly.",
                 )}
               </p>
-            </article>
+            </div>
 
-            <article className="about-pillar-card">
-              <Sparkles size={22} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Tanpa Mengarang Fakta", "Zero Fabricated Facts")}</h2>
+            <div className="about-pillar-item">
+              <Sparkles size={20} strokeWidth={2} aria-hidden="true" />
+              <h2>{t("Berbasis Pengalaman Asli", "Grounded in Real Facts")}</h2>
               <p className="muted">
                 {t(
-                  "Baik fitur AI Sesuaikan Lowongan maupun Jasa CV kami fokus mempertajam kata kerja aksi dan keterbacaan pengalaman asli Anda, bukan mengarang pencapaian palsu.",
-                  "Both our AI Job Tailor and CV Service sharpen your real achievements and keywords without inventing fake credentials.",
+                  "Baik AI penyesuai lowongan maupun Jasa CV kami fokus mempertajam pengalaman nyatamu, bukan mengarang pencapaian fiktif.",
+                  "Both our AI tailoring tool and CV writers sharpen your real experience rather than inventing fake credentials.",
                 )}
               </p>
-            </article>
+            </div>
 
-            <article className="about-pillar-card">
-              <Shield size={22} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Privasi & Harga Transparan", "Privacy & Transparent Pricing")}</h2>
+            <div className="about-pillar-item">
+              <Shield size={20} strokeWidth={2} aria-hidden="true" />
+              <h2>{t("Harga Jelas & Data Terjaga", "Upfront Pricing & Privacy")}</h2>
               <p className="muted">
                 {t(
-                  "Data pribadi akun dilindungi akses terisolasi, harga paket tertera jelas tanpa biaya tersembunyi, dan pembayaran mendukung Midtrans maupun transfer manual.",
-                  "Account data is strictly isolated, pricing is upfront with zero hidden fees, and payments support Midtrans or manual transfer.",
+                  "Data akunmu terpisah aman, harga paket tampil sejak awal tanpa biaya tersembunyi, dan mendukung Midtrans maupun transfer manual.",
+                  "Account data stays strictly isolated, pricing is upfront with zero hidden fees, and payments work via Midtrans or bank transfer.",
                 )}
               </p>
-            </article>
+            </div>
           </div>
 
-          <div className="about-identity-box">
-            <div>
-              <h2>{t("Identitas & Operasional", "Business & Operations")}</h2>
-              <ul className="pricing-feature-list">
-                <li>
-                  <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-                  <span>
-                    <strong>{t("Brand & Produk:", "Brand & Product:")}</strong>{" "}
-                    Arahin Karier (bagian dari ekosistem ZekkTech)
-                  </span>
-                </li>
-                <li>
-                  <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-                  <span>
-                    <strong>{t("Basis Operasional:", "Operations Base:")}</strong>{" "}
-                    Mojokerto, Jawa Timur, Indonesia
-                  </span>
-                </li>
-                <li>
-                  <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-                  <span>
-                    <strong>{t("Layanan Utama:", "Core Services:")}</strong>{" "}
-                    {t(
-                      "Editor CV ATS & Surat Lamaran (Gratis & Pro) serta Jasa Penulisan CV, Review CV, dan Rebranding LinkedIn.",
-                      "Self-serve ATS CV & Cover Letter Editor (Free & Pro) plus CV Writing, ATS Review, and LinkedIn Makeover Services.",
-                    )}
-                  </span>
-                </li>
-              </ul>
-            </div>
+          <div className="about-ops-strip">
+            <dl className="about-ops-dl">
+              <div>
+                <dt>{t("Pengelola", "Operator")}</dt>
+                <dd>Arahin Karier (ZekkTech)</dd>
+              </div>
+              <div>
+                <dt>{t("Lokasi", "Base")}</dt>
+                <dd>Mojokerto, Jawa Timur, Indonesia</dd>
+              </div>
+              <div>
+                <dt>{t("Layanan", "Services")}</dt>
+                <dd>
+                  {t(
+                    "Editor CV ATS & Surat Lamaran, Jasa CV, Review CV, Rebranding LinkedIn",
+                    "ATS CV & Cover Letter Editor, CV Writing, Review, LinkedIn Makeover",
+                  )}
+                </dd>
+              </div>
+            </dl>
             <div className="subpage-callout-actions">
               <Link href="/contact" className="button">
                 {t("Hubungi Kami", "Contact Us")}
                 <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
               </Link>
               <Link href="/pricing" className="button outline">
-                {t("Lihat Paket & Harga", "View Pricing")}
+                {t("Lihat Harga", "View Pricing")}
               </Link>
             </div>
           </div>
@@ -131,14 +118,11 @@ export default async function AboutPage() {
           <section className="about-brand-section" aria-label={t("Identitas Brand Arahin Karier", "Arahin Karier Brand Identity")}>
             <div className="about-brand-head">
               <div>
-                <span className="subpage-eyebrow">
-                  {t("IDENTITAS BRAND RESMI", "OFFICIAL BRAND IDENTITY")}
-                </span>
-                <h2>{t("Arahin Karier · Career Guidance & Personal Branding", "Arahin Karier · Career Guidance & Personal Branding")}</h2>
+                <h2>{t("Identitas Brand Arahin Karier", "Arahin Karier Brand Identity")}</h2>
                 <p className="muted">
                   {t(
-                    "Monogram AK menggabungkan panah arah karier ke atas dan siluet langkah tumbuh, dipadukan dengan tiga warna resmi brand kami.",
-                    "The AK monogram combines an upward career arrow and a forward-stepping growth mark, anchored by our three official brand colors.",
+                    "Monogram AK menggabungkan panah arah ke atas dan siluet langkah tumbuh dengan tiga warna utama brand kami.",
+                    "The AK monogram combines an upward arrow and forward stride, anchored by our three brand colors.",
                   )}
                 </p>
               </div>

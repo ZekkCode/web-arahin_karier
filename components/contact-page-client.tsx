@@ -68,12 +68,11 @@ export function ContactPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <span className="subpage-eyebrow">{t("BANTUAN & KONTAK", "SUPPORT & CONTACT")}</span>
-          <h1>{t("Hubungi tim Arahin Karier", "Contact the Arahin Karier team")}</h1>
+          <h1>{t("Hubungi tim Arahin Karier", "Contact Arahin Karier")}</h1>
           <p className="subpage-lead">
             {t(
-              "Ada pertanyaan soal pemesanan Jasa CV, aktivasi paket Pro, verifikasi transfer, atau kendala akun? Kami siap membantu langsung lewat WhatsApp.",
-              "Questions about CV Services, Pro plan activation, payment verification, or account help? Reach us directly on WhatsApp.",
+              "Butuh bantuan soal pesanan Jasa CV, aktivasi paket Pro, atau kendala akun? Chat kami langsung lewat WhatsApp.",
+              "Need help with a CV order, Pro activation, or your account? Reach us directly on WhatsApp.",
             )}
           </p>
         </div>
@@ -81,15 +80,15 @@ export function ContactPageClient({
 
       <section className="subpage-section">
         <div className="landing-inner contact-grid">
-          <div className="contact-info-stack">
-            <article className="contact-info-card">
-              <MessageCircle size={20} strokeWidth={2} aria-hidden="true" />
+          <div className="contact-info-list">
+            <div className="contact-info-row">
+              <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
               <div>
-                <h2>{t("WhatsApp Layanan & Bantuan", "WhatsApp Service & Support")}</h2>
+                <h2>{t("WhatsApp Resmi", "Official WhatsApp")}</h2>
                 <p className="muted">
                   {t(
-                    "Kanal tercepat untuk konsultasi paket Jasa CV, konfirmasi transfer manual, dan bantuan tagihan.",
-                    "Fastest channel for CV Service consultations, transfer verification, and billing support.",
+                    "Jalur tercepat untuk tanya paket CV, kirim bukti transfer, atau cek kendala akun.",
+                    "Fastest channel for CV orders, transfer confirmation, and account support.",
                   )}
                 </p>
                 <a
@@ -102,30 +101,29 @@ export function ContactPageClient({
                   <span>{t("Buka Chat WhatsApp", "Open WhatsApp Chat")}</span>
                 </a>
               </div>
-            </article>
+            </div>
 
-            <article className="contact-info-card">
-              <Clock size={20} strokeWidth={2} aria-hidden="true" />
+            <div className="contact-info-row">
+              <Clock size={18} strokeWidth={2} aria-hidden="true" />
               <div>
-                <h2>{t("Jam Operasional", "Operating Hours")}</h2>
+                <h2>{t("Jam Balas", "Reply Hours")}</h2>
                 <p className="muted">
                   {t(
-                    "Senin sampai Sabtu, pukul 09.00 - 21.00 WIB. Pesan di luar jam operasional dibalas di hari kerja berikutnya.",
-                    "Monday to Saturday, 09:00 - 21:00 WIB. Messages outside hours are answered the next business day.",
+                    "Senin sampai Sabtu, 09.00 - 21.00 WIB. Pesan di luar jam ini dibalas hari kerja berikutnya.",
+                    "Monday to Saturday, 09:00 - 21:00 WIB. After-hours messages are answered the next business day.",
                   )}
                 </p>
               </div>
-            </article>
+            </div>
 
-            <article className="contact-info-card">
-              <MapPin size={20} strokeWidth={2} aria-hidden="true" />
+            <div className="contact-info-row">
+              <MapPin size={18} strokeWidth={2} aria-hidden="true" />
               <div>
-                <h2>{t("Lokasi Operasional", "Operations Location")}</h2>
+                <h2>{t("Lokasi", "Location")}</h2>
                 <p className="muted">
                   ZekkTech · Mojokerto, Jawa Timur, Indonesia
                 </p>
                 <p className="muted">
-                  {t("Kebijakan terkait:", "Related policies:")}{" "}
                   <Link href="/refund" className="auth-inline-link">
                     {t("Kebijakan Refund", "Refund Policy")}
                   </Link>{" "}
@@ -135,15 +133,15 @@ export function ContactPageClient({
                   </Link>
                 </p>
               </div>
-            </article>
+            </div>
           </div>
 
-          <section className="billing-panel">
-            <h2>{t("Kirim Pesan Cepat", "Send a Quick Message")}</h2>
+          <section className="contact-form-col">
+            <h2>{t("Tulis Pesan Singkat", "Send a Quick Message")}</h2>
             <p className="muted">
               {t(
-                "Isi formulir singkat di bawah untuk menyusun pesan otomatis langsung ke WhatsApp resmi kami.",
-                "Fill in the quick form below to open a pre-filled chat with our official WhatsApp.",
+                "Isi kolom di bawah, lalu pesan langsung terbuka di WhatsApp kami.",
+                "Fill in the fields below to open a pre-filled WhatsApp message.",
               )}
             </p>
 

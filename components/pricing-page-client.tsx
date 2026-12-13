@@ -102,19 +102,16 @@ export function PricingPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <span className="subpage-eyebrow">
-            {t("TRANSPARAN & FLEKSIBEL", "TRANSPARENT & FLEXIBLE")}
-          </span>
           <h1>
             {t(
-              "Pilih paket editor mandiri atau serahkan ke Jasa CV",
-              "Choose self-serve editor plans or book our CV Service",
+              "Harga paket Editor CV dan Jasa CV",
+              "CV Editor plans and CV Service pricing",
             )}
           </h1>
           <p className="subpage-lead">
             {t(
-              "Mulai gratis 2 ekspor PDF bebas watermark, upgrade kapan saja saat butuh kirim banyak lamaran, atau langsung pesan Jasa CV mulai Rp10.000.",
-              "Start free with 2 watermark-free PDF exports, upgrade when applying in volume, or book our CV Service from Rp10,000.",
+              "Coba gratis dengan 2 ekspor PDF tanpa watermark. Kalau butuh cepat terima beres, pesan Jasa CV mulai Rp10.000.",
+              "Start free with 2 watermark-free PDF exports, or hand it to our writers from Rp10,000.",
             )}
           </p>
 
@@ -125,9 +122,9 @@ export function PricingPageClient({
           >
             {(
               [
-                ["all", t("Semua Paket", "All Plans")],
-                ["editor", t("Langganan Editor ATS", "ATS Editor Plans")],
-                ["service", t("Jasa CV & Karier", "CV & Career Service")],
+                ["all", t("Semua", "All")],
+                ["editor", t("Editor Mandiri", "Self-Serve Editor")],
+                ["service", t("Jasa CV", "CV Service")],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -143,20 +140,20 @@ export function PricingPageClient({
           </div>
 
           {activeVouchers.length > 0 && (
-            <div className="pricing-promo-strip" aria-label={t("Kode promo aktif", "Active promo codes")}>
-              <div className="pricing-promo-strip-head">
-                <Tag size={15} strokeWidth={2.2} aria-hidden="true" />
-                <strong>{t("Kode Voucher Aktif", "Active Promo Codes")}</strong>
-              </div>
-              <div className="pricing-promo-chips">
+            <div className="pricing-promo-bar" aria-label={t("Kode promo aktif", "Active promo codes")}>
+              <span className="pricing-promo-label">
+                <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t("Promo aktif:", "Active promos:")}</span>
+              </span>
+              <div className="pricing-promo-list">
                 {activeVouchers.slice(0, 3).map((v) => (
-                  <div key={v.code} className="pricing-promo-chip">
+                  <div key={v.code} className="pricing-promo-inline">
                     <span className="pricing-promo-code">{v.code}</span>
                     <span className="muted">
                       {v.discount_type === "percent"
                         ? t(`Diskon ${v.discount_value}%`, `${v.discount_value}% off`)
                         : t(
-                            `Potong Rp${v.discount_value.toLocaleString("id-ID")}`,
+                            `Potongan Rp${v.discount_value.toLocaleString("id-ID")}`,
                             `Rp${v.discount_value.toLocaleString("id-ID")} off`,
                           )}
                     </span>
@@ -184,7 +181,7 @@ export function PricingPageClient({
                       }
                       className="pricing-apply-link"
                     >
-                      {t("Pakai", "Use")}
+                      {t("Pakai", "Apply")}
                       <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
                     </Link>
                   </div>
@@ -200,11 +197,11 @@ export function PricingPageClient({
           <div className="landing-inner">
             <div className="subpage-section-head">
               <div>
-                <h2>{t("Langganan Editor CV ATS", "ATS CV Editor Subscriptions")}</h2>
+                <h2>{t("Editor CV Mandiri", "Self-Serve CV Editor")}</h2>
                 <p className="muted">
                   {t(
-                    "Susun sendiri sepuasnya dengan pratinjau A4 langsung, Bank Profil, Pelacak Lamaran, dan AI Tailor.",
-                    "Build yourself with live A4 preview, Profile Bank, Application Tracker, and AI Tailor.",
+                    "Susun sendiri dengan pratinjau A4 langsung, Bank Profil, dan AI penyesuai lowongan.",
+                    "Write your own CV with live A4 preview, Profile Bank, and AI role tailoring.",
                   )}
                 </p>
               </div>

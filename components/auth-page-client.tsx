@@ -212,17 +212,17 @@ export function AuthPageClient({
   const subtext =
     mode === "signup"
       ? t(
-          "Dapatkan 2 ekspor PDF ATS gratis tanpa watermark, Bank Profil, dan Pelacak Lamaran.",
-          "Get 2 free watermark-free ATS PDF exports, Profile Bank, and Application Tracker.",
+          "Dapat 2 ekspor PDF A4 gratis tanpa watermark, Bank Profil, dan Pelacak Lamaran.",
+          "Includes 2 free watermark-free A4 PDF exports, Profile Bank, and Application Tracker.",
         )
       : mode === "forgot"
         ? t(
-            "Masukkan email akunmu dan kami kirimkan tautan aman untuk membuat kata sandi baru.",
-            "Enter your account email and we will send a secure link to choose a new password.",
+            "Masukkan email akunmu. Kami kirimkan tautan untuk membuat kata sandi baru.",
+            "Enter your account email and we will send a link to set a new password.",
           )
         : t(
-            "Lanjutkan draf CV ATS, surat lamaran, dan status tagihan paketmu.",
-            "Continue your ATS CV drafts, cover letters, and plan billing status.",
+            "Lanjutkan draf CV, surat lamaran, dan cek kuota akunmu.",
+            "Continue your CV drafts, cover letters, and check your account quota.",
           );
 
   return (
@@ -249,13 +249,10 @@ export function AuthPageClient({
           </Link>
 
           <div className="auth-brand-copy">
-            <span className="auth-brand-eyebrow">
-              {t("WORKSPACE CV ATS & JASA KARIER", "ATS CV WORKSPACE & CAREER SERVICE")}
-            </span>
             <h1>
               {t(
-                "Satu akun untuk CV rapi, surat lamaran, dan pantau semua progres kerja.",
-                "One account for clean ATS CVs, cover letters, and full application tracking.",
+                "Satu akun untuk CV rapi, surat lamaran, dan lacak lamaranmu.",
+                "One account for clean CVs, cover letters, and job tracking.",
               )}
             </h1>
             <ul className="auth-brand-list">
@@ -263,7 +260,7 @@ export function AuthPageClient({
                 <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                 <span>
                   {t(
-                    "2 ekspor PDF A4 gratis bebas watermark untuk setiap akun baru",
+                    "2 ekspor PDF A4 gratis tanpa watermark untuk setiap akun baru",
                     "2 free watermark-free A4 PDF exports for every new account",
                   )}
                 </span>
@@ -272,8 +269,8 @@ export function AuthPageClient({
                 <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                 <span>
                   {t(
-                    "Bank Profil sekali isi & AI Tailor tanpa mengarang pengalaman",
-                    "Fill Profile Bank once & tailor per role without fabricating facts",
+                    "Isi Bank Profil sekali, lalu sesuaikan ke tiap lowongan",
+                    "Fill Profile Bank once and tailor it for each opening",
                   )}
                 </span>
               </li>
@@ -281,8 +278,8 @@ export function AuthPageClient({
                 <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                 <span>
                   {t(
-                    "Bisa upgrade paket Pro atau pesan Jasa CV kapan saja",
-                    "Upgrade to Pro plans or book CV Services anytime",
+                    "Upgrade paket Pro atau pesan Jasa CV kapan pun dibutuhkan",
+                    "Upgrade to Pro or book CV Services whenever you need",
                   )}
                 </span>
               </li>

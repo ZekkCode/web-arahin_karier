@@ -29,62 +29,59 @@ export default async function RefundPolicyPage() {
     <PublicPageShell initialLang={lang} signedIn={signedIn} activeNav="refund">
       <section className="subpage-section">
         <div className="landing-inner subpage-legal">
-          <span className="subpage-eyebrow">
-            {t("KEBIJAKAN LAYANAN", "SERVICE POLICY")}
-          </span>
-          <h1>{t("Kebijakan Pembatalan & Pengembalian Dana (Refund)", "Cancellation & Refund Policy")}</h1>
+          <h1>{t("Kebijakan Pembatalan & Refund", "Cancellation & Refund Policy")}</h1>
           <p className="muted">
             {t(
-              "Terakhir diperbarui: 5 Desember 2026 · Berlaku untuk seluruh transaksi paket Editor Pro dan Jasa CV di Arahin Karier.",
-              "Last updated: December 5, 2026 · Applies to all Pro Editor plan and CV Service transactions on Arahin Karier.",
+              "Berlaku untuk seluruh transaksi paket Editor Pro dan Jasa CV di Arahin Karier.",
+              "Applies to all Pro Editor plans and CV Services on Arahin Karier.",
             )}
           </p>
 
           <article className="legal-block">
-            <h2>{t("1. Paket Gratis & Langganan Editor Pro (Mingguan / Bulanan)", "1. Free Tier & Pro Editor Subscriptions (Weekly / Monthly)")}</h2>
+            <h2>{t("1. Paket Gratis & Langganan Editor Pro", "1. Free Tier & Pro Editor Plans")}</h2>
             <p>
               {t(
-                "Setiap akun baru memperoleh 2 ekspor PDF gratis tanpa watermark agar pengguna dapat mencoba kualitas editor dan template sebelum membeli paket berbayar. Paket Pro Mingguan dan Bulanan yang sudah aktif dan kuotanya mulai terpakai bersifat tidak dapat dikembalikan (non-refundable).",
-                "Every new account receives 2 free watermark-free PDF exports to evaluate the editor before upgrading. Activated Weekly and Monthly Pro plans whose credits have been used are non-refundable.",
+                "Setiap akun baru mendapat 2 ekspor PDF gratis tanpa watermark agar kamu bisa mencoba kualitas editor dan template sebelum membeli paket Pro. Paket Pro yang sudah aktif dan kuotanya mulai terpakai tidak dapat dikembalikan.",
+                "Every new account gets 2 free watermark-free PDF exports to test the editor before upgrading. Once an active Pro plan's credits are used, it is non-refundable.",
               )}
             </p>
             <p>
               {t(
-                "Pengembalian dana penuh dapat diajukan dalam 3x24 jam setelah pembayaran apabila terjadi duplikasi transaksi (double charge) atau kegagalan sistem yang menyebabkan kuota tidak aktif sama sekali.",
-                "A full refund may be requested within 72 hours of payment in the event of a duplicate charge or a verified system error where credits failed to activate.",
-              )}
-            </p>
-          </article>
-
-          <article className="legal-block">
-            <h2>{t("2. Jasa Pembuatan CV, Review CV & Rebranding LinkedIn", "2. Done-for-You CV Writing, Review & LinkedIn Services")}</h2>
-            <p>
-              {t(
-                "Seluruh paket Jasa CV dikerjakan dengan sistem satu kali pengerjaan berdasarkan data yang dikirimkan pelanggan (tanpa revisi). Pembatalan dengan pengembalian dana 100% hanya berlaku apabila pengerjaan belum dimulai oleh tim kami.",
-                "All CV Services are delivered as a one-time pass based on the notes submitted by the customer (no revisions). A 100% refund cancellation is available only before production begins.",
-              )}
-            </p>
-            <p>
-              {t(
-                "Apabila file hasil sudah selesai dikirim, dana tidak dapat dikembalikan kecuali terdapat kesalahan pengetikan fatal yang berasal dari pihak kami (akan segera dibetulkan tanpa biaya tambahan).",
-                "Once final files are delivered, payments are non-refundable except for factual typos introduced by our team, which will be corrected promptly at no extra cost.",
+                "Kamu tetap bisa mengajukan refund 100% dalam 3x24 jam jika terjadi tagihan ganda atau gangguan sistem yang membuat kuota gagal aktif.",
+                "You can request a full refund within 72 hours if you were double-charged or a system error prevented credits from activating.",
               )}
             </p>
           </article>
 
           <article className="legal-block">
-            <h2>{t("3. Cara Pengajuan & Estimasi Proses Refund", "3. How to Request a Refund & Processing Time")}</h2>
+            <h2>{t("2. Jasa CV, Review CV, & Rebranding LinkedIn", "2. CV Writing, Review, & LinkedIn Services")}</h2>
             <p>
               {t(
-                "Untuk pengajuan kendala transaksi Midtrans, duplikasi transfer, atau pembatalan pesanan sebelum dikerjakan, hubungi tim kami melalui halaman ",
-                "To report a Midtrans payment issue, duplicate transfer, or pre-production cancellation, reach our team via the ",
+                "Paket Jasa CV dikerjakan satu kali berdasarkan data yang kamu kirim (tanpa revisi). Pembatalan dengan refund 100% berlaku selama tim belum mulai mengerjakan pesananmu.",
+                "CV Services are completed in one pass from your submitted details (no revisions). Full cancellation refunds apply before drafting begins.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Setelah file hasil dikirim, pembayaran tidak bisa dikembalikan. Jika ada salah ketik dari tim kami, bagian tersebut langsung kami perbaiki tanpa biaya tambahan.",
+                "After final files are delivered, payments are non-refundable. Any factual typo made by our team will be fixed promptly at no cost.",
+              )}
+            </p>
+          </article>
+
+          <article className="legal-block">
+            <h2>{t("3. Cara Mengajukan Refund", "3. How to Request a Refund")}</h2>
+            <p>
+              {t(
+                "Hubungi tim kami lewat halaman ",
+                "Reach our team via ",
               )}
               <Link href="/contact" className="auth-inline-link">
-                {t("Kontak & Bantuan", "Contact & Support")}
+                {t("Kontak", "Contact")}
               </Link>
               {t(
-                " dengan menyertakan nomor referensi/invoice dan bukti pembayaran. Refund yang disetujui diproses maksimal 3-5 hari kerja ke rekening asal.",
-                " page with your invoice reference and payment proof. Approved refunds are processed within 3-5 business days back to the original payment method.",
+                " dengan menyertakan kode pesanan atau bukti bayar. Refund yang disetujui diproses maksimal 3-5 hari kerja ke rekening asal.",
+                " with your order reference and payment receipt. Approved refunds return to your original payment method within 3-5 business days.",
               )}
             </p>
           </article>

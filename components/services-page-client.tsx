@@ -86,19 +86,16 @@ export function ServicesPageClient({
       <section className="subpage-hero is-emerald has-standing-talent">
         <div className="landing-inner services-hero-grid">
           <div className="services-hero-copy">
-            <span className="subpage-eyebrow is-on-dark">
-              {t("JASA CV ATS & KARIER VIA WHATSAPP", "DONE-FOR-YOU CV & CAREER SERVICE")}
-            </span>
             <h1>
               {t(
-                "Kirim catatan singkat lewat WhatsApp, terima berkas lamaran siap kirim.",
-                "Send quick notes on WhatsApp, receive ready-to-send career files.",
+                "Kirim catatan singkat, terima CV ATS siap kirim.",
+                "Send your notes, get a recruiter-ready ATS CV.",
               )}
             </h1>
             <p className="subpage-lead is-on-dark">
               {t(
-                "Cukup kirim catatan singkat atau CV lama. Tim kami rapikan struktur, kalimat pencapaian, hingga layout ATS agar berkasmu siap dikirim ke HRD.",
-                "Just send quick notes or your old CV. We rewrite your impact bullets and polish the ATS layout so your application is ready for recruiters.",
+                "Kirim CV lama atau cerita pengalamanmu lewat WhatsApp atau formulir online. Tim kami merapikan struktur, kalimat pencapaian, dan layout A4 dalam 1-2 hari kerja.",
+                "Share your old CV or rough notes on WhatsApp or our intake form. Our writers sharpen your impact bullets and A4 ATS layout in 1-2 business days.",
               )}
             </p>
             <div className="services-hero-actions">
@@ -111,15 +108,15 @@ export function ServicesPageClient({
                 }}
               >
                 <WhatsAppIcon size={17} brand={true} />
-                <span>{t("Pesan Paket Paling Laris", "Order Best-Seller Bundle")}</span>
+                <span>{t("Pesan via WhatsApp", "Order on WhatsApp")}</span>
               </button>
               <Link href="/order-form" className="services-cta-secondary">
-                <span>{t("Isi Form Data CV (A-N)", "Fill CV Intake Form (A-N)")}</span>
+                <span>{t("Isi Form Data CV", "Fill CV Intake Form")}</span>
               </Link>
             </div>
             <div className="services-hero-sublink">
               <Link href="/pricing">
-                <span>{t("Atau lihat paket Editor CV Mandiri", "Or view Self-Serve CV Editor plans")}</span>
+                <span>{t("Mau susun sendiri? Lihat paket Editor CV", "Prefer DIY? View CV Editor plans")}</span>
                 <ArrowUpRight size={14} strokeWidth={2.2} aria-hidden="true" />
               </Link>
             </div>
@@ -143,11 +140,11 @@ export function ServicesPageClient({
         <div className="landing-inner">
           <div className="subpage-section-head">
             <div>
-              <h2>{t("Pilih paket Jasa CV & Karier", "Choose a CV & Career Service")}</h2>
+              <h2>{t("Pilih paket Jasa CV", "Choose a CV Service")}</h2>
               <p className="muted">
                 {t(
-                  "Semua paket dikerjakan satu kali berdasarkan catatanmu (tanpa revisi) dengan standar ATS A4 rapi.",
-                  "All packages are completed in one pass from your notes (no revisions) in clean A4 ATS format.",
+                  "Dikerjakan satu kali dari catatanmu tanpa revisi, dengan format PDF A4 standar ATS.",
+                  "Drafted in one pass from your notes (no revisions) in clean A4 ATS PDF.",
                 )}
               </p>
             </div>
@@ -249,37 +246,37 @@ export function ServicesPageClient({
 
       <section className="subpage-section is-surface">
         <div className="landing-inner">
-          <h2 className="subpage-center-title">
-            {t("Cara pemesanan dalam 3 langkah", "How to order in 3 steps")}
+          <h2 className="subpage-section-title">
+            {t("Alur pemesanan", "How ordering works")}
           </h2>
-          <ol className="services-steps-grid">
+          <ol className="services-steps-flat">
             <li>
-              <span className="workflow-step-num">01</span>
-              <h3>{t("Pilih paket & bahasa dokumen", "Pick package & language")}</h3>
+              <span className="services-step-index">01</span>
+              <h3>{t("Pilih paket & bahasa", "Pick package & language")}</h3>
               <p className="muted">
                 {t(
-                  "Tentukan CV PDF, bundel Surat + Email HRD, Review CV, atau Rebranding LinkedIn (ID/EN).",
+                  "Tentukan CV PDF, paket CV + Surat Lamaran, Review CV, atau Rebranding LinkedIn (ID/EN).",
                   "Choose CV PDF, Cover Letter Bundle, CV Review, or LinkedIn Makeover (ID/EN).",
                 )}
               </p>
             </li>
             <li>
-              <span className="workflow-step-num">02</span>
-              <h3>{t("Kirim catatan via WhatsApp", "Send notes via WhatsApp")}</h3>
+              <span className="services-step-index">02</span>
+              <h3>{t("Kirim data & konfirmasi di WA", "Send details & confirm on WA")}</h3>
               <p className="muted">
                 {t(
-                  "Draf pesan sudah otomatis terisi. Cukup kirim riwayat pengalaman atau CV lama.",
-                  "Your chat draft is pre-filled. Just send your background notes or old CV.",
+                  "Isi Form Data CV online atau langsung kirim riwayat pengalaman dan CV lama lewat chat.",
+                  "Fill in our online intake form or send your background notes and old CV via chat.",
                 )}
               </p>
             </li>
             <li>
-              <span className="workflow-step-num">03</span>
-              <h3>{t("Terima berkas A4 siap lamar", "Receive ready A4 files")}</h3>
+              <span className="services-step-index">03</span>
+              <h3>{t("Terima PDF A4 siap lamar", "Receive ready A4 PDF")}</h3>
               <p className="muted">
                 {t(
-                  "File PDF ATS rapi dikirim langsung lewat chat, siap diunggah ke portal loker.",
-                  "Clean ATS PDF files delivered straight via chat, ready for job portals.",
+                  "Pantau progres lewat Kode Lacak di /track, lalu terima berkas rapi langsung di WhatsApp.",
+                  "Follow progress with your Tracking Code on /track, then receive final files on WhatsApp.",
                 )}
               </p>
             </li>

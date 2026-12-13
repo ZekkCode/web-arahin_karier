@@ -403,10 +403,7 @@ export function BillingPageClient({
         <div className="landing-inner">
           <div className="billing-header-row">
             <div>
-              <span className="subpage-eyebrow">
-                {t("LANGGANAN & TAGIHAN", "SUBSCRIPTION & BILLING")}
-              </span>
-              <h1>{t("Kelola paket & riwayat tagihan", "Manage plan & billing history")}</h1>
+              <h1>{t("Tagihan & kuota akun", "Account billing & quota")}</h1>
               <p className="muted">
                 {t("Akun aktif:", "Active account:")}{" "}
                 <strong>{email || "demo.user@arahinkarier.local"}</strong>
@@ -488,11 +485,11 @@ export function BillingPageClient({
           {/* Upgrade / Checkout Panel */}
           <div className="billing-main-grid">
             <section className="billing-panel">
-              <h2>{t("Upgrade atau Perpanjang Paket Editor", "Upgrade or Renew Editor Plan")}</h2>
+              <h2>{t("Upgrade paket Editor CV", "Upgrade CV Editor plan")}</h2>
               <p className="muted">
                 {t(
-                  "Pilih durasi yang sesuai target melamarmu. Kuota langsung ditambahkan setelah pembayaran berhasil.",
-                  "Pick the duration matching your job search. Credits activate immediately after payment.",
+                  "Pilih paket yang kamu butuhkan. Kuota aktif begitu pembayaran terkonfirmasi.",
+                  "Pick the plan you need. Credits activate as soon as payment is confirmed.",
                 )}
               </p>
 

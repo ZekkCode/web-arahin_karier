@@ -146,19 +146,16 @@ export function TemplatesPageClient({
     >
       <section className="subpage-hero">
         <div className="landing-inner">
-          <span className="subpage-eyebrow">
-            {t("GALERI TEMPLATE A4 ATS", "ATS A4 TEMPLATE GALLERY")}
-          </span>
           <h1>
             {t(
-              "Template CV ATS & surat lamaran siap lolos seleksi",
-              "ATS CV & cover letter templates built for screening",
+              "Template CV ATS & surat lamaran A4",
+              "A4 ATS CV & cover letter templates",
             )}
           </h1>
           <p className="subpage-lead">
             {t(
-              "Semua template disusun satu kolom bersih, teks dapat dipilih 100%, dan langsung dapat diekspor ke PDF A4 bebas watermark.",
-              "Every template uses a clean single column, 100% selectable text, and exports straight to watermark-free A4 PDF.",
+              "Format satu kolom bersih dengan teks yang mudah dibaca mesin rekrutmen dan HRD. Coba ganti font di bawah sebelum dipakai.",
+              "Clean single-column layouts with selectable text built for ATS scanners and recruiters. Test fonts live below before editing.",
             )}
           </p>
 
@@ -250,21 +247,21 @@ export function TemplatesPageClient({
 
           <div className="subpage-bottom-callout">
             <div>
-              <h2>{t("Ingin langsung dirapikan tanpa repot?", "Prefer done-for-you writing?")}</h2>
+              <h2>{t("Tidak sempat menyusun sendiri?", "Short on time to write it yourself?")}</h2>
               <p className="muted">
                 {t(
-                  "Kirim catatan lewat WhatsApp, tim kami menyusun CV ATS + surat lamaran mulai Rp10.000.",
-                  "Send your notes on WhatsApp and get a tailored ATS CV + cover letter from Rp10,000.",
+                  "Kirim data atau CV lama, tim kami rapikan CV ATS dan surat lamaran mulai Rp10.000.",
+                  "Send your notes or old CV and our writers will build your ATS CV from Rp10,000.",
                 )}
               </p>
             </div>
             <div className="subpage-callout-actions">
-              <Link href="/services" className="button">
+              <Link href="/order-form" className="button">
                 <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-                <span>{t("Lihat Paket Jasa CV", "View CV Services")}</span>
+                <span>{t("Isi Form Jasa CV", "Fill CV Service Form")}</span>
               </Link>
               <Link href="/pricing" className="button outline">
-                {t("Bandingkan Harga", "Compare Pricing")}
+                {t("Lihat Harga", "View Pricing")}
               </Link>
             </div>
           </div>

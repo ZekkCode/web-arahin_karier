@@ -4658,11 +4658,9 @@ input[type="checkbox"] {
   flex: 1 0 auto;
 }
 .subpage-hero {
-  padding: clamp(2.5rem, 5vw, 4rem) 0 clamp(2rem, 4vw, 3rem);
-  background:
-    radial-gradient(64% 80% at 88% 10%, rgba(16, 185, 129, 0.1), transparent 65%),
-    linear-gradient(180deg, #f5fbf8 0%, #ffffff 100%);
-  border-bottom: 1px solid var(--line);
+  padding: clamp(2.1rem, 4.2vw, 3.25rem) 0 clamp(1.65rem, 3.2vw, 2.35rem);
+  background: #f7faf8;
+  border-bottom: 1px solid #e2ebe6;
 }
 .subpage-hero.is-emerald {
   background-color: #05261a;
@@ -5241,20 +5239,25 @@ input[type="checkbox"] {
 .billing-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.65rem;
+  border-top: 1px solid #e2ebe6;
+  border-bottom: 1px solid #e2ebe6;
+  margin-bottom: 2rem;
 }
 .billing-kpi-card {
-  background: var(--white);
-  border: 1px solid #d7e5de;
-  border-radius: 14px;
-  padding: 1.05rem 1.15rem;
+  background: transparent;
+  padding: 1.05rem 1.2rem;
   display: grid;
-  gap: 0.28rem;
+  gap: 0.24rem;
+  border-left: 1px solid #e6eee9;
+}
+.billing-kpi-card:first-child {
+  border-left: 0;
+  padding-left: 0;
 }
 .billing-kpi-card strong {
   font-size: 1.38rem;
   letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .billing-kpi-sub {
@@ -5367,10 +5370,8 @@ input[type="checkbox"] {
   color: #064e3b;
 }
 .billing-manual-box {
-  padding: 0.9rem;
-  border-radius: 10px;
-  background: #f6faf8;
-  border: 1px solid #d5e5dd;
+  padding: 1rem 0 0;
+  border-top: 1px solid #e5efe9;
   display: grid;
   gap: 0.7rem;
 }
@@ -5544,11 +5545,9 @@ input[type="checkbox"] {
   padding-top: 0.25rem;
 }
 .subpage-bottom-callout {
-  margin-top: 2.25rem;
-  padding: 1.5rem;
-  border-radius: 16px;
-  border: 1px solid #cde2d7;
-  background: #f3fbf7;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e2ebe6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -5670,89 +5669,132 @@ button.services-cta-primary:hover,
   width: auto;
   object-fit: contain;
 }
-.services-steps-grid {
+.subpage-section-title {
+  margin: 0 0 1.5rem;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  color: #0b2419;
+}
+.services-steps-flat {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem 2rem;
 }
-.services-steps-grid li {
-  background: var(--white);
-  border: 1px solid #d7e5de;
-  border-radius: 14px;
-  padding: 1.25rem;
+.services-steps-flat li {
+  padding-top: 1rem;
+  border-top: 2px solid #cbe0d5;
   display: grid;
-  gap: 0.55rem;
+  gap: 0.45rem;
+  align-content: start;
 }
-.services-steps-grid h3 {
+.services-step-index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 760;
+  color: #057a55;
+  letter-spacing: 0.04em;
+}
+.services-steps-flat h3 {
   margin: 0;
   font-size: 1rem;
+  color: #0b2419;
 }
 
-/* About, Contact, Refund */
-.about-pillars-grid {
+/* About, Contact, Refund (Flat Editorial, Zero Nested Cards) */
+.about-pillars-flat {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 2rem;
+  gap: 1.5rem 2rem;
+  margin-bottom: 2.25rem;
 }
-.about-pillar-card {
-  background: var(--white);
-  border: 1px solid #d7e5de;
-  border-radius: 14px;
-  padding: 1.35rem;
+.about-pillar-item {
+  padding-top: 1.15rem;
+  border-top: 1px solid #d5e6dd;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.5rem;
+  align-content: start;
 }
-.about-pillar-card svg {
+.about-pillar-item svg {
   color: var(--blue);
 }
-.about-identity-box {
-  padding: 1.5rem;
-  border-radius: 16px;
-  border: 1px solid #cde2d7;
-  background: #f4fbf7;
+.about-pillar-item h2 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+.about-ops-strip {
+  padding: 1.5rem 0;
+  border-top: 1px solid #e2ebe6;
+  border-bottom: 1px solid #e2ebe6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1.25rem 2rem;
 }
-.about-identity-box h2 {
-  margin-bottom: 0.75rem;
+.about-ops-dl {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+}
+.about-ops-dl dt {
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-bottom: 0.18rem;
+}
+.about-ops-dl dd {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 660;
+  color: #0b2419;
 }
 .contact-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 2.5rem;
   align-items: start;
 }
-.contact-info-stack {
+.contact-info-list {
   display: grid;
-  gap: 1rem;
+  gap: 0;
 }
-.contact-info-card {
-  background: var(--white);
-  border: 1px solid #d7e5de;
-  border-radius: 14px;
-  padding: 1.2rem;
+.contact-info-row {
   display: flex;
   align-items: flex-start;
   gap: 0.85rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid #e6eee9;
 }
-.contact-info-card svg {
+.contact-info-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.contact-info-row svg {
   color: var(--blue);
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 3px;
 }
-.contact-info-card h2 {
-  font-size: 1.02rem;
-  margin-bottom: 0.3rem;
+.contact-info-row h2 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
 }
 .contact-wa-link {
-  margin-top: 0.75rem;
+  margin-top: 0.7rem;
+}
+.contact-form-col {
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #f8fbf9;
+  border: 1px solid #dfe9e3;
+  display: grid;
+  gap: 1rem;
+}
+.contact-form-col h2 {
+  margin: 0;
+  font-size: 1.15rem;
 }
 .subpage-legal {
   max-width: 760px;
@@ -5781,13 +5823,21 @@ button.services-cta-primary:hover,
   .billing-main-grid,
   .templates-full-grid,
   .services-hero-grid,
-  .services-steps-grid,
-  .about-pillars-grid,
+  .services-steps-flat,
+  .about-pillars-flat,
   .contact-grid {
     grid-template-columns: 1fr;
   }
   .billing-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .billing-kpi-card {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid #e6eee9;
+  }
+  .billing-kpi-card:nth-child(-n + 2) {
+    border-top: 0;
   }
   .services-hero-visual {
     display: none;
@@ -5961,6 +6011,40 @@ button.services-cta-primary:hover,
 .track-demo-chip:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+.track-hero-light .track-input-wrap {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+.track-hero-light .track-input-wrap:focus-within {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+}
+.track-hero-light .track-demo-label {
+  color: #475569;
+}
+.track-hero-light .track-demo-chip {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #065f46;
+}
+.track-empty-flat {
+  max-width: 580px;
+  display: grid;
+  gap: 0.55rem;
+}
+.track-empty-flat h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #0b2419;
+}
+.track-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin-top: 0.55rem;
+}
 .track-alert {
   padding: 0.9rem 1.1rem;
   border-radius: 12px;
@@ -6117,14 +6201,12 @@ button.services-cta-primary:hover,
   margin-top: 1.1rem;
 }
 
-/* Promo Voucher UI in /billing and /pricing */
+/* Promo Voucher UI in /billing and /pricing (Flat, Zero Nested Card Slop) */
 .billing-voucher-box {
   display: grid;
   gap: 0.5rem;
-  padding: 0.9rem 1rem;
-  border-radius: 12px;
-  background: #f8fafc;
-  border: 1px dashed #94a3b8;
+  padding: 1rem 0 0;
+  border-top: 1px solid #e5efe9;
 }
 .billing-voucher-label {
   display: inline-flex;
@@ -6162,37 +6244,35 @@ button.services-cta-primary:hover,
   align-items: baseline;
   gap: 0.5rem;
 }
-.pricing-promo-strip {
+.pricing-promo-bar {
   margin-top: 1.25rem;
-  padding: 0.9rem 1.1rem;
-  border-radius: 14px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  display: grid;
-  gap: 0.65rem;
-}
-.pricing-promo-strip-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: #065f46;
-  font-size: 0.88rem;
-}
-.pricing-promo-chips {
+  padding-top: 1rem;
+  border-top: 1px solid #dfe9e3;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  align-items: center;
+  gap: 0.65rem 1.25rem;
 }
-.pricing-promo-chip {
+.pricing-promo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: #065f46;
+}
+.pricing-promo-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1.25rem;
+}
+.pricing-promo-inline {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid #bbf7d0;
-  font-size: 0.82rem;
+  gap: 0.45rem;
+  font-size: 0.83rem;
 }
 .pricing-promo-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -6238,6 +6318,17 @@ button.services-cta-primary:hover,
   }
 }
 @media (max-width: 650px) {
+  .public-subpage .site-header {
+    padding-inline: 0.9rem;
+    gap: 0.45rem;
+  }
+  .public-subpage .header-actions {
+    gap: 0.35rem;
+  }
+  .public-subpage .header-actions a.button {
+    padding-inline: 0.65rem;
+    font-size: 0.8rem;
+  }
   .track-timeline {
     grid-template-columns: 1fr;
   }

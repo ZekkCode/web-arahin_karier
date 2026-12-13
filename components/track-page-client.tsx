@@ -167,21 +167,15 @@ export function TrackPageClient({
       activeNav="track"
       onLangChange={setLang}
     >
-      <section className="subpage-hero is-emerald">
+      <section className="subpage-hero track-hero-light">
         <div className="landing-inner">
-          <span className="subpage-eyebrow is-on-dark">
-            {t("LACAK PROGRES JASA CV", "TRACK YOUR CV SERVICE ORDER")}
-          </span>
           <h1>
-            {t(
-              "Pantau status pengerjaan CV tanpa perlu login",
-              "Track your CV order progress without signing in",
-            )}
+            {t("Lacak progres pesanan CV", "Track your CV order")}
           </h1>
-          <p className="subpage-lead is-on-dark">
+          <p className="subpage-lead">
             {t(
-              "Masukkan kode pesanan dari admin (contoh: AK-2026-001) untuk cek progres CV-mu secara real-time. Demi privasi, halaman ini hanya menampilkan inisial nama dan tahap pengerjaan.",
-              "Enter the order code from our admin (e.g. AK-2026-001) to check your CV progress live. For your privacy, only masked initials and production stages are shown.",
+              "Masukkan kode pesanan dari form atau admin (contoh: AK-2026-001). Demi privasi, halaman ini hanya menampilkan inisial nama dan tahap pengerjaan.",
+              "Enter the order code from your form or admin (e.g. AK-2026-001). For privacy, only masked initials and current stage appear here.",
             )}
           </p>
 
@@ -204,13 +198,13 @@ export function TrackPageClient({
             </div>
             <button
               type="submit"
-              className="rb-glass-btn rb-glass-yellow track-submit-btn"
+              className="btn-tactile track-submit-btn"
               disabled={busy}
             >
               <FileSearch size={17} strokeWidth={2} aria-hidden="true" />
               <span>
                 {busy
-                  ? t("Mencari…", "Searching…")
+                  ? t("Mencari...", "Checking...")
                   : t("Cek Status", "Check Status")}
               </span>
             </button>
@@ -341,23 +335,21 @@ export function TrackPageClient({
               </div>
             </article>
           ) : (
-            <div className="track-empty-card">
-              <h2>{t("Belum punya kode pesanan?", "Don't have an order code yet?")}</h2>
+            <div className="track-empty-flat">
+              <h2>{t("Belum punya kode pesanan?", "Do not have an order code yet?")}</h2>
               <p className="muted">
                 {t(
-                  "Isi Form Data CV (A-N) secara online untuk langsung mendapatkan kode pesanan otomatis (contoh: AK-2026-XXXX), atau pesan lewat paket Jasa CV kami.",
-                  "Fill in our online CV Intake Form (A-N) to get an automatic order code (e.g. AK-2026-XXXX), or browse our CV service packages.",
+                  "Isi Form Data CV secara online untuk langsung menerima kode pesanan, atau lihat pilihan paket Jasa CV kami.",
+                  "Submit our online CV intake form to receive an order code right away, or browse our CV service packages.",
                 )}
               </p>
               <div className="track-empty-actions">
                 <Link href="/order-form" className="button">
-                  {t("Isi Form Data CV (A-N)", "Fill CV Intake Form (A-N)")}
+                  {t("Isi Form Data CV", "Fill CV Intake Form")}
                 </Link>
-                <Link href="/services" className="button outline">
+                <Link href="/services" className="quiet">
                   {t("Lihat Paket Jasa CV", "Browse CV Services")}
-                </Link>
-                <Link href="/pricing" className="button outline">
-                  {t("Bandingkan Harga & Promo", "Compare Plans & Promos")}
+                  <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
                 </Link>
               </div>
             </div>

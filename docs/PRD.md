@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
-| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, Mobile 390px spacing, `overflow: clip` hero lock), UX Style Writing Pass, & Dashboard/Editor Guided Tour | **LIVE (PASS)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac`, `fe4862d` + popup lock |
+| **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3ef2bf5` s.d. current |
 
 ---
 
@@ -31,6 +31,7 @@
    - Global `user-select: none` aktif di seluruh web, tetap mengizinkan seleksi di `input`/`textarea` dan `@media print`.
 4. **Kebijakan Sinkronisasi PRD:** Setiap kali ada penambahan fitur, edit kode, atau revisi UI/UX, `docs/PRD.md` wajib diperbarui agar spesifikasi selalu sesuai kondisi produksi terbaru.
 5. **Kunci Desain Tombol Close Pop-up Promo (`.promo-popup-close`):** DILARANG PERNAH mengubah ukuran, posisi, warna, atau opacity tombol close (`X`) pada `components/promo-popup.tsx` & `app/globals.css` (wajib tetap persis `<X size={5} strokeWidth={1.5} />`, `top: 5px; left: 5px; width: 8px; height: 8px; background: transparent; opacity: 0.34`).
+6. **Kunci Landing Page (`components/landing.tsx`):** Landing page utama sudah final dan dijaga bersih tanpa floating tour maupun perubahan layout yang tidak diminta.
 
 ---
 
@@ -72,14 +73,15 @@
 - **Tombol Close Pop-up Promo (`components/promo-popup.tsx`, `app/globals.css`):** Dikunci sesuai desain asli owner (`size={5}`, `top: 5px; left: 5px; width: 8px; height: 8px; transparent; opacity: 0.34`), tidak boleh diubah.
 - **Ruang Lega Hero Mobile 390px (`app/globals.css`):** Menambah ruang vertikal antara tautan `Lihat contoh template ATS` dan potongan rambut talent pria (`40px+` celah bersih, `0px` horizontal overflow).
 
-### 4.3 Hardening Visual QA & QC Global (`.subpage-hero.is-emerald` & `/services`)
-- **Kontras Hero Global (`app/globals.css`):** Memasang dark emerald gradient scrim langsung di `.subpage-hero.is-emerald` (`rgba(4, 30, 20, 0.88)` -> `0.80` -> `0.64`) sehingga teks judul dan subjudul di `/services`, `/track`, dan `/order-form` lolos kontras tinggi (WCAG AA/AAA) tanpa bentrok dengan garis cutting-mat.
-- **Padding Bawah `/track`:** `.subpage-hero.is-emerald` kini memiliki `padding-bottom: clamp(2.1rem, 4.2vw, 3.1rem)` secara default, sedangkan `padding-bottom: 0` hanya berlaku pada `.has-standing-talent` (`/services`).
-- **Hierarki CTA `/services` (`components/services-page-client.tsx`, `app/globals.css`):**
-  - 1 Primary CTA pil putih terang (`button.services-cta-primary`, `46px`, kontras tinggi dengan teks `#064e3b` & ikon WA).
-  - 1 Secondary CTA pil kaca emerald transparan (`a.services-cta-secondary`, `46px`) sejajar satu baris.
-  - Link ke-3 (`Atau lihat paket Editor CV Mandiri`) diubah menjadi tautan teks halus dengan panah di bawah tombol (menghilangkan tombol baris ke-2 yang yatim).
-- **Isolasi CSS Specificity:** Mengecualikan `.services-cta-primary`, `.intake-mode-btn`, `.intake-step-tab`, `.tour-trigger-pill`, `.tour-close-btn`, dan `.tour-nav-btn` dari aturan global `button:not(...)`, serta menghapus `btn-tactile` dari tombol putih `/services`.
+### 4.3 Hardening Visual & Anti-Slop Menyeluruh di Seluruh Halaman Dalam (Non-Landing)
+- **Penghapusan Eyebrow Huruf Besar & Div-dalam-Div:** Seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`) dibersihkan dari label eyebrow uppercase yang berisik dan tumpukan kartu di dalam kartu.
+- **`/pricing` (`components/pricing-page-client.tsx`):** Header editorial `#f7faf8` tanpa blob radial; promo voucher diratakan menjadi baris inline satu level (`.pricing-promo-bar`, bukan kotak di dalam kotak); copy langsung dan jelas.
+- **`/services` (`components/services-page-client.tsx`):** Scrim emerald gelap kontras tinggi, 1 Primary pil putih (`46px`) + 1 Secondary pil kaca emerald (`46px`) + sublink teks halus; 3 langkah pemesanan diratakan menjadi kolom bernomor bergaris atas (`services-steps-flat`) tanpa kotak kartu.
+- **`/templates` (`components/templates-page-client.tsx`):** Header bersih tanpa eyebrow, bottom callout diratakan dengan garis pemisah atas `1px` (tanpa kotak hijau tambahan).
+- **`/track` (`components/track-page-client.tsx`):** Header pencarian ringan `.track-hero-light` berlatar `#f7faf8` agar input kode dan tombol `Cek Status` super terbaca; empty state diratakan (`.track-empty-flat`) dengan 1 CTA utama + 1 tautan halus.
+- **`/contact` (`components/contact-page-client.tsx`):** 3 kartu info kiri digabung menjadi 1 daftar editorial bergaris pemisah tipis (`.contact-info-list`) berdampingan dengan kolom pesan cepat (`.contact-form-col`).
+- **`/about` & `/refund` (`app/about/page.tsx`, `app/refund/page.tsx`):** 3 prinsip diratakan menjadi kolom bergaris atas (`.about-pillars-flat`) + strip operasional `<dl>` (`.about-ops-strip`); copy kebijakan refund disederhanakan ke bahasa aktif langsung.
+- **`/billing` & Auth (`components/billing-page-client.tsx`, `components/auth-page-client.tsx`):** 4 KPI kuota diratakan menjadi 1 strip berpemisah garis vertikal dengan `tabular-nums`; blok transfer manual & voucher menggunakan garis pemisah atas (tanpa kotak putus-putus di dalam kartu); mobile subpage header `390px` diberi padding aman agar tombol hamburger tidak terpotong di sisi kanan.
 
 ### 4.4 Spotlight Guided Tour Khusus Dashboard / Workspace Editor (`components/guided-tour.tsx`)
 - **Keputusan Desain:** Landing page (`/`) dijaga 100% bersih tanpa tombol floating tour atau `scrollIntoView` (mencegah pergeseran scroll internal pada hero; `.hero-banner` & `.hero-media-frame` dikunci dengan `overflow: clip`). Guided Tour hanya aktif di dalam **Workspace / Dashboard Editor**.

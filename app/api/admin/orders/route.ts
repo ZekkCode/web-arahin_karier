@@ -120,6 +120,7 @@ const ordersMutation = z.discriminatedUnion("op", [
       appsScriptUrl: optionalGoogleUrl(["script.google.com"]),
       webhookUrl: optionalGoogleUrl(["script.google.com"]),
       webhookSecret: z.string().trim().max(200).optional(),
+      manualPaymentInstructions: z.string().trim().max(600).default(""),
     }),
   }),
   z.object({
@@ -645,6 +646,7 @@ export async function POST(request: Request) {
             google_apps_script_url: body.data.appsScriptUrl,
             google_webhook_url: body.data.webhookUrl,
             google_webhook_secret: nextSecret,
+            manual_payment_instructions: body.data.manualPaymentInstructions,
             updated_at: new Date().toISOString(),
           },
           { onConflict: "id" },

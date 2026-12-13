@@ -56,6 +56,7 @@ export function AuthPageClient({
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [hp, setHp] = useState("");
   const [turnstileLoaded, setTurnstileLoaded] = useState(false);
   const [widgetKey, setWidgetKey] = useState(0);
   const turnstileRef = useRef<HTMLDivElement>(null);
@@ -156,6 +157,7 @@ export function AuthPageClient({
         email: cleanEmail,
         password,
         token: turnstileToken,
+        hp: mode === "signup" ? hp : undefined,
         next: nextPath,
       });
 
@@ -354,6 +356,28 @@ export function AuthPageClient({
           )}
 
           <form onSubmit={onSubmit} className="auth-form-stack" noValidate>
+            {mode === "signup" && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: "-9999px",
+                  width: "1px",
+                  height: "1px",
+                  overflow: "hidden",
+                }}
+              >
+                <label htmlFor="auth-hp-field">Website</label>
+                <input
+                  id="auth-hp-field"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={hp}
+                  onChange={(e) => setHp(e.target.value)}
+                />
+              </div>
+            )}
             <label className="auth-field">
               <span>{t("Alamat email", "Email address")}</span>
               <div className="auth-input-wrap">

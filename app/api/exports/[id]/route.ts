@@ -31,6 +31,8 @@ export async function GET(
       if (result.error) throw result.error;
       path = result.data?.path;
     }
+    if (path?.startsWith("client-print/"))
+      throw new Problem(409, "CLIENT_PRINT_EXPORT");
     if (!path || !path.startsWith(`${user.id}/`))
       throw new Problem(404, "NOT_FOUND");
     const result = await serviceClient()

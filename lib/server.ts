@@ -145,10 +145,12 @@ export function settings() {
     whatsappNumber: normalizeWhatsAppNumber(
       process.env.SERVICE_WHATSAPP_NUMBER,
     ),
-    ai:
-      process.env.AI_PROVIDER === "openai"
-        ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
-        : Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL),
+    ai: Boolean(
+      process.env.AI_GATEWAY_API_KEY?.trim() ||
+        (process.env.AI_PROVIDER === "openai"
+          ? process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL
+          : process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL),
+    ),
   };
 }
 export function publicServiceConfig(): ServiceCatalogConfig {
@@ -497,6 +499,7 @@ export type GoogleIntegrationConfig = {
   appsScriptUrl: string;
   webhookUrl: string;
   webhookSecret: string;
+  manualPaymentInstructions: string;
 };
 
 function envGoogleIntegrationDefaults(): GoogleIntegrationConfig {
@@ -509,6 +512,8 @@ function envGoogleIntegrationDefaults(): GoogleIntegrationConfig {
     appsScriptUrl: process.env.ADMIN_APPS_SCRIPT_URL?.trim() || "",
     webhookUrl: process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim() || "",
     webhookSecret: process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim() || "",
+    manualPaymentInstructions:
+      process.env.MANUAL_PAYMENT_INSTRUCTIONS?.trim() || "",
   };
 }
 
@@ -521,7 +526,7 @@ export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationCon
     const { data, error } = await serviceClient()
       .from("admin_integration_settings")
       .select(
-        "google_account_email,google_sheet_url,google_form_public_url,google_form_edit_url,google_apps_script_url,google_webhook_url,google_webhook_secret",
+        "google_account_email,google_sheet_url,google_form_public_url,google_form_edit_url,google_apps_script_url,google_webhook_url,google_webhook_secret,manual_payment_instructions",
       )
       .eq("id", 1)
       .maybeSingle<{
@@ -532,6 +537,7 @@ export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationCon
         google_apps_script_url: string;
         google_webhook_url: string;
         google_webhook_secret: string;
+        manual_payment_instructions?: string;
       }>();
     if (error || !data) return fallback;
     return {
@@ -545,6 +551,9 @@ export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationCon
       webhookUrl: data.google_webhook_url?.trim() || fallback.webhookUrl,
       webhookSecret:
         data.google_webhook_secret?.trim() || fallback.webhookSecret,
+      manualPaymentInstructions:
+        data.manual_payment_instructions?.trim() ||
+        fallback.manualPaymentInstructions,
     };
   } catch {
     return fallback;
@@ -649,8 +658,9 @@ export async function session(requireOwner = false) {
 
 export async function verifyTurnstile(token: string) {
   if (loopback()) return;
-  if (!process.env.TURNSTILE_SECRET_KEY)
-    throw new Problem(503, "TURNSTILE_SETUP");
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  // Optional until Cloudflare Turnstile keys are configured; /register remains guarded by rate-limit & honeypot
+  if (!secret) return;
   if (!token) throw new Problem(400, "TURNSTILE");
   const expectedHost = new URL(resolvedAppOrigin()).hostname;
   const result = await fetch(
@@ -658,7 +668,7 @@ export async function verifyTurnstile(token: string) {
     {
       method: "POST",
       body: new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY,
+        secret,
         response: token,
       }),
       signal: AbortSignal.timeout(8000),

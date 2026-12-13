@@ -35,6 +35,7 @@ import {
 import {
   answer,
   checkOrigin,
+  getGoogleIntegrationConfig,
   invalidatePublicCmsCache,
   Problem,
   serviceClient,
@@ -303,6 +304,9 @@ export async function GET(request: Request) {
             }
           : {}),
         ...settings(),
+        manualInstructions:
+          (await getGoogleIntegrationConfig()).manualPaymentInstructions ||
+          settings().manualInstructions,
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
@@ -396,10 +400,10 @@ export async function POST(request: Request) {
         break;
       }
       case "export": {
-        const exportId = await exportDraft(user.id, owner, cmd.requestId, () =>
+        const exported = await exportDraft(user.id, owner, cmd.requestId, () =>
           resolveDocument(db, owner, cmd.id, user.id),
         );
-        return NextResponse.json({ id: exportId });
+        return NextResponse.json(exported);
       }
       case "application": {
         for (const [kind, docId] of [
@@ -633,9 +637,12 @@ export async function POST(request: Request) {
         }
         if (cmd.payment === "gateway" && !cfg.gateway)
           throw new Problem(503, "GATEWAY_SETUP");
+        const effectiveManualInstructions =
+          (await getGoogleIntegrationConfig()).manualPaymentInstructions ||
+          cfg.manualInstructions;
         if (
           cmd.payment === "manual" &&
-          (!cfg.manualInstructions || !cmd.reference)
+          (!effectiveManualInstructions || !cmd.reference)
         )
           throw new Problem(400, "MANUAL_SETUP");
         const row = requireData(

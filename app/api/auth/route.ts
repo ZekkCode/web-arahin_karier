@@ -29,6 +29,7 @@ const auth = z.object({
   email: z.email().optional(),
   password: z.string().min(8).max(128).optional(),
   token: z.string().max(2048).optional(),
+  hp: z.string().max(200).optional(),
   next: z.string().max(500).optional(),
   factorId: z.string().uuid().optional(),
   code: z
@@ -154,6 +155,9 @@ export async function POST(request: Request) {
       throw new Problem(400, "INVALID_INPUT");
 
     if (input.mode === "signup") {
+      if (input.hp && input.hp.trim().length > 0) {
+        throw new Problem(400, "INVALID_INPUT");
+      }
       await verifyTurnstile(input.token ?? "");
       const { data, error } = await db.auth.signUp({
         email: input.email,

@@ -193,6 +193,7 @@ test("SQL migration 202612050004 creates promo_vouchers with seeds & order track
       "supabase/migrations/202612050004_vouchers_and_tracking.sql",
       "supabase/migrations/202612100001_cv_intake_and_public_tracking.sql",
       "supabase/migrations/202612130001_admin_integration_settings.sql",
+      "supabase/migrations/202612130002_manual_payment_setting.sql",
     ]) {
       const sql = await readFile(resolve(process.cwd(), mig), "utf8");
       await db.exec(sql);

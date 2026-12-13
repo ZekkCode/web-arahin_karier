@@ -174,6 +174,33 @@ test("AI integration redacts personal contact data, validates output, and handle
     });
     assert.equal(openAiOut, "Translated English summary.");
 
+    // Vercel AI Gateway provider branch (OpenAI-compatible endpoint with PII redaction)
+    delete process.env.AI_PROVIDER;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    process.env.AI_GATEWAY_API_KEY = "vck_fixture_gateway_key";
+    process.env.AI_GATEWAY_MODEL = "google/gemini-2.5-flash-lite";
+    let gwUrl = "";
+    let gwAuth = "";
+    globalThis.fetch = async (url, init) => {
+      gwUrl = String(url);
+      gwAuth = (init?.headers as Record<string, string>)?.Authorization ?? "";
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "Polished via Vercel AI Gateway." } }],
+        }),
+        { status: 200 },
+      );
+    };
+    const gwOut = await suggest({
+      action: "polish",
+      language: "id",
+      text: "Kontak saya test@example.com",
+    });
+    assert.equal(gwUrl, "https://ai-gateway.vercel.sh/v1/chat/completions");
+    assert.equal(gwAuth, "Bearer vck_fixture_gateway_key");
+    assert.equal(gwOut, "Polished via Vercel AI Gateway.");
+
     // Invalid empty output & provider 500 error throw AI_FAILED
     globalThis.fetch = async () =>
       new Response(JSON.stringify({ choices: [{ message: { content: "   " } }] }), {

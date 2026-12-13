@@ -110,5 +110,6 @@ export async function getAdminOrderRecapLinks(): Promise<AdminOrderRecapLinks> {
     webhookUrl: cfg.webhookUrl,
     webhookConfigured: Boolean(cfg.webhookUrl && cfg.webhookSecret),
     hasWebhookSecret: Boolean(cfg.webhookSecret),
+    manualPaymentInstructions: cfg.manualPaymentInstructions,
   };
 }

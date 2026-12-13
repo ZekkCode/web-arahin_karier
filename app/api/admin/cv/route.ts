@@ -143,10 +143,10 @@ export async function POST(request: Request) {
         break;
       }
       case "export": {
-        const exportId = await exportDraft(user.id, true, cmd.requestId, () =>
+        const exported = await exportDraft(user.id, true, cmd.requestId, () =>
           resolveDocument(db, true, cmd.id, user.id),
         );
-        return NextResponse.json({ id: exportId });
+        return NextResponse.json(exported);
       }
       case "ai": {
         if (!settings().ai) throw new Problem(503, "AI_SETUP");

@@ -32,15 +32,34 @@ export async function suggest(input: z.infer<typeof aiInput>) {
     source: redact(input.text),
     vacancy: redact(input.job || ""),
   });
-  const open = process.env.AI_PROVIDER === "openai";
-  const model = open ? process.env.OPENAI_MODEL : process.env.GEMINI_MODEL;
-  const url = open
+  const useOpenAi =
+    process.env.AI_PROVIDER === "openai" &&
+    Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL);
+  const useGeminiExplicit =
+    process.env.AI_PROVIDER === "gemini" &&
+    Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL);
+  const useGateway =
+    !useOpenAi &&
+    !useGeminiExplicit &&
+    Boolean(process.env.AI_GATEWAY_API_KEY?.trim());
+  const openCompatible = useOpenAi || useGateway;
+
+  const model = useOpenAi
+    ? process.env.OPENAI_MODEL!
+    : useGateway
+      ? process.env.AI_GATEWAY_MODEL?.trim() || "google/gemini-2.5-flash-lite"
+      : process.env.GEMINI_MODEL!;
+  const url = useOpenAi
     ? "https://api.openai.com/v1/chat/completions"
-    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model!)}:generateContent`;
-  const credentials: Record<string, string> = open
+    : useGateway
+      ? "https://ai-gateway.vercel.sh/v1/chat/completions"
+      : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const credentials: Record<string, string> = useOpenAi
     ? { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }
-    : { "x-goog-api-key": process.env.GEMINI_API_KEY! };
-  const payload = open
+    : useGateway
+      ? { Authorization: `Bearer ${process.env.AI_GATEWAY_API_KEY!.trim()}` }
+      : { "x-goog-api-key": process.env.GEMINI_API_KEY! };
+  const payload = openCompatible
     ? {
         model,
         messages: [
@@ -62,7 +81,7 @@ export async function suggest(input: z.infer<typeof aiInput>) {
   });
   if (!response.ok) throw new Problem(502, "AI_FAILED");
   const data = await response.json();
-  const output = open
+  const output = openCompatible
     ? data.choices?.[0]?.message?.content
     : data.candidates?.[0]?.content?.parts
         ?.map((part: { text?: string }) => part.text || "")

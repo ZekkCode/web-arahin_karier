@@ -26,6 +26,7 @@ export type AdminOrderRecapLinks = {
   webhookUrl: string;
   webhookConfigured: boolean;
   hasWebhookSecret: boolean;
+  manualPaymentInstructions: string;
 };
 
 export function OrderRecapLinksCard({
@@ -50,6 +51,7 @@ export function OrderRecapLinksCard({
     appsScriptUrl: initialLinks.appsScriptUrl,
     webhookUrl: initialLinks.webhookUrl,
     webhookSecret: "",
+    manualPaymentInstructions: initialLinks.manualPaymentInstructions,
   });
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -90,6 +92,7 @@ export function OrderRecapLinksCard({
         hasWebhookSecret: Boolean(
           draft.webhookSecret.trim() || links.hasWebhookSecret,
         ),
+        manualPaymentInstructions: draft.manualPaymentInstructions.trim(),
       });
       setDraft((prev) => ({ ...prev, webhookSecret: "" }));
       setEditing(false);
@@ -118,6 +121,7 @@ export function OrderRecapLinksCard({
             appsScriptUrl: draft.appsScriptUrl.trim(),
             webhookUrl: draft.webhookUrl.trim(),
             webhookSecret: draft.webhookSecret.trim() || undefined,
+            manualPaymentInstructions: draft.manualPaymentInstructions.trim(),
           },
         }),
       });
@@ -153,6 +157,7 @@ export function OrderRecapLinksCard({
         webhookUrl: draft.webhookUrl.trim(),
         webhookConfigured: Boolean(body.webhookConfigured),
         hasWebhookSecret: Boolean(body.hasWebhookSecret),
+        manualPaymentInstructions: draft.manualPaymentInstructions.trim(),
       });
       setDraft((prev) => ({ ...prev, webhookSecret: "" }));
       setEditing(false);
@@ -465,6 +470,29 @@ export function OrderRecapLinksCard({
                 placeholder="https://script.google.com/home/projects/.../edit"
                 onChange={(e) =>
                   setDraft({ ...draft, appsScriptUrl: e.target.value })
+                }
+              />
+            </div>
+            <div className="admin-field is-full">
+              <label>
+                {t(
+                  "Instruksi Transfer Manual / QRIS untuk /billing (maks. 600 karakter)",
+                  "Manual Bank Transfer / QRIS Instructions for /billing (max 600 chars)",
+                )}
+              </label>
+              <textarea
+                rows={3}
+                maxLength={600}
+                value={draft.manualPaymentInstructions}
+                placeholder={t(
+                  "Contoh: Transfer BCA 1234567890 a.n. Arahin Karier atau QRIS, lalu tuliskan nama pengirim & nominal pada kolom referensi.",
+                  "e.g. Transfer to BCA 1234567890 (Arahin Karier) or QRIS, then enter sender name in the reference box.",
+                )}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    manualPaymentInstructions: e.target.value,
+                  })
                 }
               />
             </div>

@@ -21,7 +21,7 @@ var CONFIG = {
   SPREADSHEET_ID: "",
   SHEET_NAME: "Respon CV (A-N)",
   // URL API Web Arahin Karier untuk sinkron balik dari Google Form ke /track & Admin
-  ARAHIN_WEB_INTAKE_URL: "https://arahin-karieer.zakariamp.id/api/orders/intake",
+  ARAHIN_WEB_INTAKE_URL: "https://arahin-karier.zakariamp.id/api/orders/intake",
 };
 
 var HEADERS = [

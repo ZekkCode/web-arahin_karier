@@ -21,7 +21,7 @@
     <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
     <img src="https://img.shields.io/badge/Security%20Audit-41%2F41%20PASS-046C4E?style=flat-square" alt="Security Audit 41/41" />
-    <img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat-square" alt="License" />
+    <img src="https://img.shields.io/badge/License-All_Rights_Reserved-1F2937?style=flat-square" alt="License" />
   </p>
 
   <p>
@@ -38,6 +38,10 @@
 </div>
 
 <br />
+
+## English Summary
+
+Arahin Karier is a production career platform for job seekers, live at [arahin-karier.zakariamp.id](https://arahin-karier.zakariamp.id). It provides an ATS-friendly CV editor, a cover-letter builder, paid CV services with order tracking, and an admin CMS. The platform is built with Next.js, TypeScript, and Supabase (PostgreSQL).
 
 ## Tampilan Website
 
@@ -189,6 +193,10 @@ docker compose -f docker-compose.lb.yml up --build -d
 ```
 
 ---
+
+## License
+
+All Rights Reserved — see [LICENSE](./LICENSE). This repository is shared for portfolio viewing and evaluation only; copying, modification, distribution, sublicensing, selling, redeployment, or commercial use requires prior written permission from Zakaria Mujur Prasetyo.
 
 ## Dokumentasi Lanjutan
 

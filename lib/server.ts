@@ -1,0 +1,570 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import {
+  hasAdminPermission,
+  type AdminPermission,
+} from "./admin-auth";
+import {
+  DEFAULT_PUBLIC_CMS,
+  type AdminRole,
+  type CmsCompany,
+  type CmsFaq,
+  type CmsPromoPopup,
+  type CmsService,
+  type CmsSiteSettings,
+  type CmsTestimonial,
+  type PublicCmsData,
+} from "./cms";
+import {
+  computePublicImpactSummary,
+  EMPTY_PUBLIC_IMPACT,
+  type ImpactMetrics,
+  type ImpactRecord,
+  type PublicImpactSummary,
+} from "./impact";
+import { DEFAULT_EDITOR_PLANS, type Plan } from "./model";
+import { PdfBusyError } from "./pdf";
+import {
+  normalizeWhatsAppNumber,
+  type ServiceCatalogConfig,
+} from "./service-config";
+import { DEFAULT_PROMO_VOUCHERS, type PromoVoucher } from "./vouchers";
+
+export class Problem extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+  ) {
+    super(code);
+  }
+}
+
+export function answer(error: unknown) {
+  if (error instanceof PdfBusyError)
+    return NextResponse.json(
+      { error: error.code },
+      {
+        status: error.status,
+        headers: { "Retry-After": String(error.retryAfterSec) },
+      },
+    );
+  if (error instanceof Problem)
+    return NextResponse.json({ error: error.code }, { status: error.status });
+  if (error instanceof ZodError)
+    return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
+  console.error(
+    "Workspace operation failed",
+    error instanceof Error ? error.name : "Database error",
+  );
+  return NextResponse.json({ error: "SERVER_ERROR" }, { status: 500 });
+}
+
+export function checkOrigin(request: Request) {
+  const trusted = process.env.NEXT_PUBLIC_APP_URL;
+  const expected = trusted
+    ? new URL(trusted).origin
+    : new URL(request.url).origin;
+  if (request.headers.get("origin") !== expected)
+    throw new Problem(403, "ORIGIN");
+}
+
+export function loopback() {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  return appUrl
+    ? ["localhost", "127.0.0.1", "[::1]"].includes(new URL(appUrl).hostname)
+    : process.env.NODE_ENV !== "production";
+}
+function parseConfiguredPrice(
+  raw: string | undefined,
+  fallback: number,
+): number | null {
+  if (raw === undefined) return fallback;
+  const trimmed = raw.trim();
+  if (trimmed === "" || trimmed === "0" || trimmed.toLowerCase() === "unset") {
+    return null;
+  }
+  if (/^\d{4,8}$/.test(trimmed)) return Number(trimmed);
+  return null;
+}
+
+export function settings() {
+  return {
+    freeLimit: Number(
+      process.env.FREE_EXPORT_LIMIT &&
+        /^\d{1,3}$/.test(process.env.FREE_EXPORT_LIMIT)
+        ? process.env.FREE_EXPORT_LIMIT
+        : 2,
+    ),
+    freeSeparate: process.env.FREE_EXPORT_SCOPE === "per-kind",
+    manualInstructions: process.env.MANUAL_PAYMENT_INSTRUCTIONS || "",
+    gateway: Boolean(process.env.MIDTRANS_SERVER_KEY),
+    servicePrices: {
+      cv: parseConfiguredPrice(process.env.SERVICE_CV_PRICE, 10000),
+      bundle: parseConfiguredPrice(process.env.SERVICE_BUNDLE_PRICE, 15000),
+    },
+    serviceEstimate: (process.env.SERVICE_ESTIMATE || "").trim().slice(0, 120),
+    whatsappNumber: normalizeWhatsAppNumber(
+      process.env.SERVICE_WHATSAPP_NUMBER,
+    ),
+    ai:
+      process.env.AI_PROVIDER === "openai"
+        ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
+        : Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL),
+  };
+}
+export function publicServiceConfig(): ServiceCatalogConfig {
+  const cfg = settings();
+  return {
+    whatsappNumber: cfg.whatsappNumber,
+    prices: cfg.servicePrices,
+    estimate: cfg.serviceEstimate,
+  };
+}
+export function supabaseAnonKey() {
+  return (
+    process.env.NEXT_PUBLIC_SUPABASE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ""
+  );
+}
+
+export function configured() {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && supabaseAnonKey());
+}
+
+export const IMPACT_CACHE_TAG = "impact-public";
+
+async function loadPublicImpactUncached(): Promise<PublicImpactSummary> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return EMPTY_PUBLIC_IMPACT;
+  }
+  try {
+    const server = readReplicaClient();
+    const [ordersRes, exportsRes, recordsRes, metricsRes] = await Promise.all([
+      server
+        .from("orders")
+        .select("product")
+        .eq("status", "done")
+        .in("product", ["cv", "bundle"]),
+      server.from("exports").select("id", { count: "exact", head: true }),
+      server
+        .from("impact_records")
+        .select("id,role_title,service_type,docs_count,outcome,helped_at,published")
+        .eq("published", true)
+        .order("helped_at", { ascending: false })
+        .order("created_at", { ascending: false }),
+      server
+        .from("impact_metrics")
+        .select("extra_helped_clients,extra_documents,interview_rate_note")
+        .eq("id", 1)
+        .maybeSingle<ImpactMetrics>(),
+    ]);
+    if (ordersRes.error || exportsRes.error || recordsRes.error) {
+      return EMPTY_PUBLIC_IMPACT;
+    }
+    return computePublicImpactSummary({
+      completedOrders: (ordersRes.data ?? []) as { product: string }[],
+      exportsCount: exportsRes.count ?? 0,
+      publishedRecords: (recordsRes.data ?? []) as ImpactRecord[],
+      metrics: metricsRes.error ? null : metricsRes.data,
+    });
+  } catch {
+    return EMPTY_PUBLIC_IMPACT;
+  }
+}
+
+const getCachedPublicImpact = unstable_cache(
+  loadPublicImpactUncached,
+  ["arahin-public-impact-v1"],
+  { revalidate: 60, tags: [IMPACT_CACHE_TAG] },
+);
+
+export async function getPublicImpactSummary(): Promise<PublicImpactSummary> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return EMPTY_PUBLIC_IMPACT;
+  }
+  return getCachedPublicImpact();
+}
+
+export async function sessionClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = supabaseAnonKey();
+  if (!url || !key) throw new Problem(503, "SETUP");
+  const jar = await cookies();
+  return createServerClient(url, key, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (items) => {
+        for (const { name, value, options } of items)
+          jar.set(name, value, options);
+      },
+    },
+  });
+}
+
+function makeServiceClient(url: string, key: string) {
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+let cachedServiceClient: ReturnType<typeof makeServiceClient> | null = null;
+let cachedServiceKey = "";
+let cachedReplicaClient: ReturnType<typeof makeServiceClient> | null = null;
+let cachedReplicaKey = "";
+
+export function serviceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Problem(503, "SETUP");
+  const sig = `${url}|${key}`;
+  if (cachedServiceClient && cachedServiceKey === sig) {
+    return cachedServiceClient;
+  }
+  cachedServiceClient = makeServiceClient(url, key);
+  cachedServiceKey = sig;
+  return cachedServiceClient;
+}
+
+/**
+ * Read-replica Supabase client for high-traffic read-only public endpoints
+ * (/api/track, /api/cms, /api/impact, /api/vouchers/validate, plans/vouchers).
+ * Uses `SUPABASE_READ_REPLICA_URL` when configured, falling back to `serviceClient()`.
+ */
+export function readReplicaClient() {
+  const replicaUrl = process.env.SUPABASE_READ_REPLICA_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!replicaUrl || !key) return serviceClient();
+  const sig = `${replicaUrl}|${key}`;
+  if (cachedReplicaClient && cachedReplicaKey === sig) {
+    return cachedReplicaClient;
+  }
+  cachedReplicaClient = makeServiceClient(replicaUrl, key);
+  cachedReplicaKey = sig;
+  return cachedReplicaClient;
+}
+
+export const CMS_CACHE_TAG = "cms-public";
+
+async function loadPublicCmsUncached(): Promise<PublicCmsData> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_PUBLIC_CMS;
+  }
+  try {
+    const server = readReplicaClient();
+    const [testRes, faqRes, svcRes, compRes, promoRes, setRes] = await Promise.all([
+      server
+        .from("cms_testimonials")
+        .select("*")
+        .eq("published", true)
+        .order("sort_order", { ascending: true })
+        .order("updated_at", { ascending: false }),
+      server
+        .from("cms_faqs")
+        .select("*")
+        .eq("published", true)
+        .order("sort_order", { ascending: true })
+        .order("updated_at", { ascending: false }),
+      server
+        .from("cms_services")
+        .select("*")
+        .eq("published", true)
+        .order("sort_order", { ascending: true }),
+      server
+        .from("cms_companies")
+        .select("*")
+        .eq("published", true)
+        .order("sort_order", { ascending: true }),
+      server
+        .from("cms_promo_popups")
+        .select("*")
+        .eq("published", true)
+        .order("sort_order", { ascending: true })
+        .order("updated_at", { ascending: false }),
+      server
+        .from("cms_site_settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle<CmsSiteSettings>(),
+    ]);
+
+    const testimonials =
+      !testRes.error && testRes.data && testRes.data.length > 0
+        ? (testRes.data as CmsTestimonial[])
+        : DEFAULT_PUBLIC_CMS.testimonials;
+    const faqs =
+      !faqRes.error && faqRes.data && faqRes.data.length > 0
+        ? (faqRes.data as CmsFaq[])
+        : DEFAULT_PUBLIC_CMS.faqs;
+    const services =
+      !svcRes.error && svcRes.data && svcRes.data.length > 0
+        ? (svcRes.data as CmsService[])
+        : DEFAULT_PUBLIC_CMS.services;
+    const companies =
+      !compRes.error && compRes.data && compRes.data.length > 0
+        ? (compRes.data as CmsCompany[])
+        : DEFAULT_PUBLIC_CMS.companies;
+    const promoPopups =
+      !promoRes.error && promoRes.data
+        ? (promoRes.data as CmsPromoPopup[])
+        : DEFAULT_PUBLIC_CMS.promoPopups;
+    const settingsRow =
+      !setRes.error && setRes.data
+        ? { ...DEFAULT_PUBLIC_CMS.settings, ...setRes.data }
+        : DEFAULT_PUBLIC_CMS.settings;
+
+    return {
+      testimonials,
+      faqs,
+      services,
+      companies,
+      promoPopups,
+      settings: settingsRow,
+    };
+  } catch {
+    return DEFAULT_PUBLIC_CMS;
+  }
+}
+
+const getCachedPublicCms = unstable_cache(
+  loadPublicCmsUncached,
+  ["arahin-public-cms-v1"],
+  { revalidate: 60, tags: [CMS_CACHE_TAG] },
+);
+
+export async function getPublicCmsData(): Promise<PublicCmsData> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_PUBLIC_CMS;
+  }
+  return getCachedPublicCms();
+}
+
+export const PLANS_CACHE_TAG = "plans-public";
+
+async function loadPublicPlansUncached(): Promise<Plan[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_EDITOR_PLANS;
+  }
+  try {
+    const { data, error } = await readReplicaClient()
+      .from("plans")
+      .select("*")
+      .order("code", { ascending: false });
+    if (error || !data || data.length === 0) return DEFAULT_EDITOR_PLANS;
+    const rows = data as Plan[];
+    return DEFAULT_EDITOR_PLANS.map((fallback) => {
+      const found = rows.find((item) => item.code === fallback.code);
+      if (!found) return fallback;
+      return {
+        ...fallback,
+        ...found,
+        price: found.price ?? fallback.price,
+        compare_at_price:
+          found.compare_at_price !== undefined
+            ? found.compare_at_price
+            : fallback.compare_at_price,
+        badge_id: found.badge_id || fallback.badge_id,
+        badge_en: found.badge_en || fallback.badge_en,
+      };
+    });
+  } catch {
+    return DEFAULT_EDITOR_PLANS;
+  }
+}
+
+const getCachedPublicPlans = unstable_cache(
+  loadPublicPlansUncached,
+  ["arahin-public-plans-v1"],
+  { revalidate: 60, tags: [PLANS_CACHE_TAG, CMS_CACHE_TAG] },
+);
+
+export async function getPublicPlans(): Promise<Plan[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_EDITOR_PLANS;
+  }
+  return getCachedPublicPlans();
+}
+
+export const VOUCHERS_CACHE_TAG = "vouchers-public";
+
+async function loadPublicVouchersUncached(): Promise<PromoVoucher[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_PROMO_VOUCHERS;
+  }
+  try {
+    const { data, error } = await readReplicaClient()
+      .from("promo_vouchers")
+      .select(
+        "code,discount_type,discount_value,min_amount,max_uses,used_count,applies_to,active,expires_at,note_id,note_en",
+      )
+      .eq("active", true)
+      .order("code")
+      .returns<PromoVoucher[]>();
+    if (error || !data) return DEFAULT_PROMO_VOUCHERS;
+    return data;
+  } catch {
+    return DEFAULT_PROMO_VOUCHERS;
+  }
+}
+
+const getCachedPublicVouchers = unstable_cache(
+  loadPublicVouchersUncached,
+  ["arahin-public-vouchers-v1"],
+  { revalidate: 60, tags: [VOUCHERS_CACHE_TAG, CMS_CACHE_TAG] },
+);
+
+export async function getPublicVouchers(): Promise<PromoVoucher[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return DEFAULT_PROMO_VOUCHERS;
+  }
+  return getCachedPublicVouchers();
+}
+
+function purgeCloudflareEdgeCache() {
+  const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  const appOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  if (!zoneId || !apiToken || !appOrigin || !/^https:\/\//i.test(appOrigin)) {
+    return;
+  }
+  const files = [
+    `${appOrigin}/`,
+    `${appOrigin}/pricing`,
+    `${appOrigin}/services`,
+    `${appOrigin}/templates`,
+    `${appOrigin}/api/cms`,
+    `${appOrigin}/api/impact`,
+  ];
+  void fetch(`https://api.cloudflare.com/client/v4/zones/${encodeURIComponent(zoneId)}/purge_cache`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ files }),
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => {
+    // Non-blocking best-effort edge cache purge
+  });
+}
+
+export function invalidatePublicCmsCache() {
+  try {
+    revalidateTag(CMS_CACHE_TAG, { expire: 0 });
+    revalidateTag(PLANS_CACHE_TAG, { expire: 0 });
+    revalidateTag(VOUCHERS_CACHE_TAG, { expire: 0 });
+    revalidateTag(IMPACT_CACHE_TAG, { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/pricing");
+    revalidatePath("/billing");
+    revalidatePath("/services");
+    revalidatePath("/templates");
+    purgeCloudflareEdgeCache();
+  } catch {
+    // Ignore outside Next.js request lifecycle (e.g., unit tests)
+  }
+}
+
+export async function recordAuditEvent(input: {
+  actorId: string | null;
+  action: string;
+  entityType?: string;
+  entityId?: string | null;
+  orderId?: string | null;
+  metadata?: Record<string, unknown>;
+}) {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    await serviceClient().from("audit_events").insert({
+      actor_id: input.actorId,
+      order_id: input.orderId ?? null,
+      action: input.action,
+      entity_type: input.entityType ?? null,
+      entity_id: input.entityId ?? null,
+      metadata: input.metadata ?? {},
+    });
+  } catch {
+    // Do not break user operation if audit logging encounters transient error
+  }
+}
+
+export async function resolveAdminRole(userId: string, isMetaOwner: boolean): Promise<AdminRole | null> {
+  if (isMetaOwner) return "owner";
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const { data, error } = await serviceClient()
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle<{ role: AdminRole }>();
+    if (error || !data) return null;
+    return data.role;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAdmin(permission?: AdminPermission) {
+  const db = await sessionClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) throw new Problem(401, "SIGN_IN");
+  const isMetaOwner = user.app_metadata.role === "owner";
+  const role = await resolveAdminRole(user.id, isMetaOwner);
+  if (!role) throw new Problem(403, "ADMIN_REQUIRED");
+  if (role === "owner" && !loopback()) {
+    const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || data?.currentLevel !== "aal2")
+      throw new Problem(403, "MFA_REQUIRED");
+  }
+  if (permission && !hasAdminPermission(role, permission)) {
+    throw new Problem(403, "FORBIDDEN_ROLE");
+  }
+  return { db, user, role, owner: role === "owner" };
+}
+
+export async function session(requireOwner = false) {
+  const db = await sessionClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) throw new Problem(401, "SIGN_IN");
+  const owner = user.app_metadata.role === "owner";
+  if (requireOwner && !owner) throw new Problem(403, "OWNER_REQUIRED");
+  if (owner && !loopback()) {
+    const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || data?.currentLevel !== "aal2")
+      throw new Problem(403, "MFA_REQUIRED");
+  }
+  return { db, user, owner };
+}
+
+export async function verifyTurnstile(token: string) {
+  if (loopback()) return;
+  if (!process.env.TURNSTILE_SECRET_KEY || !process.env.NEXT_PUBLIC_APP_URL)
+    throw new Problem(503, "TURNSTILE_SETUP");
+  if (!token) throw new Problem(400, "TURNSTILE");
+  const result = await fetch(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY,
+        response: token,
+      }),
+      signal: AbortSignal.timeout(8000),
+    },
+  );
+  const body = await result.json();
+  if (
+    !body.success ||
+    body.hostname !== new URL(process.env.NEXT_PUBLIC_APP_URL!).hostname
+  )
+    throw new Problem(400, "TURNSTILE");
+}

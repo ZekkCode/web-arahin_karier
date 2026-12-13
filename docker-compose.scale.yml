@@ -1,0 +1,97 @@
+# High-Scale Production Stack (10,000+ Concurrent Users Ready)
+# Architecture: Hardened Anti-DDoS Nginx LB + 3 Web Replicas + Dedicated Chromium PDF Worker Pool
+# Usage: docker compose -f docker-compose.scale.yml up --build -d
+
+x-web-common: &web-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file:
+    - .env.local
+  environment:
+    PDF_WORKER_URL: http://pdf-worker:4100/render
+    PDF_WORKER_SECRET: ${PDF_WORKER_SECRET:-arahin-internal-pdf-secret}
+  restart: unless-stopped
+  depends_on:
+    pdf-worker:
+      condition: service_healthy
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "node",
+        "-e",
+        "fetch('http://127.0.0.1:3000/api/health?mode=live').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+      ]
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 15s
+
+services:
+  pdf-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.pdf-worker
+    environment:
+      PDF_WORKER_SECRET: ${PDF_WORKER_SECRET:-arahin-internal-pdf-secret}
+      PDF_MAX_CONCURRENCY: "2"
+      PDF_MAX_QUEUE: "24"
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  app-1:
+    <<: *web-common
+    environment:
+      INSTANCE_ID: app-1
+      PDF_WORKER_URL: http://pdf-worker:4100/render
+      PDF_WORKER_SECRET: ${PDF_WORKER_SECRET:-arahin-internal-pdf-secret}
+
+  app-2:
+    <<: *web-common
+    environment:
+      INSTANCE_ID: app-2
+      PDF_WORKER_URL: http://pdf-worker:4100/render
+      PDF_WORKER_SECRET: ${PDF_WORKER_SECRET:-arahin-internal-pdf-secret}
+
+  app-3:
+    <<: *web-common
+    environment:
+      INSTANCE_ID: app-3
+      PDF_WORKER_URL: http://pdf-worker:4100/render
+      PDF_WORKER_SECRET: ${PDF_WORKER_SECRET:-arahin-internal-pdf-secret}
+
+  load-balancer:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/load-balancer.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+      app-3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/lb-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

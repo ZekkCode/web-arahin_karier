@@ -1,0 +1,628 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { hasAdminPermission } from "@/lib/admin-auth";
+import {
+  impactMetricsInput,
+  impactRecordInput,
+  type ImpactMetrics,
+  type ImpactRecord,
+} from "@/lib/impact";
+import { DEFAULT_EDITOR_PLANS, plan, template, uuid, type Plan, type Template } from "@/lib/model";
+import { type CvIntakeData, type StoredCvIntake } from "@/lib/cv-intake";
+import {
+  DEFAULT_PROMO_VOUCHERS,
+  DEFAULT_PUBLIC_TRACKING_ORDERS,
+  maskClientName,
+  promoVoucherSchema,
+  trackingStageSchema,
+  type PromoVoucher,
+  type PublicOrderTracking,
+  type TrackingStage,
+} from "@/lib/vouchers";
+import {
+  answer,
+  checkOrigin,
+  configured,
+  invalidatePublicCmsCache,
+  Problem,
+  recordAuditEvent,
+  requireAdmin,
+  serviceClient,
+} from "@/lib/server";
+
+const ordersMutation = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("order-start"), id: uuid }),
+  z.object({ op: z.literal("order-done"), id: uuid }),
+  z.object({ op: z.literal("order-confirm"), id: uuid }),
+  z.object({ op: z.literal("impact-create"), data: impactRecordInput }),
+  z.object({ op: z.literal("impact-update"), id: uuid, data: impactRecordInput }),
+  z.object({ op: z.literal("impact-delete"), id: uuid }),
+  z.object({ op: z.literal("impact-metrics"), data: impactMetricsInput }),
+  z.object({ op: z.literal("template-save"), data: template }),
+  z.object({ op: z.literal("plan-save"), data: plan }),
+  z.object({ op: z.literal("voucher-save"), data: promoVoucherSchema }),
+  z.object({
+    op: z.literal("voucher-delete"),
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9_-]{3,32}$/),
+  }),
+  z.object({
+    op: z.literal("tracking-update"),
+    id: uuid,
+    tracking_code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{4,24}$/),
+    tracking_stage: trackingStageSchema,
+    estimated_done_at: z.string().trim().max(80).default(""),
+    client_alias: z.string().trim().max(40).default(""),
+    tracking_note_id: z.string().trim().max(260).default(""),
+    tracking_note_en: z.string().trim().max(260).default(""),
+  }),
+  z.object({
+    op: z.literal("tracking-upsert"),
+    tracking_code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{4,24}$/),
+    client_name: z.string().trim().max(80).default(""),
+    client_alias: z.string().trim().max(40).default(""),
+    product_name_id: z.string().trim().min(1).max(160),
+    product_name_en: z.string().trim().max(160).default(""),
+    stage: trackingStageSchema,
+    estimated_done_at: z.string().trim().max(80).default("1-2 hari kerja"),
+    note_id: z.string().trim().max(260).default(""),
+    note_en: z.string().trim().max(260).default(""),
+  }),
+  z.object({
+    op: z.literal("intake-delete"),
+    tracking_code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{4,24}$/),
+  }),
+]);
+
+function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export async function GET(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const statusFilter = url.searchParams.get("status");
+    const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
+    const format = url.searchParams.get("format");
+
+    if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      if (format === "csv") {
+        const header = "id,created_at,product,language,amount,payment,paid_at,status,payment_reference\n";
+        return new NextResponse(header, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="arahin-orders.csv"',
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+      return NextResponse.json({
+        setupMode: true,
+        role: "owner",
+        orders: [],
+        ordersTotal: 0,
+        impactRecords: [],
+        impactMetrics: {
+          extra_helped_clients: 0,
+          extra_documents: 0,
+          interview_rate_note: "",
+        },
+        templates: [],
+        plans: DEFAULT_EDITOR_PLANS,
+        vouchers: DEFAULT_PROMO_VOUCHERS,
+        trackingOrders: DEFAULT_PUBLIC_TRACKING_ORDERS,
+        intakeSubmissions: [],
+      });
+    }
+
+    const { role } = await requireAdmin("orders:read");
+    const limit = Math.min(
+      format === "csv" ? 500 : 100,
+      Math.max(1, Number(url.searchParams.get("limit") || (format === "csv" ? 500 : 25)) || 25),
+    );
+    const offset = Math.max(0, Number(url.searchParams.get("offset") || 0) || 0);
+
+    const server = serviceClient();
+    let orderQuery = server
+      .from("orders")
+      .select(
+        "id,product,payment,status,paid_at,amount,language,created_at,payment_reference,brief",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (
+      statusFilter === "received" ||
+      statusFilter === "working" ||
+      statusFilter === "done"
+    ) {
+      orderQuery = orderQuery.eq("status", statusFilter);
+    }
+
+    if (q) {
+      const cleanQ = q.replace(/[,%*()]/g, " ").trim();
+      if (cleanQ) {
+        orderQuery = orderQuery.or(
+          `payment_reference.ilike.%${cleanQ}%,product.ilike.%${cleanQ}%,brief.ilike.%${cleanQ}%`,
+        );
+      }
+    }
+
+    if (format === "csv") {
+      const ordersRes = await orderQuery;
+      if (ordersRes.error) throw ordersRes.error;
+      const rows = (ordersRes.data ?? []) as {
+        id: string;
+        created_at: string;
+        product: string;
+        language: string;
+        amount: number;
+        payment: string;
+        paid_at: string | null;
+        status: string;
+        payment_reference: string;
+      }[];
+      const csvLines = [
+        "id,created_at,product,language,amount,payment,paid_at,status,payment_reference",
+        ...rows.map((r) =>
+          [
+            r.id,
+            r.created_at,
+            r.product,
+            r.language,
+            r.amount,
+            r.payment,
+            r.paid_at ?? "",
+            r.status,
+            r.payment_reference ?? "",
+          ]
+            .map(escapeCsvCell)
+            .join(","),
+        ),
+      ];
+      return new NextResponse(csvLines.join("\n"), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="arahin-orders.csv"',
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    const [
+      ordersRes,
+      recordsRes,
+      metricsRes,
+      templatesRes,
+      plansRes,
+      vouchersRes,
+      intakeRes,
+    ] = await Promise.all([
+      orderQuery,
+      server
+        .from("impact_records")
+        .select("*")
+        .order("helped_at", { ascending: false })
+        .order("created_at", { ascending: false })
+        .returns<ImpactRecord[]>(),
+      server
+        .from("impact_metrics")
+        .select("extra_helped_clients,extra_documents,interview_rate_note")
+        .eq("id", 1)
+        .maybeSingle<ImpactMetrics>(),
+      server
+        .from("templates")
+        .select("*")
+        .order("version", { ascending: false })
+        .returns<Template[]>(),
+      server.from("plans").select("*").order("code").returns<Plan[]>(),
+      server
+        .from("promo_vouchers")
+        .select(
+          "code,discount_type,discount_value,min_amount,max_uses,used_count,applies_to,active,expires_at,note_id,note_en",
+        )
+        .order("code")
+        .returns<PromoVoucher[]>(),
+      server
+        .from("cv_intake_submissions")
+        .select(
+          "tracking_code,source,product_name_id,product_name_en,client_alias,stage,estimated_done_at,note_id,note_en,payload,wa_summary,sheet_synced,created_at,updated_at",
+        )
+        .order("updated_at", { ascending: false })
+        .limit(100)
+        .returns<
+          {
+            tracking_code: string;
+            source: "web" | "google_form" | "admin";
+            product_name_id: string;
+            product_name_en: string;
+            client_alias: string;
+            stage: TrackingStage;
+            estimated_done_at: string;
+            note_id: string;
+            note_en: string;
+            payload: CvIntakeData | null;
+            wa_summary: string;
+            sheet_synced: boolean;
+            created_at: string;
+            updated_at: string;
+          }[]
+        >(),
+    ]);
+
+    if (ordersRes.error) throw ordersRes.error;
+
+    const intakeRows = intakeRes.error ? [] : (intakeRes.data ?? []);
+    const trackingOrders: PublicOrderTracking[] = intakeRows.map((row) => ({
+      tracking_code: row.tracking_code,
+      client_alias: maskClientName(row.client_alias || "Klien"),
+      product_name_id: row.product_name_id || "Layanan Arahin Karier",
+      product_name_en: row.product_name_en || row.product_name_id || "Arahin Karier Service",
+      stage: row.stage,
+      estimated_done_at: row.estimated_done_at || "1-2 hari kerja",
+      note_id: row.note_id || "",
+      note_en: row.note_en || "",
+      updated_at: row.updated_at,
+    }));
+    const intakeSubmissions: StoredCvIntake[] = intakeRows
+      .filter((row) => Boolean(row.wa_summary && row.payload && row.payload.fullName))
+      .map((row) => ({
+        tracking_code: row.tracking_code,
+        source: row.source === "google_form" ? "google_form" : "web",
+        created_at: row.created_at,
+        sheetSynced: Boolean(row.sheet_synced),
+        data: row.payload as CvIntakeData,
+        waSummary: row.wa_summary,
+      }));
+
+    return NextResponse.json(
+      {
+        setupMode: false,
+        role,
+        orders: ordersRes.data ?? [],
+        ordersTotal: ordersRes.count ?? 0,
+        impactRecords: recordsRes.error ? [] : (recordsRes.data ?? []),
+        impactMetrics:
+          metricsRes.error || !metricsRes.data
+            ? {
+                extra_helped_clients: 0,
+                extra_documents: 0,
+                interview_rate_note: "",
+              }
+            : metricsRes.data,
+        templates: templatesRes.error ? [] : (templatesRes.data ?? []),
+        plans: plansRes.error ? [] : (plansRes.data ?? []),
+        vouchers: vouchersRes.error
+          ? DEFAULT_PROMO_VOUCHERS
+          : (vouchersRes.data ?? []),
+        trackingOrders,
+        intakeSubmissions,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    return answer(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    checkOrigin(request);
+    const body = ordersMutation.parse(await request.json());
+
+    const requiredPerm =
+      body.op === "order-confirm"
+        ? "orders:confirm"
+        : body.op === "template-save" ||
+            body.op === "plan-save" ||
+            body.op === "voucher-save" ||
+            body.op === "voucher-delete"
+          ? "pricing:write"
+          : body.op.startsWith("impact-")
+            ? "impact:write"
+            : "orders:write";
+
+    const { user, role } = await requireAdmin(requiredPerm);
+    if (
+      (body.op === "order-confirm" ||
+        body.op === "template-save" ||
+        body.op === "plan-save" ||
+        body.op === "voucher-save" ||
+        body.op === "voucher-delete") &&
+      !hasAdminPermission(role, requiredPerm)
+    ) {
+      throw new Problem(403, "FORBIDDEN_ROLE");
+    }
+
+    const server = serviceClient();
+
+    if (body.op === "order-start") {
+      const { error } = await server
+        .from("orders")
+        .update({ status: "working" })
+        .eq("id", body.id);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        orderId: body.id,
+        action: "order_started",
+        entityType: "order",
+        entityId: body.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "order-done") {
+      const { error } = await server
+        .from("orders")
+        .update({ status: "done" })
+        .eq("id", body.id);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        orderId: body.id,
+        action: "order_marked_done",
+        entityType: "order",
+        entityId: body.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "order-confirm") {
+      const { error } = await server.rpc("confirm_payment", {
+        p_order: body.id,
+        p_payment: "manual",
+        p_actor: user.id,
+      });
+      if (error) throw error;
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "impact-create") {
+      const { data, error } = await server
+        .from("impact_records")
+        .insert(body.data)
+        .select("*")
+        .single();
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "impact_record_create",
+        entityType: "impact_record",
+        entityId: data.id,
+      });
+      return NextResponse.json({ ok: true, item: data });
+    }
+
+    if (body.op === "impact-update") {
+      const { data, error } = await server
+        .from("impact_records")
+        .update(body.data)
+        .eq("id", body.id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "impact_record_update",
+        entityType: "impact_record",
+        entityId: body.id,
+      });
+      return NextResponse.json({ ok: true, item: data });
+    }
+
+    if (body.op === "impact-delete") {
+      const { error } = await server
+        .from("impact_records")
+        .delete()
+        .eq("id", body.id);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "impact_record_delete",
+        entityType: "impact_record",
+        entityId: body.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "impact-metrics") {
+      const { error } = await server.from("impact_metrics").upsert(
+        {
+          id: 1,
+          ...body.data,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "impact_metrics_update",
+        entityType: "impact_metrics",
+        entityId: "1",
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "template-save") {
+      const { error } = await server.from("templates").upsert(body.data, {
+        onConflict: "slug,version",
+      });
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "template_save",
+        entityType: "template",
+        entityId: `${body.data.slug}:${body.data.version}`,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "voucher-save") {
+      const { error } = await server.from("promo_vouchers").upsert(
+        {
+          ...body.data,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "code" },
+      );
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "voucher_save",
+        entityType: "promo_voucher",
+        entityId: body.data.code,
+      });
+      invalidatePublicCmsCache();
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "voucher-delete") {
+      const { error } = await server
+        .from("promo_vouchers")
+        .delete()
+        .eq("code", body.code);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "voucher_delete",
+        entityType: "promo_voucher",
+        entityId: body.code,
+      });
+      invalidatePublicCmsCache();
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "tracking-upsert") {
+      const nowIso = new Date().toISOString();
+      const existing = await server
+        .from("cv_intake_submissions")
+        .select("tracking_code,client_alias")
+        .eq("tracking_code", body.tracking_code)
+        .maybeSingle<{ tracking_code: string; client_alias: string }>();
+
+      const resolvedAlias = body.client_name
+        ? maskClientName(body.client_name)
+        : body.client_alias || existing.data?.client_alias || maskClientName("Klien");
+
+      if (!existing.error && existing.data) {
+        const { error } = await server
+          .from("cv_intake_submissions")
+          .update({
+            client_alias: resolvedAlias,
+            product_name_id: body.product_name_id,
+            product_name_en: body.product_name_en || body.product_name_id,
+            stage: body.stage,
+            estimated_done_at: body.estimated_done_at,
+            note_id: body.note_id,
+            note_en: body.note_en || body.note_id,
+            updated_at: nowIso,
+          })
+          .eq("tracking_code", body.tracking_code);
+        if (error) throw error;
+      } else {
+        const { error } = await server.from("cv_intake_submissions").insert({
+          tracking_code: body.tracking_code,
+          source: "admin",
+          client_name: body.client_name,
+          client_alias: resolvedAlias,
+          product_name_id: body.product_name_id,
+          product_name_en: body.product_name_en || body.product_name_id,
+          stage: body.stage,
+          estimated_done_at: body.estimated_done_at,
+          note_id: body.note_id,
+          note_en: body.note_en || body.note_id,
+          updated_at: nowIso,
+        });
+        if (error) throw error;
+      }
+
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "public_tracking_upsert",
+        entityType: "cv_intake",
+        entityId: body.tracking_code,
+        metadata: { stage: body.stage },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "intake-delete") {
+      const { error } = await server
+        .from("cv_intake_submissions")
+        .delete()
+        .eq("tracking_code", body.tracking_code);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "cv_intake_delete",
+        entityType: "cv_intake",
+        entityId: body.tracking_code,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "tracking-update") {
+      const { error } = await server
+        .from("orders")
+        .update({
+          tracking_code: body.tracking_code,
+          tracking_stage: body.tracking_stage,
+          estimated_done_at: body.estimated_done_at,
+          client_alias: maskClientName(body.client_alias || "Klien"),
+          tracking_note_id: body.tracking_note_id,
+          tracking_note_en: body.tracking_note_en,
+        })
+        .eq("id", body.id);
+      if (error) throw error;
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "order_tracking_update",
+        entityType: "order",
+        orderId: body.id,
+        metadata: {
+          tracking_code: body.tracking_code,
+          tracking_stage: body.tracking_stage,
+        },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // plan-save
+    const { error } = await server.from("plans").upsert(body.data, {
+      onConflict: "code",
+    });
+    if (error) throw error;
+    await recordAuditEvent({
+      actorId: user.id,
+      action: "plan_save",
+      entityType: "plan",
+      entityId: body.data.code,
+    });
+    invalidatePublicCmsCache();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return answer(error);
+  }
+}

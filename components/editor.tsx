@@ -1,0 +1,1214 @@
+"use client";
+
+import "@/app/workspace.css";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Sparkles } from "lucide-react";
+import { evaluateAtsScore } from "@/lib/ats-score";
+import { openLocalA4Print } from "@/lib/local-demo-store";
+import {
+  blankApplication,
+  cvFonts,
+  word,
+  documentData,
+  emptyItem,
+  entries,
+  labels,
+  letterFields,
+  letterLabels,
+  resolveDocumentFontSize,
+  tr,
+  type CvFontId,
+  type DocumentData,
+  type Draft,
+  type FontAvailability,
+  type Item,
+  type Locale,
+  type Profile,
+  type Template,
+} from "@/lib/model";
+import { resolveFontStack } from "@/lib/paper";
+import {
+  api,
+  DownloadIcon,
+  Field,
+  message,
+  Notice,
+  Paper,
+} from "./common";
+import { AtsScorePanel } from "./ats-score-panel";
+
+type Copy = { lang: Locale; t: (id: string, en: string) => string };
+
+function swap<T>(items: T[], index: number, step: number) {
+  const target = index + step;
+  const next = [...items];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+export function ProfileFields({
+  value,
+  onChange,
+  lang,
+  bank = false,
+}: {
+  value: Profile;
+  onChange: (value: Profile) => void;
+  lang: Locale;
+  bank?: boolean;
+}) {
+  const t = (id: string, en: string) => tr(lang, id, en);
+  const localized = (key: keyof typeof labels) => word(lang, labels[key]);
+  const setItems = (key: (typeof entries)[number], items: Item[]) =>
+    onChange({ ...value, items: { ...value.items, [key]: items } });
+  const order = [...new Set([...value.order, ...entries])];
+  return (
+    <>
+      <div className="fields-grid">
+        {(["name", "email", "phone", "location"] as const).map((key) => (
+          <Field key={key} label={localized(key)}>
+            <input
+              value={value[key]}
+              maxLength={250}
+              onChange={(event) =>
+                onChange({ ...value, [key]: event.target.value })
+              }
+            />
+          </Field>
+        ))}
+      </div>
+      {order.map((key, sectionIndex) => {
+        const items = value.items[key] ?? [];
+        return (
+          <details className="section-edit" key={key}>
+            <summary>
+              {localized(key)} <span>{items.length}</span>
+            </summary>
+            <div className="section-edit-body">
+              <div className="action-row">
+                {[-1, 1].map((step) => (
+                  <button
+                    key={step}
+                    type="button"
+                    className="quiet"
+                    disabled={!order[sectionIndex + step]}
+                    onClick={() =>
+                      onChange({
+                        ...value,
+                        order: swap(order, sectionIndex, step),
+                      })
+                    }
+                  >
+                    {step === -1
+                      ? t("Naikkan bagian", "Move section up")
+                      : t("Turunkan bagian", "Move section down")}
+                  </button>
+                ))}
+              </div>
+              {items.map((item, index) => {
+                const update = (patch: Partial<Item>) =>
+                  setItems(
+                    key,
+                    items.map((entry, entryIndex) =>
+                      entryIndex === index ? { ...entry, ...patch } : entry,
+                    ),
+                  );
+                return (
+                  <div className="entry-edit" key={index}>
+                    {key !== "summary" && (
+                      <div className="fields-grid">
+                        <Field label={t("Judul", "Title")}>
+                          <input
+                            value={item.title}
+                            maxLength={250}
+                            onChange={(e) => update({ title: e.target.value })}
+                          />
+                        </Field>
+                        {key !== "links" && (
+                          <Field
+                            label={t("Detail atau periode", "Detail or period")}
+                          >
+                            <input
+                              value={item.detail}
+                              maxLength={250}
+                              onChange={(e) =>
+                                update({ detail: e.target.value })
+                              }
+                            />
+                          </Field>
+                        )}
+                      </div>
+                    )}
+                    <Field
+                      label={
+                        key === "links" ? "URL" : t("Deskripsi", "Description")
+                      }
+                    >
+                      <textarea
+                        value={item.body}
+                        maxLength={5000}
+                        onChange={(e) => update({ body: e.target.value })}
+                      />
+                    </Field>
+                    <div className="action-row">
+                      {!bank && (
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={item.visible}
+                            onChange={(e) =>
+                              update({ visible: e.target.checked })
+                            }
+                          />
+                          {t("Tampilkan", "Include")}
+                        </label>
+                      )}
+                      {[-1, 1].map((step) => (
+                        <button
+                          key={step}
+                          type="button"
+                          className="quiet"
+                          disabled={!items[index + step]}
+                          onClick={() =>
+                            setItems(key, swap(items, index, step))
+                          }
+                        >
+                          {step === -1 ? t("Naik", "Up") : t("Turun", "Down")}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="quiet danger"
+                        onClick={() =>
+                          setItems(
+                            key,
+                            items.filter(
+                              (_, entryIndex) => entryIndex !== index,
+                            ),
+                          )
+                        }
+                      >
+                        {t("Hapus", "Remove")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                className="outline"
+                disabled={items.length >= 40}
+                onClick={() => setItems(key, [...items, { ...emptyItem }])}
+              >
+                {t("Tambah entri", "Add entry")}
+              </button>
+            </div>
+          </details>
+        );
+      })}
+    </>
+  );
+}
+
+export function Bank({
+  lang,
+  value,
+  onSaved,
+  apiPath = "/api/workspace",
+}: {
+  lang: Locale;
+  value: Profile;
+  onSaved: () => Promise<void>;
+  apiPath?: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const t = (id: string, en: string) => tr(lang, id, en);
+  async function save() {
+    setSaving(true);
+    try {
+      await api(apiPath, { op: "profile", data: draft });
+      await onSaved();
+      setStatus(t("Profil disimpan.", "Profile saved."));
+    } catch (error) {
+      setStatus(message(error, lang));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div className="content narrow">
+      <h1>{t("Bank profil", "Profile bank")}</h1>
+      <p className="muted">
+        {t(
+          "Pakai data ini saat membuat dokumen baru.",
+          "Use these details when you create a document.",
+        )}
+      </p>
+      <ProfileFields value={draft} onChange={setDraft} lang={lang} bank />
+      <div className="action-row">
+        <button disabled={saving} onClick={() => void save()}>
+          {t("Simpan profil", "Save profile")}
+        </button>
+      </div>
+      <Notice>{status}</Notice>
+    </div>
+  );
+}
+
+function AiPanel({
+  lang,
+  data,
+  enabled,
+  apply,
+  apiPath,
+  tailorTrigger,
+}: Copy & {
+  data: DocumentData;
+  enabled: boolean;
+  apply: (value: DocumentData) => void;
+  apiPath: string;
+  tailorTrigger?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState("summary:0");
+  const [job, setJob] = useState("");
+  const [action, setAction] = useState("polish");
+  const [to, setTo] = useState<Locale>(data.language === "id" ? "en" : "id");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [comparison, setComparison] = useState<{
+    before: string;
+    after: string;
+    key: (typeof entries)[number];
+    index: number;
+    letter: boolean;
+  } | null>(null);
+  const jobInputRef = useRef<HTMLTextAreaElement>(null);
+  const lastTriggerRef = useRef<number>(tailorTrigger ?? 0);
+  const pendingFocusRef = useRef(false);
+  const t = (id: string, en: string) => tr(lang, id, en);
+
+  useEffect(() => {
+    if (tailorTrigger && tailorTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = tailorTrigger;
+      pendingFocusRef.current = true;
+      setOpen(true);
+      setAction("tailor");
+    }
+  }, [tailorTrigger]);
+
+  useEffect(() => {
+    if (!pendingFocusRef.current || !open || action !== "tailor") return;
+    pendingFocusRef.current = false;
+    const timer = window.setTimeout(() => {
+      jobInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      jobInputRef.current?.focus();
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [open, action, tailorTrigger]);
+  const candidates = entries.flatMap((key) =>
+    (data.profile.items[key] ?? []).flatMap((item, index) =>
+      item.body
+        ? [{ key, index, name: item.title || word(lang, labels[key]) }]
+        : [],
+    ),
+  );
+  async function run() {
+    const selected =
+      candidates.find((item) => `${item.key}:${item.index}` === target) ??
+      candidates[0];
+    const text =
+      data.kind === "letter"
+        ? data.letter.body
+        : selected
+          ? data.profile.items[selected.key]?.[selected.index].body
+          : "";
+    if (!text) {
+      setStatus(
+        t(
+          "Isi ringkasan, deskripsi, atau isi surat terlebih dahulu.",
+          "Write a summary, description, or letter body first.",
+        ),
+      );
+      return;
+    }
+    setBusy(true);
+    setStatus("");
+    setComparison(null);
+    try {
+      const response = await api<{ text: string }>(apiPath, {
+        op: "ai",
+        data: {
+          action,
+          language: action === "translate" ? to : data.language,
+          text,
+          job,
+        },
+      });
+      setComparison({
+        before: text,
+        after: response.text,
+        key: selected?.key ?? "summary",
+        index: selected?.index ?? 0,
+        letter: data.kind === "letter",
+      });
+    } catch (error) {
+      setStatus(message(error, lang));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function accept() {
+    if (!comparison) return;
+    const { before, after, key, index, letter } = comparison;
+    if (letter && data.letter.body === before)
+      apply({ ...data, letter: { ...data.letter, body: after } });
+    else if (!letter && data.profile.items[key]?.[index]?.body === before) {
+      const items = data.profile.items[key]!.map((item, i) =>
+        i === index ? { ...item, body: after } : item,
+      );
+      apply({
+        ...data,
+        profile: {
+          ...data.profile,
+          items: { ...data.profile.items, [key]: items },
+        },
+      });
+    } else
+      setStatus(
+        t(
+          "Teks berubah. Buat saran baru.",
+          "The text changed. Request a new suggestion.",
+        ),
+      );
+    setComparison(null);
+  }
+  return (
+    <details
+      className="section-edit"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Asisten penulisan", "Writing assistant")}</summary>
+      <div className="section-edit-body">
+        {!enabled ? (
+          <Notice>
+            {t("AI belum dikonfigurasi.", "AI is not configured yet.")}
+          </Notice>
+        ) : (
+          <>
+            {data.kind === "cv" && candidates.length > 0 && (
+              <Field label={t("Bagian dokumen", "Document section")}>
+                <select
+                  value={
+                    candidates.some(
+                      (item) => `${item.key}:${item.index}` === target,
+                    )
+                      ? target
+                      : `${candidates[0].key}:${candidates[0].index}`
+                  }
+                  onChange={(e) => setTarget(e.target.value)}
+                >
+                  {candidates.map((item) => (
+                    <option
+                      key={`${item.key}:${item.index}`}
+                      value={`${item.key}:${item.index}`}
+                    >
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label={t("Tindakan", "Action")}>
+              <select
+                value={action}
+                onChange={(e) => setAction(e.target.value)}
+              >
+                <option value="polish">
+                  {t("Rapikan teks", "Polish text")}
+                </option>
+                <option value="translate">
+                  {t("Terjemahkan", "Translate")}
+                </option>
+                <option value="tailor">
+                  {t("Sesuaikan dengan lowongan", "Tailor to a vacancy")}
+                </option>
+              </select>
+            </Field>
+            {action === "translate" && (
+              <Field label={t("Bahasa tujuan", "Target language")}>
+                <select
+                  value={to}
+                  onChange={(e) => setTo(e.target.value as Locale)}
+                >
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </Field>
+            )}
+            {action === "tailor" && (
+              <>
+                <p className="muted">
+                  {t(
+                    "Fakta pengalaman, angka, dan kemampuan aslimu dipertahankan. Bandingkan Sebelum dan Sesudah lalu pilih Terapkan atau Abaikan.",
+                    "Your real experience facts, numbers, and skills are preserved. Review Before and After, then choose Apply or Discard.",
+                  )}
+                </p>
+                <Field label={t("Deskripsi lowongan", "Job description")}>
+                  <textarea
+                    ref={jobInputRef}
+                    value={job}
+                    maxLength={5000}
+                    placeholder={t(
+                      "Tempel deskripsi atau persyaratan lowongan di sini…",
+                      "Paste the job description or requirements here…",
+                    )}
+                    onChange={(e) => setJob(e.target.value)}
+                  />
+                </Field>
+              </>
+            )}
+            <button
+              type="button"
+              className="outline"
+              disabled={busy || (action === "tailor" && !job.trim())}
+              onClick={() => void run()}
+            >
+              {busy
+                ? t("Memproses…", "Working…")
+                : t("Lihat saran", "Get suggestion")}
+            </button>
+            {comparison && (
+              <div className="comparison">
+                <div>
+                  <strong>{t("Sebelum", "Before")}</strong>
+                  <p>{comparison.before}</p>
+                </div>
+                <div>
+                  <strong>{t("Sesudah (Saran)", "After (Suggestion)")}</strong>
+                  <p>{comparison.after}</p>
+                </div>
+                <div className="action-row">
+                  <button type="button" onClick={accept}>
+                    {t("Terapkan", "Apply")}
+                  </button>
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={() => setComparison(null)}
+                  >
+                    {t("Abaikan", "Discard")}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        <Notice>{status}</Notice>
+      </div>
+    </details>
+  );
+}
+
+export function Editor({
+  initial,
+  lang,
+  templates,
+  ai,
+  bank,
+  fonts,
+  apiPath = "/api/workspace",
+  refresh,
+  onDraft,
+  registerFlush,
+}: {
+  initial: Draft;
+  lang: Locale;
+  templates: Template[];
+  ai: boolean;
+  bank: Profile;
+  fonts?: FontAvailability;
+  apiPath?: string;
+  refresh: () => Promise<void>;
+  onDraft: (draft: Draft) => void;
+  registerFlush: (callback: (() => Promise<unknown>) | null) => void;
+}) {
+  const [data, setData] = useState(initial.data);
+  const [indicator, setIndicator] = useState<
+    "saved" | "dirty" | "saving" | "error"
+  >("saved");
+  const [problem, setProblem] = useState("");
+  const [screen, setScreen] = useState<"edit" | "ats" | "preview">("edit");
+  const [rightTab, setRightTab] = useState<"preview" | "ats">("preview");
+  const [exporting, setExporting] = useState(false);
+  const [download, setDownload] = useState("");
+  const [jobDupOpen, setJobDupOpen] = useState(false);
+  const [jobCompany, setJobCompany] = useState("");
+  const [jobRole, setJobRole] = useState(initial.data.target || "");
+  const [linkToTracker, setLinkToTracker] = useState(true);
+  const [jobDupError, setJobDupError] = useState("");
+  const [jobDupBusy, setJobDupBusy] = useState(false);
+  const [tailorTrigger, setTailorTrigger] = useState(0);
+  const formRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const state = useRef({
+    revision: initial.revision,
+    saved: JSON.stringify(initial.data),
+    request: "",
+    requestData: "",
+  });
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const t = (id: string, en: string) => tr(lang, id, en);
+  const edit = (value: DocumentData) => {
+    setData(value);
+    setIndicator("dirty");
+    setProblem("");
+    setDownload("");
+  };
+  const save = useCallback(
+    (value: DocumentData) => {
+      const task = queue.current
+        .catch(() => {})
+        .then(async () => {
+          const encoded = JSON.stringify(value);
+          if (encoded === state.current.saved) {
+            setIndicator("saved");
+            return;
+          }
+          setIndicator("saving");
+          try {
+            const parsed = documentData.safeParse(value);
+            if (!parsed.success) throw new Error("INVALID_INPUT");
+            const saved = await api<Draft>(apiPath, {
+              op: "save",
+              id: initial.id,
+              revision: state.current.revision,
+              data: parsed.data,
+            });
+            state.current.revision = saved.revision;
+            state.current.saved = encoded;
+            setIndicator("saved");
+          } catch (error) {
+            setIndicator("error");
+            setProblem(message(error, lang));
+            throw error;
+          }
+        });
+      queue.current = task;
+      return task;
+    },
+    [apiPath, initial.id, lang],
+  );
+  useEffect(() => {
+    if (JSON.stringify(data) === state.current.saved) return;
+    const timer = window.setTimeout(() => {
+      void save(data).catch(() => {});
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [data, save]);
+  useEffect(() => {
+    registerFlush(() => save(data));
+    const warn = (event: BeforeUnloadEvent) => {
+      if (JSON.stringify(data) !== state.current.saved) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      registerFlush(null);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [data, save, registerFlush]);
+  async function downloadPdf() {
+    setExporting(true);
+    setProblem("");
+    try {
+      await save(data);
+      const snapshot = JSON.stringify(data);
+      if (snapshot !== state.current.requestData) {
+        state.current.request = crypto.randomUUID();
+        state.current.requestData = snapshot;
+      }
+      const response = await api<{ id: string; localPrint?: boolean }>(apiPath, {
+        op: "export",
+        id: initial.id,
+        requestId: state.current.request,
+      });
+      if (response.localPrint) {
+        openLocalA4Print(data, fonts);
+        await refresh();
+        return;
+      }
+      setDownload(`/api/exports/${response.id}`);
+      await refresh();
+    } catch (error) {
+      setProblem(message(error, lang));
+    } finally {
+      setExporting(false);
+    }
+  }
+  async function duplicate(language: Locale, sameLanguageCopy = false) {
+    setProblem("");
+    try {
+      await save(data);
+      const suffix = sameLanguageCopy
+        ? t("Salinan", "Copy")
+        : language.toUpperCase();
+      const result = await api<Draft>(apiPath, {
+        op: "save",
+        data: {
+          ...data,
+          title: `${data.title.slice(0, 230)} · ${suffix}`,
+          language,
+          needsTranslation:
+            (!sameLanguageCopy && language !== data.language) ||
+            data.needsTranslation,
+        },
+      });
+      await refresh();
+      onDraft(result);
+    } catch (error) {
+      setProblem(message(error, lang));
+    }
+  }
+  async function duplicateForJob(event: React.FormEvent) {
+    event.preventDefault();
+    setJobDupError("");
+    setProblem("");
+    const company = jobCompany.trim();
+    const role = jobRole.trim();
+    if (!company || !role) {
+      setJobDupError(
+        t(
+          "Isi nama perusahaan dan posisi tujuan terlebih dahulu.",
+          "Enter both the target company and target role first.",
+        ),
+      );
+      return;
+    }
+    setJobDupBusy(true);
+    try {
+      await save(data);
+      const baseTitle = data.title.slice(0, 140);
+      const nextTitle = `${baseTitle} · ${company} (${role})`.slice(0, 250);
+      const result = await api<Draft>(apiPath, {
+        op: "save",
+        data: {
+          ...data,
+          title: nextTitle,
+          target: role,
+        },
+      });
+      if (linkToTracker && apiPath === "/api/workspace") {
+        await api(apiPath, {
+          op: "application",
+          data: {
+            ...blankApplication,
+            company,
+            role,
+            status: "saved",
+            cv: result.id,
+          },
+        });
+      }
+      setJobDupOpen(false);
+      setJobCompany("");
+      await refresh();
+      onDraft(result);
+    } catch (error) {
+      setProblem(message(error, lang));
+    } finally {
+      setJobDupBusy(false);
+    }
+  }
+  const catalog = templates.filter(
+    (item) =>
+      item.published &&
+      !templates.some(
+        (other) => other.slug === item.slug && other.version > item.version,
+      ),
+  );
+  const choice = `${data.template.slug}:${data.template.version}`;
+  const fontInfo = resolveFontStack(data, fonts);
+  const activeSize = resolveDocumentFontSize(data);
+  const atsQuick = useMemo(
+    () => (data.kind === "cv" ? evaluateAtsScore(data, lang) : null),
+    [data, lang],
+  );
+  return (
+    <div className="editor content">
+      <div className="page-heading editor-sticky-bar">
+        <div>
+          <div className="editor-title-row">
+            <h1>
+              {data.kind === "cv"
+                ? t("Edit CV", "Edit CV")
+                : t("Edit surat lamaran", "Edit cover letter")}
+            </h1>
+            {atsQuick && (
+              <button
+                type="button"
+                className={`ats-score-pill is-${atsQuick.grade}`}
+                onClick={() => {
+                  setRightTab("ats");
+                  setScreen("ats");
+                }}
+              >
+                <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>
+                  {t(`Skor ATS ${atsQuick.score}/100`, `ATS Score ${atsQuick.score}/100`)}
+                </span>
+              </button>
+            )}
+          </div>
+          <p className="muted" role="status">
+            {indicator === "saved"
+              ? t("Tersimpan", "Saved")
+              : indicator === "saving"
+                ? t("Menyimpan…", "Saving…")
+                : indicator === "error"
+                  ? t("Gagal menyimpan", "Could not save")
+                  : t("Ada perubahan", "Unsaved changes")}
+          </p>
+        </div>
+        <div className="action-row">
+          <button
+            className="outline"
+            onClick={() => void save(data).catch(() => {})}
+          >
+            {t("Simpan", "Save")}
+          </button>
+          <button disabled={exporting} onClick={() => void downloadPdf()}>
+            <DownloadIcon />
+            {exporting
+              ? t("Menyiapkan…", "Preparing…")
+              : t("Ekspor PDF", "Export PDF")}
+          </button>
+          {download && (
+            <a className="button outline" href={download}>
+              <DownloadIcon />
+              {t("Unduh PDF", "Download PDF")}
+            </a>
+          )}
+        </div>
+      </div>
+      <Notice>{problem}</Notice>
+      <div
+        className="mobile-editor-tabs"
+        role="group"
+        aria-label={t("Mode editor", "Editor mode")}
+      >
+        <button
+          type="button"
+          className={screen === "edit" ? "" : "outline"}
+          aria-pressed={screen === "edit"}
+          onClick={() => {
+            setScreen("edit");
+            requestAnimationFrame(() =>
+              formRef.current?.focus({ preventScroll: true }),
+            );
+          }}
+        >
+          {t("Edit", "Edit")}
+        </button>
+        {data.kind === "cv" && (
+          <button
+            type="button"
+            className={screen === "ats" ? "" : "outline"}
+            aria-pressed={screen === "ats"}
+            onClick={() => {
+              setScreen("ats");
+              setRightTab("ats");
+              requestAnimationFrame(() =>
+                previewRef.current?.focus({ preventScroll: true }),
+              );
+            }}
+          >
+            {atsQuick
+              ? t(`Skor ATS (${atsQuick.score})`, `ATS (${atsQuick.score})`)
+              : t("Skor ATS", "ATS Score")}
+          </button>
+        )}
+        <button
+          type="button"
+          className={screen === "preview" ? "" : "outline"}
+          aria-pressed={screen === "preview"}
+          onClick={() => {
+            setScreen("preview");
+            setRightTab("preview");
+            requestAnimationFrame(() =>
+              previewRef.current?.focus({ preventScroll: true }),
+            );
+          }}
+        >
+          {t("Pratinjau A4", "A4 Preview")}
+        </button>
+      </div>
+      <div className="editor-grid" data-screen={screen}>
+        <div className="editor-form" ref={formRef} tabIndex={-1}>
+          <div className="fields-grid">
+            <Field label={t("Nama draf", "Draft name")}>
+              <input
+                value={data.title}
+                maxLength={250}
+                onChange={(e) => edit({ ...data, title: e.target.value })}
+              />
+            </Field>
+            <Field label={t("Target posisi", "Target role")}>
+              <input
+                value={data.target}
+                maxLength={250}
+                onChange={(e) => edit({ ...data, target: e.target.value })}
+              />
+            </Field>
+            <Field label={t("Bahasa dokumen", "Document language")}>
+              <select
+                value={data.language}
+                onChange={(e) =>
+                  edit({
+                    ...data,
+                    language: e.target.value as Locale,
+                    needsTranslation: true,
+                  })
+                }
+              >
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+              </select>
+            </Field>
+            {data.kind === "cv" && (
+              <Field label="Template">
+                <select
+                  value={choice}
+                  onChange={(e) => {
+                    const template = catalog.find(
+                      (item) =>
+                        `${item.slug}:${item.version}` === e.target.value,
+                    );
+                    if (template) edit({ ...data, template });
+                  }}
+                >
+                  {!catalog.some(
+                    (item) => `${item.slug}:${item.version}` === choice,
+                  ) && (
+                    <option value={choice}>
+                      {data.template.name} · v{data.template.version}
+                    </option>
+                  )}
+                  {catalog.map((item) => (
+                    <option
+                      key={item.slug}
+                      value={`${item.slug}:${item.version}`}
+                    >
+                      {item.name}
+                      {item.premium ? " · Premium" : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label={t("Font dokumen", "Document font")}>
+              <select
+                value={fontInfo.id}
+                onChange={(e) =>
+                  edit({ ...data, font: e.target.value as CvFontId })
+                }
+              >
+                <optgroup label="Sans serif">
+                  {cvFonts
+                    .filter((item) => item.group === "sans")
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                </optgroup>
+                <optgroup label="Serif">
+                  {cvFonts
+                    .filter((item) => item.group === "serif")
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                </optgroup>
+              </select>
+            </Field>
+            <Field label={t("Ukuran teks isi", "Body text size")}>
+              <select
+                value={activeSize ? String(activeSize) : ""}
+                onChange={(e) =>
+                  edit({
+                    ...data,
+                    fontSize: e.target.value
+                      ? Number(e.target.value)
+                      : undefined,
+                  })
+                }
+              >
+                <option value="">
+                  {t("10,5 pt (Bawaan)", "10.5 pt (Default)")}
+                </option>
+                {activeSize === 9 && <option value="9">9 pt</option>}
+                <option value="10">10 pt</option>
+                <option value="11">11 pt</option>
+                <option value="12">12 pt</option>
+              </select>
+            </Field>
+          </div>
+          <p className="muted font-hint">
+            {t(
+              "Pilihan font yang direkomendasikan untuk keterbacaan CV (rekomendasi isi 10-12 pt, satu kolom, teks PDF dapat diseleksi).",
+              "Recommended fonts for CV readability (10-12 pt body size, single column, selectable PDF text).",
+            )}
+            {!fontInfo.available
+              ? ` ${t(
+                  `Font ${fontInfo.entry.label} belum tersedia di mesin render; pratinjau dan PDF memakai fallback ${fontInfo.activeFontName}.`,
+                  `${fontInfo.entry.label} is unavailable on the render host; preview and PDF use ${fontInfo.activeFontName} as fallback.`,
+                )}`
+              : ""}
+          </p>
+          <div className="action-row">
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => void duplicate(data.language, true)}
+            >
+              {t("Duplikat draf", "Duplicate draft")}
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() =>
+                void duplicate(data.language === "id" ? "en" : "id")
+              }
+            >
+              {t("Duplikat ke", "Duplicate to")}{" "}
+              {data.language === "id" ? "English" : "Bahasa Indonesia"}
+            </button>
+            {data.kind === "cv" && (
+              <>
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={() => {
+                    setJobRole(data.target || "");
+                    setJobDupError("");
+                    setJobDupOpen((prev) => !prev);
+                  }}
+                >
+                  {t(
+                    "Duplikat untuk lowongan lain",
+                    "Duplicate for another job",
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={() => setTailorTrigger((n) => n + 1)}
+                >
+                  {t("Sesuaikan dengan lowongan", "Tailor to a vacancy")}
+                </button>
+              </>
+            )}
+            {data.needsTranslation && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={false}
+                  onChange={() => edit({ ...data, needsTranslation: false })}
+                />
+                {t("Tandai terjemahan selesai", "Mark translation complete")}
+              </label>
+            )}
+          </div>
+          {data.kind === "cv" && jobDupOpen && (
+            <form
+              className="job-dup-panel"
+              noValidate
+              onSubmit={(e) => void duplicateForJob(e)}
+            >
+              <p className="summary-brief-label">
+                {t(
+                  "Buat versi CV khusus untuk lowongan lain",
+                  "Create a tailored CV copy for another job",
+                )}
+              </p>
+              <div className="fields-grid">
+                <Field label={t("Perusahaan tujuan *", "Target company *")}>
+                  <input
+                    required
+                    maxLength={150}
+                    value={jobCompany}
+                    onChange={(e) => {
+                      setJobCompany(e.target.value);
+                      setJobDupError("");
+                    }}
+                    placeholder={t("Contoh: PT Karya Nusantara", "e.g., Acme Studio")}
+                  />
+                </Field>
+                <Field label={t("Posisi tujuan *", "Target role *")}>
+                  <input
+                    required
+                    maxLength={150}
+                    value={jobRole}
+                    onChange={(e) => {
+                      setJobRole(e.target.value);
+                      setJobDupError("");
+                    }}
+                    placeholder={t("Contoh: Product Designer", "e.g., Product Designer")}
+                  />
+                </Field>
+              </div>
+              {apiPath === "/api/workspace" && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={linkToTracker}
+                    onChange={(e) => setLinkToTracker(e.target.checked)}
+                  />
+                  {t(
+                    "Hubungkan versi ini ke Pelacak Lamaran",
+                    "Link this version to Application Tracker",
+                  )}
+                </label>
+              )}
+              {jobDupError && (
+                <p className="field-error" role="alert">
+                  {jobDupError}
+                </p>
+              )}
+              <div className="action-row">
+                <button type="submit" disabled={jobDupBusy}>
+                  {jobDupBusy
+                    ? t("Membuat salinan…", "Creating copy…")
+                    : t("Buat salinan CV", "Create CV copy")}
+                </button>
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={jobDupBusy}
+                  onClick={() => setJobDupOpen(false)}
+                >
+                  {t("Batal", "Cancel")}
+                </button>
+              </div>
+            </form>
+          )}
+          {data.kind === "cv" ? (
+            <ProfileFields
+              value={data.profile}
+              onChange={(profile) => edit({ ...data, profile })}
+              lang={lang}
+            />
+          ) : (
+            <>
+              <div className="action-row">
+                <button
+                  className="quiet"
+                  onClick={() =>
+                    edit({ ...data, profile: structuredClone(bank) })
+                  }
+                >
+                  {t("Ambil dari bank profil", "Use profile bank")}
+                </button>
+              </div>
+              <Field label={t("Nama pengirim", "Sender name")}>
+                <input
+                  value={data.profile.name}
+                  maxLength={250}
+                  onChange={(e) =>
+                    edit({
+                      ...data,
+                      profile: { ...data.profile, name: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              {letterFields.map((key) => (
+                <Field key={key} label={word(lang, letterLabels[key])}>
+                  {(["opening", "body", "closing"] as string[]).includes(
+                    key,
+                  ) ? (
+                    <textarea
+                      value={data.letter[key]}
+                      maxLength={5000}
+                      onChange={(e) =>
+                        edit({
+                          ...data,
+                          letter: { ...data.letter, [key]: e.target.value },
+                        })
+                      }
+                    />
+                  ) : (
+                    <input
+                      value={data.letter[key]}
+                      maxLength={250}
+                      onChange={(e) =>
+                        edit({
+                          ...data,
+                          letter: { ...data.letter, [key]: e.target.value },
+                        })
+                      }
+                    />
+                  )}
+                </Field>
+              ))}
+            </>
+          )}
+          <AiPanel
+            lang={lang}
+            t={t}
+            data={data}
+            enabled={ai}
+            apply={edit}
+            apiPath={apiPath}
+            tailorTrigger={tailorTrigger}
+          />
+        </div>
+        <div
+          className="preview-panel"
+          ref={previewRef}
+          tabIndex={0}
+          role="region"
+          aria-label={t("Pratinjau dokumen dan skor ATS", "Document preview and ATS score")}
+        >
+          {data.kind === "cv" && (
+            <div
+              className="preview-panel-tabs"
+              role="group"
+              aria-label={t("Pilih tampilan panel kanan", "Switch right panel view")}
+            >
+              <button
+                type="button"
+                className={rightTab === "preview" ? "is-active" : ""}
+                aria-pressed={rightTab === "preview"}
+                onClick={() => setRightTab("preview")}
+              >
+                {t("Pratinjau A4", "A4 Preview")}
+              </button>
+              <button
+                type="button"
+                className={rightTab === "ats" ? "is-active" : ""}
+                aria-pressed={rightTab === "ats"}
+                onClick={() => setRightTab("ats")}
+              >
+                <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>
+                  {atsQuick
+                    ? t(`Skor ATS (${atsQuick.score}/100)`, `ATS Score (${atsQuick.score}/100)`)
+                    : t("Skor ATS", "ATS Score")}
+                </span>
+              </button>
+            </div>
+          )}
+          {data.kind === "cv" && rightTab === "ats" ? (
+            <AtsScorePanel data={data} lang={lang} />
+          ) : (
+            <Paper data={data} fonts={fonts} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

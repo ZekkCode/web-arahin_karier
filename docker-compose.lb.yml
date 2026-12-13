@@ -1,0 +1,58 @@
+# Production 3-Replica Cluster + Nginx Load Balancer for Arahin Karier
+# Usage: docker compose -f docker-compose.lb.yml up --build -d
+
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file:
+    - .env.local
+  restart: unless-stopped
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "node",
+        "-e",
+        "fetch('http://127.0.0.1:3000/api/health?mode=live').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+      ]
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 15s
+
+services:
+  app-1:
+    <<: *app-common
+    environment:
+      INSTANCE_ID: app-1
+
+  app-2:
+    <<: *app-common
+    environment:
+      INSTANCE_ID: app-2
+
+  app-3:
+    <<: *app-common
+    environment:
+      INSTANCE_ID: app-3
+
+  load-balancer:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/load-balancer.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+      app-3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/lb-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

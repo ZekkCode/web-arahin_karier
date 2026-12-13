@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Arahin Karier">
+<rect width="96" height="96" rx="24" fill="#06291c"/>
+<path d="M25 69 46.5 26 68 69" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M34 55h19l19-19m-13 0h13v13" fill="none" stroke="#06291c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 55h21l19-19m-13 0h13v13" fill="none" stroke="#60d7aa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

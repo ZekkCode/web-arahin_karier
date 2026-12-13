@@ -1,0 +1,25 @@
+# Dedicated Headless Chromium PDF Worker for Arahin Karier
+# Isolates Chromium RAM/CPU completely from Next.js web containers
+FROM mcr.microsoft.com/playwright:v1.58.2-noble
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY lib ./lib
+COPY scripts/pdf-worker-server.ts ./scripts/pdf-worker-server.ts
+COPY public/fonts ./public/fonts
+COPY tsconfig.json ./tsconfig.json
+
+ENV NODE_ENV=production
+ENV PDF_WORKER_PORT=4100
+ENV PDF_WORKER_HOST=0.0.0.0
+ENV PDF_MAX_CONCURRENCY=2
+ENV PDF_MAX_QUEUE=16
+
+EXPOSE 4100
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4100/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["npx", "tsx", "scripts/pdf-worker-server.ts"]

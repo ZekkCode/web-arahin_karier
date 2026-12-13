@@ -1,0 +1,536 @@
+import { z } from "zod";
+import { maskClientName, type PublicOrderTracking } from "./vouchers";
+
+export const intakeEducationSchema = z.object({
+  institution: z.string().trim().max(180).default(""),
+  major: z.string().trim().max(180).default(""),
+  period: z.string().trim().max(80).default(""),
+  gpa: z.string().trim().max(60).default(""),
+  focus: z.string().trim().max(400).default(""),
+  achievements: z.string().trim().max(400).default(""),
+});
+
+export const intakeExperienceSchema = z.object({
+  kind: z.string().trim().max(60).default("Full-time"),
+  role: z.string().trim().max(160).default(""),
+  company: z.string().trim().max(180).default(""),
+  location: z.string().trim().max(120).default(""),
+  period: z.string().trim().max(80).default(""),
+  duties: z.string().trim().max(1200).default(""),
+  metrics: z.string().trim().max(1000).default(""),
+  tools: z.string().trim().max(300).default(""),
+});
+
+export const intakeProjectSchema = z.object({
+  name: z.string().trim().max(180).default(""),
+  role: z.string().trim().max(140).default(""),
+  period: z.string().trim().max(80).default(""),
+  link: z.string().trim().max(300).default(""),
+  description: z.string().trim().max(1200).default(""),
+  tools: z.string().trim().max(300).default(""),
+  impact: z.string().trim().max(800).default(""),
+});
+
+export const intakeOrganizationSchema = z.object({
+  role: z.string().trim().max(160).default(""),
+  organization: z.string().trim().max(180).default(""),
+  period: z.string().trim().max(80).default(""),
+  duties: z.string().trim().max(1000).default(""),
+  impact: z.string().trim().max(800).default(""),
+});
+
+export const cvIntakeSchema = z.object({
+  mode: z.enum(["quick", "full"]).default("full"),
+  serviceProduct: z.enum(["cv", "bundle", "review", "linkedin"]).default("bundle"),
+  // A. Target Karier & Konfigurasi CV
+  purpose: z.string().trim().min(1).max(120),
+  targetRole: z.string().trim().min(2).max(180),
+  altRole: z.string().trim().max(180).default(""),
+  industry: z.string().trim().max(180).default(""),
+  jobDescription: z.string().trim().max(5000).default(""),
+  cvLanguage: z.enum(["Indonesia", "Inggris", "Keduanya (ID + EN)"]).default("Indonesia"),
+  targetPages: z.string().trim().max(80).default("Serahkan ke tim"),
+  includePhoto: z.enum(["Ya, saya kirim fotonya", "Tanpa foto"]).default("Tanpa foto"),
+
+  // B. Identitas & Tautan Profesional
+  fullName: z.string().trim().min(2).max(160),
+  headline: z.string().trim().max(200).default(""),
+  phone: z.string().trim().min(8).max(40),
+  email: z.string().trim().email().max(160),
+  domicile: z.string().trim().min(2).max(160),
+  linkedinUrl: z.string().trim().max(300).default(""),
+  portfolioUrl: z.string().trim().max(300).default(""),
+  oldCvLink: z.string().trim().max(500).default(""),
+
+  // C. Profil Singkat
+  currentStatus: z.string().trim().max(500).default(""),
+  topStrengths: z.string().trim().max(500).default(""),
+  careerFocus: z.string().trim().max(500).default(""),
+  summaryStyle: z
+    .enum(["Naratif bersih tanpa angka", "Padat dengan highlight pencapaian"])
+    .default("Padat dengan highlight pencapaian"),
+
+  // D. Pendidikan
+  educations: z.array(intakeEducationSchema).max(5).default([]),
+
+  // E. Pengalaman
+  experiences: z.array(intakeExperienceSchema).max(8).default([]),
+
+  // F. Proyek Unggulan
+  projects: z.array(intakeProjectSchema).max(8).default([]),
+
+  // G. Organisasi, Kepanitiaan & Volunteer
+  organizations: z.array(intakeOrganizationSchema).max(8).default([]),
+
+  // H. Program Duta / Ambassador / Asisten / Mentoring
+  ambassadorProgram: z.string().trim().max(240).default(""),
+  ambassadorYearLink: z.string().trim().max(240).default(""),
+  ambassadorImpact: z.string().trim().max(800).default(""),
+
+  // I. Prestasi & Penghargaan
+  achievements: z.string().trim().max(2000).default(""),
+
+  // J. Publikasi / Karya Ilmiah / HKI
+  publicationRole: z.string().trim().max(120).default(""),
+  publicationTitle: z.string().trim().max(300).default(""),
+  publicationVenue: z.string().trim().max(300).default(""),
+  publicationDate: z.string().trim().max(80).default(""),
+  publicationLink: z.string().trim().max(300).default(""),
+
+  // K. Kemampuan & Bahasa
+  hardSkills: z.string().trim().max(1000).default(""),
+  softwareTools: z.string().trim().max(1000).default(""),
+  softSkills: z.string().trim().max(600).default(""),
+  languages: z.string().trim().max(600).default(""),
+
+  // L. Sertifikasi, Lisensi & Pelatihan
+  certifications: z.string().trim().max(2000).default(""),
+
+  // M. Referensi
+  references: z.string().trim().max(800).default(""),
+
+  // N. Catatan Khusus & Checklist Lampiran
+  specialNotes: z.string().trim().max(1500).default(""),
+  deadline: z.string().trim().max(100).default(""),
+  attachments: z.array(z.string().trim().max(120)).max(10).default([]),
+});
+
+export type CvIntakeData = z.infer<typeof cvIntakeSchema>;
+
+export type StoredCvIntake = {
+  tracking_code: string;
+  source: "web" | "google_form";
+  created_at: string;
+  sheetSynced: boolean;
+  data: CvIntakeData;
+  waSummary: string;
+};
+
+export const EMPTY_EDUCATION: z.infer<typeof intakeEducationSchema> = {
+  institution: "",
+  major: "",
+  period: "",
+  gpa: "",
+  focus: "",
+  achievements: "",
+};
+
+export const EMPTY_EXPERIENCE: z.infer<typeof intakeExperienceSchema> = {
+  kind: "Full-time",
+  role: "",
+  company: "",
+  location: "",
+  period: "",
+  duties: "",
+  metrics: "",
+  tools: "",
+};
+
+export const EMPTY_PROJECT: z.infer<typeof intakeProjectSchema> = {
+  name: "",
+  role: "",
+  period: "",
+  link: "",
+  description: "",
+  tools: "",
+  impact: "",
+};
+
+export const EMPTY_ORGANIZATION: z.infer<typeof intakeOrganizationSchema> = {
+  role: "",
+  organization: "",
+  period: "",
+  duties: "",
+  impact: "",
+};
+
+export const DEFAULT_CV_INTAKE: CvIntakeData = {
+  mode: "full",
+  serviceProduct: "bundle",
+  purpose: "Kerja Full-time",
+  targetRole: "",
+  altRole: "",
+  industry: "",
+  jobDescription: "",
+  cvLanguage: "Indonesia",
+  targetPages: "Serahkan ke tim",
+  includePhoto: "Tanpa foto",
+  fullName: "",
+  headline: "",
+  phone: "",
+  email: "",
+  domicile: "",
+  linkedinUrl: "",
+  portfolioUrl: "",
+  oldCvLink: "",
+  currentStatus: "",
+  topStrengths: "",
+  careerFocus: "",
+  summaryStyle: "Padat dengan highlight pencapaian",
+  educations: [{ ...EMPTY_EDUCATION }],
+  experiences: [{ ...EMPTY_EXPERIENCE }],
+  projects: [{ ...EMPTY_PROJECT }],
+  organizations: [{ ...EMPTY_ORGANIZATION }],
+  ambassadorProgram: "",
+  ambassadorYearLink: "",
+  ambassadorImpact: "",
+  achievements: "",
+  publicationRole: "",
+  publicationTitle: "",
+  publicationVenue: "",
+  publicationDate: "",
+  publicationLink: "",
+  hardSkills: "",
+  softwareTools: "",
+  softSkills: "",
+  languages: "",
+  certifications: "",
+  references: "",
+  specialNotes: "",
+  deadline: "",
+  attachments: [],
+};
+
+export const ATTACHMENT_OPTIONS = [
+  "File CV lama (PDF/Word)",
+  "Foto formal latar polos (jika pakai foto)",
+  "Screenshot / link sertifikat & portofolio",
+  "Info / link lowongan yang dilamar",
+] as const;
+
+export const SERVICE_PRODUCT_LABELS: Record<
+  CvIntakeData["serviceProduct"],
+  { id: string; en: string }
+> = {
+  cv: { id: "Jasa CV PDF ATS", en: "ATS CV PDF Service" },
+  bundle: { id: "Paket CV + Surat Lamaran", en: "CV + Cover Letter Bundle" },
+  review: { id: "Review & Bedah CV", en: "CV Review & Audit" },
+  linkedin: { id: "Rebranding Profil LinkedIn", en: "LinkedIn Profile Makeover" },
+};
+
+export function generateTrackingCode(): string {
+  const year = new Date().getFullYear();
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return `AK-${year}-${suffix}`;
+}
+
+const dash = (v?: string) => (v && v.trim() ? v.trim() : "-");
+
+export function formatCvIntakeAsWhatsApp(
+  data: CvIntakeData,
+  trackingCode: string,
+): string {
+  const pkgLabel = SERVICE_PRODUCT_LABELS[data.serviceProduct].id;
+  const lines: string[] = [
+    `Halo Tim *arahinkarir.id*! Saya sudah mengisi form data CV di website.`,
+    `Kode Order: *${trackingCode}*`,
+    `Paket: *${pkgLabel}* (${data.mode === "quick" ? "Mode Isi Cepat" : "Mode Lengkap A-N"})`,
+    "",
+    "====================================",
+    "*FORM DATA PEMBUATAN CV | ARAHINKARIR.ID*",
+    "====================================",
+    "",
+    "*A. TARGET KARIER & KONFIGURASI CV*",
+    `- Tujuan penggunaan CV: ${dash(data.purpose)}`,
+    `- Target posisi / role utama: ${dash(data.targetRole)}`,
+    `- Target posisi alternatif: ${dash(data.altRole)}`,
+    `- Bidang industri / perusahaan incaran: ${dash(data.industry)}`,
+    `- Job Description / link lowongan: ${dash(data.jobDescription)}`,
+    `- Bahasa CV: ${data.cvLanguage}`,
+    `- Target jumlah halaman: ${dash(data.targetPages)}`,
+    `- Foto formal: ${data.includePhoto}`,
+    "",
+    "*B. IDENTITAS & TAUTAN PROFESIONAL*",
+    `- Nama lengkap: ${dash(data.fullName)}`,
+    `- Headline: ${dash(data.headline)}`,
+    `- Nomor HP / WhatsApp: ${dash(data.phone)}`,
+    `- Email profesional: ${dash(data.email)}`,
+    `- Domisili: ${dash(data.domicile)}`,
+    `- Link LinkedIn: ${dash(data.linkedinUrl)}`,
+    `- Link Portofolio / Website / GitHub: ${dash(data.portfolioUrl)}`,
+  ];
+
+  if (data.oldCvLink.trim()) {
+    lines.push(`- Link CV lama / Google Drive: ${data.oldCvLink.trim()}`);
+  }
+
+  if (data.mode === "full") {
+    lines.push(
+      "",
+      "*C. PROFIL SINGKAT (TENTANG SAYA)*",
+      `- Status & latar belakang: ${dash(data.currentStatus)}`,
+      `- 3 keahlian utama: ${dash(data.topStrengths)}`,
+      `- Fokus karier / kontribusi: ${dash(data.careerFocus)}`,
+      `- Gaya ringkasan: ${data.summaryStyle}`,
+      "",
+      "*D. RIWAYAT PENDIDIKAN*",
+    );
+
+    const edus = data.educations.filter((e) => e.institution || e.major);
+    if (edus.length === 0) {
+      lines.push("- -");
+    } else {
+      edus.forEach((e, idx) => {
+        lines.push(
+          `*Pendidikan ${idx + 1}*`,
+          `- Kampus / Sekolah & Kota: ${dash(e.institution)}`,
+          `- Jenjang & Jurusan: ${dash(e.major)}`,
+          `- Periode: ${dash(e.period)}`,
+          `- IPK / Nilai: ${dash(e.gpa)}`,
+          `- Fokus studi / Tugas Akhir: ${dash(e.focus)}`,
+          `- Pencapaian / Beasiswa: ${dash(e.achievements)}`,
+        );
+      });
+    }
+
+    lines.push("", "*E. PENGALAMAN KERJA / MAGANG / FREELANCE*");
+    const exps = data.experiences.filter((e) => e.role || e.company || e.duties);
+    if (exps.length === 0) {
+      lines.push("- -");
+    } else {
+      exps.forEach((e, idx) => {
+        lines.push(
+          `*Pengalaman ${idx + 1}*`,
+          `- Jenis: ${dash(e.kind)}`,
+          `- Jabatan / Posisi: ${dash(e.role)}`,
+          `- Perusahaan / Brand: ${dash(e.company)}`,
+          `- Lokasi: ${dash(e.location)}`,
+          `- Periode: ${dash(e.period)}`,
+          `- Tugas utama: ${dash(e.duties)}`,
+          `- Hasil / angka terukur: ${dash(e.metrics)}`,
+          `- Software / tools: ${dash(e.tools)}`,
+        );
+      });
+    }
+
+    lines.push("", "*F. PROYEK UNGGULAN / PORTOFOLIO*");
+    const projs = data.projects.filter((p) => p.name || p.description);
+    if (projs.length === 0) {
+      lines.push("- -");
+    } else {
+      projs.forEach((p, idx) => {
+        lines.push(
+          `*Proyek ${idx + 1}*`,
+          `- Nama proyek: ${dash(p.name)}`,
+          `- Peran: ${dash(p.role)}`,
+          `- Bulan & Tahun: ${dash(p.period)}`,
+          `- Link proyek: ${dash(p.link)}`,
+          `- Masalah & pengerjaan: ${dash(p.description)}`,
+          `- Tools / teknologi: ${dash(p.tools)}`,
+          `- Hasil / skala proyek: ${dash(p.impact)}`,
+        );
+      });
+    }
+
+    lines.push("", "*G. ORGANISASI, KEPANITIAAN & VOLUNTEER*");
+    const orgs = data.organizations.filter((o) => o.organization || o.role);
+    if (orgs.length === 0) {
+      lines.push("- -");
+    } else {
+      orgs.forEach((o, idx) => {
+        lines.push(
+          `*Organisasi ${idx + 1}*`,
+          `- Jabatan / Divisi: ${dash(o.role)}`,
+          `- Organisasi / Acara: ${dash(o.organization)}`,
+          `- Periode: ${dash(o.period)}`,
+          `- Tanggung jawab: ${dash(o.duties)}`,
+          `- Skala & hasil nyata: ${dash(o.impact)}`,
+        );
+      });
+    }
+
+    lines.push(
+      "",
+      "*H. PROGRAM DUTA / AMBASSADOR / ASISTEN*",
+      `- Program & penyelenggara: ${dash(data.ambassadorProgram)}`,
+      `- Tahun & link bukti: ${dash(data.ambassadorYearLink)}`,
+      `- Selektivitas & kontribusi: ${dash(data.ambassadorImpact)}`,
+      "",
+      "*I. PRESTASI & PENGHARGAAN*",
+      dash(data.achievements),
+      "",
+      "*J. PUBLIKASI / KARYA ILMIAH / HKI*",
+      `- Peran: ${dash(data.publicationRole)}`,
+      `- Judul: ${dash(data.publicationTitle)}`,
+      `- Jurnal / Penerbit: ${dash(data.publicationVenue)}`,
+      `- Tanggal terbit: ${dash(data.publicationDate)}`,
+      `- Link DOI / URL: ${dash(data.publicationLink)}`,
+      "",
+      "*K. KEMAMPUAN (SKILLS) & BAHASA*",
+      `- Hard skills: ${dash(data.hardSkills)}`,
+      `- Software / tools: ${dash(data.softwareTools)}`,
+      `- Soft skills: ${dash(data.softSkills)}`,
+      `- Bahasa & skor tes: ${dash(data.languages)}`,
+      "",
+      "*L. SERTIFIKASI, LISENSI & PELATIHAN*",
+      dash(data.certifications),
+      "",
+      "*M. REFERENSI*",
+      dash(data.references),
+    );
+  }
+
+  lines.push(
+    "",
+    "*N. CATATAN KHUSUS & CHECKLIST LAMPIRAN*",
+    `- Catatan khusus: ${dash(data.specialNotes)}`,
+    `- Target deadline pakai CV: ${dash(data.deadline)}`,
+    "- Lampiran:",
+    ...ATTACHMENT_OPTIONS.map(
+      (opt) => `  [${data.attachments.includes(opt) ? "x" : " "}] ${opt}`,
+    ),
+  );
+
+  // Enforce zero em-dash policy
+  return lines.join("\n").replace(/\u2014/g, "-");
+}
+
+export const SHEET_COLUMN_HEADERS = [
+  "Timestamp",
+  "Kode Order",
+  "Sumber",
+  "Mode Isi",
+  "Paket Layanan",
+  "Nama Lengkap",
+  "No WA",
+  "Email",
+  "Domisili",
+  "Target Role & Tujuan",
+  "Bahasa & Halaman",
+  "Job Description / Link Lowongan",
+  "LinkedIn / Portofolio / CV Lama",
+  "C. Profil Singkat",
+  "D. Pendidikan",
+  "E. Pengalaman Kerja",
+  "F. Proyek Unggulan",
+  "G. Organisasi & Volunteer",
+  "H. Program Duta & Mentor",
+  "I. Prestasi & Penghargaan",
+  "J. Publikasi / HKI",
+  "K. Skills & Bahasa",
+  "L. Sertifikasi & Pelatihan",
+  "M. Referensi",
+  "N. Catatan, Deadline & Lampiran",
+  "Format WA Siap Copas",
+  "Status Pengerjaan",
+] as const;
+
+export function formatCvIntakeAsSheetPayload(
+  data: CvIntakeData,
+  trackingCode: string,
+  source: "web" | "google_form" = "web",
+) {
+  const waSummary = formatCvIntakeAsWhatsApp(data, trackingCode);
+  const eduText = data.educations
+    .filter((e) => e.institution || e.major)
+    .map(
+      (e, i) =>
+        `${i + 1}. ${e.institution} | ${e.major} (${e.period}) | IPK: ${dash(e.gpa)} | ${dash(e.focus)} | ${dash(e.achievements)}`,
+    )
+    .join("\n");
+  const expText = data.experiences
+    .filter((e) => e.role || e.company || e.duties)
+    .map(
+      (e, i) =>
+        `${i + 1}. [${e.kind}] ${e.role} @ ${e.company} (${e.location}, ${e.period})\nTugas: ${dash(e.duties)}\nHasil: ${dash(e.metrics)}\nTools: ${dash(e.tools)}`,
+    )
+    .join("\n\n");
+  const projText = data.projects
+    .filter((p) => p.name || p.description)
+    .map(
+      (p, i) =>
+        `${i + 1}. ${p.name} (${p.role}, ${p.period}) ${p.link}\n${dash(p.description)}\nTools: ${dash(p.tools)} | Hasil: ${dash(p.impact)}`,
+    )
+    .join("\n\n");
+  const orgText = data.organizations
+    .filter((o) => o.organization || o.role)
+    .map(
+      (o, i) =>
+        `${i + 1}. ${o.role} @ ${o.organization} (${o.period})\nTugas: ${dash(o.duties)}\nHasil: ${dash(o.impact)}`,
+    )
+    .join("\n\n");
+
+  const rowValues = [
+    new Date().toISOString(),
+    trackingCode,
+    source === "google_form" ? "Google Form" : "Website (/order-form)",
+    data.mode === "quick" ? "Isi Cepat" : "Lengkap A-N",
+    SERVICE_PRODUCT_LABELS[data.serviceProduct].id,
+    data.fullName,
+    /^0\d+$/.test(data.phone.replace(/[\s-]/g, "")) ? `'${data.phone}` : data.phone,
+    data.email,
+    data.domicile,
+    `${data.targetRole}${data.altRole ? ` / Alt: ${data.altRole}` : ""} (${data.purpose}${data.industry ? `, ${data.industry}` : ""})`,
+    `${data.cvLanguage} | ${data.targetPages} | ${data.includePhoto}`,
+    dash(data.jobDescription),
+    [data.linkedinUrl, data.portfolioUrl, data.oldCvLink]
+      .filter(Boolean)
+      .join(" | ") || "-",
+    `Status: ${dash(data.currentStatus)} | Keahlian: ${dash(data.topStrengths)} | Fokus: ${dash(data.careerFocus)} | Gaya: ${data.summaryStyle}`,
+    eduText || "-",
+    expText || "-",
+    projText || "-",
+    orgText || "-",
+    data.ambassadorProgram
+      ? `${data.ambassadorProgram} (${dash(data.ambassadorYearLink)}) - ${dash(data.ambassadorImpact)}`
+      : "-",
+    dash(data.achievements),
+    data.publicationTitle
+      ? `${dash(data.publicationRole)} | ${data.publicationTitle} | ${dash(data.publicationVenue)} (${dash(data.publicationDate)}) ${data.publicationLink}`
+      : "-",
+    `Hard: ${dash(data.hardSkills)} | Tools: ${dash(data.softwareTools)} | Soft: ${dash(data.softSkills)} | Bahasa: ${dash(data.languages)}`,
+    dash(data.certifications),
+    dash(data.references),
+    `Deadline: ${dash(data.deadline)} | Catatan: ${dash(data.specialNotes)} | Lampiran: ${data.attachments.join(", ") || "-"}`,
+    waSummary,
+    "Menunggu Data",
+  ];
+
+  return {
+    trackingCode,
+    source,
+    headers: [...SHEET_COLUMN_HEADERS],
+    rowValues,
+    waSummary,
+  };
+}
+
+export function buildTrackingRecordFromIntake(
+  data: CvIntakeData,
+  trackingCode: string,
+): PublicOrderTracking {
+  const pkg = SERVICE_PRODUCT_LABELS[data.serviceProduct];
+  return {
+    tracking_code: trackingCode,
+    client_alias: maskClientName(data.fullName),
+    product_name_id: pkg.id,
+    product_name_en: pkg.en,
+    stage: "queued",
+    estimated_done_at: data.deadline.trim() || "1-2 hari kerja",
+    note_id:
+      "Form data CV sudah diterima melalui website. Tim sedang memverifikasi kelengkapan data & lampiran WhatsApp.",
+    note_en:
+      "CV intake form received from website. Our team is reviewing your details and WhatsApp attachments.",
+    updated_at: new Date().toISOString(),
+  };
+}

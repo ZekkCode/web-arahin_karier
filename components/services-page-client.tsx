@@ -104,7 +104,7 @@ export function ServicesPageClient({
             <div className="services-hero-actions">
               <button
                 type="button"
-                className="services-cta-primary btn-tactile"
+                className="services-cta-primary"
                 onClick={() => {
                   setWaProduct("bundle");
                   setWaSeq((n) => n + 1);

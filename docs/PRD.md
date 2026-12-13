@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
-| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing), UX Style Writing Pass, & Dual Spotlight Guided Tour | **LIVE (IN VERIFICATION)** | `3ef2bf5`, `a3a738a`, `e059d2f`, & current |
+| **Sprint 4** | Buyer UX Polish (`/order-form` 3-step strip + live server-verified voucher estimator), QC Visual Hardening (global emerald hero scrim, `/services` CTA hierarchy, `/track` padding, 36px Promo Close, Mobile 390px spacing), UX Style Writing Pass, & Dual Spotlight Guided Tour | **LIVE (PASS 9.7/10)** | `3ef2bf5`, `a3a738a`, `e059d2f`, `33a0eac` |
 
 ---
 
@@ -94,10 +94,13 @@
 
 ---
 
-## 5. Daftar Item Eksternal / Manual (Di Luar Repo Kode)
+## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
 
-1. **Google Apps Script (`Kode.gs` baris 24, akun `arahkaryavisual@gmail.com`):** Perbaiki 1 huruf typo `arahin-karieer.zakariamp.id` menjadi `arahin-karier.zakariamp.id` pada `ARAHIN_WEB_INTAKE_URL` agar sinkron balik dari Google Form standalone ke Panel Admin aktif penuh.
-2. **Pembersihan Opsional Baris Uji Coba di Google Sheet:** Baris tes `AK-2026-1539` sudah dihapus dari database Supabase Cloud (`404` di `/api/track`), dan baris tesnya di tab `Respon CV (A-N)` Google Spreadsheet bisa dihapus manual kapan saja.
+1. **Google Apps Script <-> Production Web (`https://arahin-karier.zakariamp.id/api/orders/intake`):** **100% TERVERIFIKASI LIVE (2-Arah)**
+   - **Arah A (Web -> Apps Script `/exec` -> Google Spreadsheet):** `200 OK`, secret cocok, sheet terbuka tanpa error (`ERR=none`).
+   - **Arah B (Google Form `onFormSubmit` -> Production Web -> Supabase -> `/track`):** `200 OK`, `dbSaved=true`, `sheetSynced=true`, masking privasi di `/api/track` aktif, dan seluruh data uji coba sudah dibersihkan (`404`).
+   - *(Catatan penting Google Apps Script: pastikan setelah mengedit `Kode.gs`, tekan **Simpan** dan jika mengubah `doPost`, lakukan **Deploy -> Kelola deployment -> Edit -> Versi baru -> Deploy** agar perubahan selalu aktif. Untuk `onFormSubmit`, cukup **Simpan** karena trigger membaca versi `HEAD`.)*
+2. **Kebersihan Data Produksi:** Seluruh record tes (`AK-2026-1539`, `AK-TEST-GFORM`) sudah dihapus bersih dari Supabase Cloud (`0` data tes tersisa).
 
 ---
 

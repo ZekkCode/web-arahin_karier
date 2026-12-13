@@ -1,82 +1,205 @@
-# Arahin Karier
+<div align="center">
+  <a href="https://arahin-karier.zakariamp.id" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./public/branding/logo-main-dark.webp" />
+      <source media="(prefers-color-scheme: light)" srcset="./public/branding/logo-main.webp" />
+      <img src="./public/branding/logo-main.webp" alt="Arahin Karier" height="64" />
+    </picture>
+  </a>
 
-Arahin Karier adalah aplikasi untuk menyusun CV, menulis surat lamaran, melacak lamaran, dan menerima pesanan dokumen. Bahasa antarmuka dan bahasa dokumen bisa dipilih terpisah.
+  <h3>Platform Editor CV ATS, Surat Lamaran & Layanan Karier Terintegrasi</h3>
 
-## Jalankan di Windows
+  <p>
+    Susun CV ATS A4 dan surat lamaran sendiri dengan 2 ekspor PDF gratis tanpa watermark,
+    atau pesan Jasa CV, Review CV, dan Rebranding LinkedIn lengkap dengan Form Data CV A-N,
+    sinkronisasi 2-arah Google Spreadsheet, dan pelacakan order real-time.
+  </p>
 
-### 1. Pasang prasyarat
+  <p>
+    <a href="https://arahin-karier.zakariamp.id"><img src="https://img.shields.io/badge/Live-arahin--karier.zakariamp.id-057A55?style=flat-square" alt="Live Production" /></a>
+    <img src="https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+    <img src="https://img.shields.io/badge/Security%20Audit-41%2F41%20PASS-046C4E?style=flat-square" alt="Security Audit 41/41" />
+    <img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat-square" alt="License" />
+  </p>
 
-- Node.js 22 atau lebih baru beserta npm.
-- Docker Desktop dengan backend WSL 2 untuk menjalankan stack Supabase lokal (`supabase start` dan `supabase test db`). Jika WSL belum aktif, jalankan `wsl --install` dari PowerShell sebagai administrator dan restart Windows bila diminta. Buka Docker Desktop sampai engine aktif dan gunakan Linux containers.
-- Opsional untuk inspeksi PDF otomatis via CLI: Poppler (`winget install oschwartz10612.Poppler`) agar `pdfinfo` dan `pdftotext` tersedia.
-- Ekstrak ZIP dan buka PowerShell di folder `arahincv`.
+  <p>
+    <a href="https://arahin-karier.zakariamp.id"><strong>Buka Web Live</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://arahin-karier.zakariamp.id/pricing">Harga & Voucher</a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://arahin-karier.zakariamp.id/order-form">Form Data CV (A-N)</a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://arahin-karier.zakariamp.id/track">Lacak Order</a>
+    &nbsp;&middot;&nbsp;
+    <a href="./docs/ARSITEKTUR.md">Dokumentasi</a>
+  </p>
+</div>
 
-### 2. Siapkan aplikasi dan Supabase lokal
+<br />
+
+## Tampilan Website
+
+<div align="center">
+  <img src="./docs/screenshots/home-desktop.png" alt="Tampilan Beranda Arahin Karier Desktop" width="100%" />
+  <br />
+  <sub><strong>Beranda Publik (Desktop)</strong> &middot; Canvas editorial hijau zamrud, perbandingan 3 template A4 ATS berdampingan, dan dual-CTA Editor Mandiri + Jasa CV.</sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/pricing-desktop.png" alt="Halaman Harga & Voucher Promo Arahin Karier" width="100%" />
+      <p align="center"><sub><strong>Harga, Paket & Voucher Promo Live</strong><br />Sinkron langsung ke database Supabase dengan validasi diskon server-side.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/order-form-desktop.png" alt="Form Data Pembuatan CV A-N Hybrid" width="100%" />
+      <p align="center"><sub><strong>Form Data CV Hybrid (Bagian A-N)</strong><br />Mode Isi Cepat & Wizard 5 Langkah, auto-save draf, dan sinkron 2-arah Google Spreadsheet.</sub></p>
+    </td>
+  </tr>
+</table>
+
+<details>
+  <summary><strong>Lihat Tampilan Mobile (390px Responsive)</strong></summary>
+  <br />
+  <div align="center">
+    <img src="./docs/screenshots/home-mobile.png" alt="Tampilan Mobile Arahin Karier 390px" width="320" />
+    <p><sub><strong>Mobile Responsive (390px)</strong> &middot; Pruning elemen dekoratif berat, tap target ramah jari, dan nol horizontal overflow.</sub></p>
+  </div>
+</details>
+
+---
+
+## Fitur Utama
+
+| Modul | Ringkasan Kemampuan |
+| :--- | :--- |
+| **Editor CV ATS & Surat Lamaran** | 3 template A4 satu kolom (`Classic ATS`, `Starter ATS`, `Modern ATS`), 8 pilihan font ATS beserta fallback berlisensi SIL OFL 1.1, pratinjau A4 real-time, **ATS Score Checker (0-100 + Job Keyword Matcher)**, Bank Profil, Pelacak Lamaran, dan 2 ekspor PDF gratis tanpa watermark. |
+| **Billing, Harga & Voucher Promo** | Paket `Gratis`, `Pro Mingguan`, `Pro Bulanan`, dan 4 layanan Jasa CV. Mendukung Midtrans & transfer manual, kode promo (`percent`/`fixed`, minimal transaksi, batas kuota, masa berlaku) yang divalidasi ulang di server, serta cetak invoice. |
+| **Form Data CV (A-N) & Lacak Order** | Form publik `/order-form` dengan mode Isi Cepat & Wizard 5 Langkah, auto-save browser, anti-bot honeypot, kode lacak otomatis (`AK-YYYY-XXXX`) yang bisa dicek di `/track` (nama klien otomatis disamarkan), serta ringkasan siap salin untuk WhatsApp. |
+| **Sinkron 2-Arah Google Form & Sheet** | Script Google Apps Script 1-klik yang membuat Google Form A-N + Google Spreadsheet 27 kolom + webhook 2-arah (`Web <-> Spreadsheet <-> Supabase`). Seluruh URL & webhook secret dapat diatur dan diuji langsung dari Dashboard Admin tanpa redeploy. |
+| **Admin Portal Multi-Role & CMS** | RBAC 3 peran (`owner`, `editor`, `staff`) + kewajiban 2FA TOTP (`aal2`) untuk Owner di domain HTTPS. Dilengkapi CRUD testimoni, FAQ, katalog layanan, logo perusahaan, **Pop-up Promo Berulang**, voucher promo, progres lacak publik, dan kartu Keterangan Rekapan Orderan. |
+| **Dual Mode (Lokal & Production)** | Tanpa kredensial cloud (`setupMode`), seluruh workspace, billing, dan tombol CRUD Admin tetap bisa dicoba secara interaktif lewat state lokal. Begitu env Supabase terisi, seluruh aplikasi otomatis berjalan penuh di database cloud. |
+
+---
+
+## Arsitektur Sistem
+
+```mermaid
+flowchart LR
+  User["Pengunjung & Pelanggan"] --> Edge["Vercel Edge / Nginx 3-Node LB"]
+  Edge --> App["Next.js 16 App Router (Standalone)"]
+  App --> Cache["Next.js Cache + Tag Invalidation"]
+  App --> DB["Supabase Cloud (Postgres + RLS + Auth + Storage)"]
+  App <--> GAS["Google Apps Script Webhook (2-Arah)"]
+  GAS <--> Sheet["Google Spreadsheet 27 Kolom & Google Form A-N"]
+  App <--> Midtrans["Midtrans Payment Gateway (SHA-512)"]
+```
+
+---
+
+## Stack Teknologi
+
+| Lapisan | Teknologi |
+| :--- | :--- |
+| **Framework & Bahasa** | Next.js 16.4 (App Router, Turbopack, `output: "standalone"`), React 19, TypeScript strict |
+| **Styling & Aksesibilitas** | Tailwind CSS v4, route-split CSS (`globals.css`, `workspace.css`, `admin.css`), Lucide Icons, global `user-select: none` selektif |
+| **Backend & Database** | Supabase Cloud (PostgreSQL, Row Level Security ketat, Auth SSR `@supabase/ssr`, Storage, 9 migrasi SQL idempoten) |
+| **Validasi & Keamanan** | Zod v4 (`jitless: true`), `crypto.timingSafeEqual`, Origin CSRF guard, magic-byte upload guard, honeypot anti-bot, rate limiter |
+| **Skalabilitas & Load Balancer** | Nginx `least_conn` 3-node cluster (`nginx/load-balancer.conf`, `docker-compose.lb.yml`), passive failover, microcaching |
+| **Pengujian & QA** | Node Test Runner, PGlite (verifikasi 9 migrasi SQL & RLS in-memory), Playwright E2E + `@axe-core/playwright` |
+
+---
+
+## Keamanan & Kesiapan Production
+
+- **41/41 Live Production Audit PASS:** HSTS `preload`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, CSP ketat tanpa `'unsafe-eval'`, proteksi unauthenticated `401`/`307`, CSRF Origin `403`, honeypot anti-bot `400`, open-redirect guard, dan fail-closed payment webhook (`503` saat key belum diset).
+- **Isolasi Database (RLS):** Seluruh tabel sensitif (`orders`, `documents`, `profile_entries`, `admin_roles`, `cv_intake_submissions`, `admin_integration_settings`, `audit_events`) memblokir akses langsung `anon` (`401 / 42501`) dan hanya diakses secara tervalidasi di sisi server.
+- **High-Concurrency & Failover:** Diuji dengan stack 3-node Nginx `least_conn`, meningkatkan throughput hingga **+134%** dibanding single node dengan **0% error** pada uji *chaos failover* saat 1 node dimatikan di tengah trafik.
+
+---
+
+## Struktur Proyek
+
+```text
+.
+├── app/                      # Halaman App Router (publik, auth, billing, order-form, track, admin-ak, api)
+├── components/               # Komponen UI (landing, editor, billing, order-form, promo-popup, admin/*)
+├── docs/                     # Dokumentasi arsitektur, desain, keamanan, scaling & screenshot README
+├── e2e/                      # Uji End-to-End Playwright + aksesibilitas axe-core
+├── lib/                      # Model data, ATS score engine, voucher, CV intake, RBAC, server helpers
+├── nginx/                    # Konfigurasi Load Balancer 3-node & proteksi Anti-DDoS
+├── public/                   # Aset WebP terkompresi, logo branding (light/dark), font SIL OFL 1.1
+├── scripts/                  # Script buat Owner, PDF worker & Google Apps Script 2-arah (.gs)
+├── supabase/migrations/      # 9 migrasi SQL idempoten (tabel, RLS, RPC kuota & pembayaran, seed)
+├── tests/                    # Unit test & verifikasi SQL PGlite
+└── utils/supabase/           # Helper Supabase SSR (server, client, middleware)
+```
+
+---
+
+## Menjalankan Lokal
+
+### 1. Instalasi & Konfigurasi Environment
 
 ```powershell
+git clone https://github.com/ZekkCode/web-arahin_karier.git
+cd web-arahin_karier
 npm ci
-npx playwright install chromium
-docker info
-npm run db:start
 Copy-Item .env.example .env.local
-npx supabase status
 ```
 
-Isi `.env.local` dengan API URL lokal dan publishable (atau anon) key serta service role key dari status Supabase. Nilai awal URL API adalah `http://127.0.0.1:54321`. Gunakan `http://127.0.0.1:3000` sebagai `NEXT_PUBLIC_APP_URL` dan buka alamat tersebut di browser. Jalankan `npm run db:reset` bila perlu membangun ulang database lokal dari migrasi. Reset menghapus data lokal.
+Isi variabel inti pada `.env.local`:
 
-### 3. Buat admin dan jalankan
+```env
+NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+SUPABASE_SERVICE_ROLE_KEY=<secret-key>
+SERVICE_WHATSAPP_NUMBER=628xxxxxxxxxx
+```
 
-Tentukan `OWNER_EMAIL` dan `OWNER_PASSWORD` (minimal 12 karakter) di `.env.local`. Buat admin di Supabase lokal. Paket personal ini otomatis mengisi Bank profil dan membuat draf CV pertama dari data CV milikmu.
+### 2. Migrasi Database & Buat Akun Owner
+
+Jalankan seluruh file di `supabase/migrations/` secara berurutan (1 sampai 9) pada **Supabase SQL Editor** (atau `npx supabase db push`), lalu buat akun Owner pertama:
 
 ```powershell
+# Tambahkan sementara OWNER_EMAIL & OWNER_PASSWORD (min. 12 karakter) di .env.local
 npm run owner
-npm run dev
+# Hapus OWNER_PASSWORD dari .env.local setelah akun Owner berhasil dibuat
 ```
 
-Buka [Arahin Karier di localhost](http://127.0.0.1:3000) dan masuk dengan akun admin yang barusan dibuat. Hapus nilai `OWNER_PASSWORD` dari file env setelah akun dibuat. Pada mode lokal, cek email akun pelanggan lewat **Mailpit** menggunakan URL dari `npx supabase status`. Akun pelanggan terpisah dari akun admin.
-
-Draf personal ada di **Admin → CV Saya** (`http://127.0.0.1:3000/admin/cv`) maupun di **Dokumen → Draf → CV ATS — Zakaria Mujur Prasetyo**. Halaman `/admin/cv` dilindungi sesi Supabase dan `app_metadata.role === "owner"` di sisi server, menampilkan nama owner dari profil/konfigurasi, serta selalu menemukan draf CV awal menggunakan ID deterministik (`ownerCvId`) meskipun judulnya diganti. Untuk akun admin lokal yang sudah ada, isi kredensialnya seperti biasa lalu jalankan `npm run owner -- --import-cv`. Impor mengisi Bank profil jika masih belum dibuat dan mempertahankan draf serta profil yang sudah diedit. Gunakan `--sample` saat membuat akun admin demo fiktif.
-
-Editor dokumen menyediakan pilihan font per draf yang direkomendasikan untuk keterbacaan CV (Sans serif: `Arial`, `Calibri`, `Helvetica`, `Aptos`; Serif: `Times New Roman`, `Cambria`, `Georgia`, `Garamond`; rekomendasi ukuran isi `10–12 pt` dengan `Arial` sebagai default draf baru). Bila font pilihan belum tersedia pada mesin render, aplikasi otomatis memakai font fallback berlisensi terbuka (`SIL OFL 1.1` di `public/fonts/`) secara konsisten pada pratinjau dan PDF serta menampilkan nama font yang aktif.
-
-`private/owner-cv.json` berisi kontak dan data CV personal. Simpan ZIP personal ini untuk penggunaan pribadi. Folder `private/` diabaikan oleh Git dan hanya dibaca oleh script setup lokal. Preview publik dan pengujian otomatis memakai data fiktif.
-
-Jika Chromium default belum terpasang, ulangi `npx playwright install chromium`. Di Linux, `npx playwright install --with-deps chromium` juga menginstal dependensi sistem. Untuk browser yang sudah tersedia, isi `PLAYWRIGHT_CHROMIUM_EXECUTABLE` dengan path absolut executable yang kompatibel.
-
-## Mulai dari admin
-
-1. **Bank profil** → isi data → simpan.
-2. **Dokumen** → buat CV. Coba Classic ATS, Starter ATS, dan Modern ATS. Buat salinan ID/EN, lihat preview, lalu ekspor PDF. Buat surat lamaran dari data profil.
-3. **Pengaturan** → atur versi template dan harga/jatah paket mingguan atau bulanan. Jika harga belum diisi, paket belum bisa dipesan.
-4. Masuk sebagai pelanggan untuk membuat dokumen, menguji dua ekspor gratis gabungan, mencatat lamaran beserta tautan draf, dan mencoba alur pesanan manual.
-
-## Integrasi
-
-Instruksi Google OAuth, pilihan Gemini/OpenAI, pembayaran manual transfer atau QRIS, Midtrans sandbox/produksi, serta MFA dan Turnstile tersedia di [INTEGRASI.md](docs/INTEGRASI.md). Seluruh fitur dasar editor dapat digunakan dengan Supabase lokal. Provider opsional diaktifkan melalui konfigurasi server.
-
-## Pemeriksaan
+### 3. Jalankan Server & Pengujian
 
 ```powershell
-npm run lint
-npm run typecheck
-$env:TEST_PDF = "1"
-npm test
-npm run build
-npm run test:e2e
+npm run dev          # Development server di http://127.0.0.1:3000
+npm run typecheck    # Pemeriksaan TypeScript strict
+npm run lint         # Pemeriksaan ESLint (0 warning)
+npm test             # Seluruh unit test & validasi 9 migrasi SQL di PGlite
+npm run build        # Build production (Next.js standalone)
 ```
 
-- Saat server berjalan di terminal lain (`npm run dev` atau `npm start`), `npm run test:browser` menjalankan smoke test kontrak API, sedangkan `npm run test:e2e` (`npx playwright test`) menjalankan E2E terisolasi beserta audit aksesibilitas `@axe-core/playwright` (otomatis menyalakan `npm run start` bila server belum aktif).
-- Saat Docker dan Supabase lokal berjalan, jalankan `npx supabase test db` untuk mengeksekusi rangkaian uji pgTAP di `supabase/tests/database/`. Lihat [PENGUJIAN.md](docs/PENGUJIAN.md) untuk rincian cakupan uji fixture vs integrasi nyata.
+### 4. Menjalankan Stack 3-Node Load Balancer (Opsional VPS / Docker)
 
-## Dokumentasi dan skill proyek
+```powershell
+docker compose -f docker-compose.lb.yml up --build -d
+```
 
-- [PRODUK.md](docs/PRODUK.md) memuat fitur, fase, aturan kuota, dan harga.
-- [ARSITEKTUR.md](docs/ARSITEKTUR.md) memuat struktur, data, dan otorisasi.
-- [LIBRARY.md](docs/LIBRARY.md) menjelaskan tiap dependensi yang terpasang serta opsi operasional tahap lanjut.
-- [DESAIN.md](docs/DESAIN.md) memuat aturan visual dan aksesibilitas.
-- Skill Antigravity proyek tersedia di `.agents/skills/`:
-  - [arahincv-backend-supabase](.agents/skills/arahincv-backend-supabase/SKILL.md)
-  - [arahincv-editor-ux](.agents/skills/arahincv-editor-ux/SKILL.md)
-  - [arahincv-pdf-ats](.agents/skills/arahincv-pdf-ats/SKILL.md)
-  - [arahincv-integrations](.agents/skills/arahincv-integrations/SKILL.md)
-  - [arahincv-qa-release](.agents/skills/arahincv-qa-release/SKILL.md)
+---
+
+## Dokumentasi Lanjutan
+
+- [PRODUK.md](./docs/PRODUK.md) : Cakupan fitur, aturan kuota, dan katalog layanan.
+- [ARSITEKTUR.md](./docs/ARSITEKTUR.md) : Struktur data, caching, dan alur otorisasi.
+- [SECURITY.md](./docs/SECURITY.md) : Standar hardening, RLS, CSP, dan audit keamanan.
+- [SCALING-AND-LOAD-BALANCER.md](./docs/SCALING-AND-LOAD-BALANCER.md) : Arsitektur 3-node Nginx LB dan hasil benchmark.
+- [INTEGRASI.md](./docs/INTEGRASI.md) : Pengaturan Supabase, Midtrans, AI Assistant, Google OAuth, dan Turnstile.
+
+---
+
+<div align="center">
+  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; Lisensi <a href="./LICENSE">MIT</a></sub>
+</div>

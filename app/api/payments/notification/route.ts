@@ -12,7 +12,9 @@ function verifyMidtransSignature(payload: {
   signature_key?: unknown;
 }): boolean {
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
-  if (!serverKey) return true;
+  if (!serverKey) {
+    throw new Problem(503, "GATEWAY_SETUP");
+  }
   if (
     typeof payload.order_id !== "string" ||
     typeof payload.status_code !== "string" ||

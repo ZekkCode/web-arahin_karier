@@ -209,5 +209,5 @@ All Rights Reserved — see [LICENSE](./LICENSE). This repository is shared for 
 ---
 
 <div align="center">
-  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; Lisensi <a href="./LICENSE">MIT</a></sub>
+  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; License: <a href="./LICENSE">All Rights Reserved</a></sub>
 </div>

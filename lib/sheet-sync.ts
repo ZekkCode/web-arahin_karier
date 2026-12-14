@@ -6,6 +6,7 @@ import {
   type CvIntakeData,
 } from "./cv-intake";
 import { logStructured, notifyOpsAlert } from "./observability";
+import { withExponentialBackoff } from "./retry";
 import { configured, getGoogleIntegrationConfig, serviceClient } from "./server";
 
 export type SheetSyncAttempt = {
@@ -50,44 +51,57 @@ export async function pushPayloadToGoogleSheet({
   }
 
   try {
-    const res = await fetch(webhookUrl, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret: webhookSecret,
-        ...sheetPayload,
-      }),
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!res.ok) {
-      googleAppsScriptBreaker.recordFailure();
+    const attemptResult = await withExponentialBackoff(
+      async () => {
+        const res = await fetch(webhookUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            secret: webhookSecret,
+            ...sheetPayload,
+          }),
+          signal: AbortSignal.timeout(9000),
+        });
+        if (res.status >= 500 || res.status === 429) {
+          throw new Error(`TRANSIENT_HTTP_${res.status}`);
+        }
+        if (!res.ok) {
+          return { synced: false, reason: "http_error" as const, status: res.status };
+        }
+        const text = await res.text();
+        try {
+          const parsedRes = JSON.parse(text) as { ok?: boolean };
+          if (parsedRes.ok === true) {
+            return { synced: true, reason: "ok" as const, status: res.status };
+          }
+          return { synced: false, reason: "invalid_response" as const, status: res.status };
+        } catch {
+          return { synced: false, reason: "invalid_response" as const, status: res.status };
+        }
+      },
+      { maxAttempts: 2, baseDelayMs: 250, maxDelayMs: 900 },
+    );
+
+    if (attemptResult.synced) {
+      googleAppsScriptBreaker.recordSuccess();
+      return { synced: true, reason: "ok" };
+    }
+    googleAppsScriptBreaker.recordFailure();
+    if (attemptResult.reason === "http_error") {
       logStructured("warn", "sheet_sync_http_error", {
         requestId,
         trackingCode,
-        status: res.status,
+        status: attemptResult.status,
       });
-      return { synced: false, reason: "http_error" };
     }
-    const text = await res.text();
-    try {
-      const parsedRes = JSON.parse(text) as { ok?: boolean };
-      if (parsedRes.ok === true) {
-        googleAppsScriptBreaker.recordSuccess();
-        return { synced: true, reason: "ok" };
-      }
-      googleAppsScriptBreaker.recordFailure();
-      return { synced: false, reason: "invalid_response" };
-    } catch {
-      googleAppsScriptBreaker.recordFailure();
-      return { synced: false, reason: "invalid_response" };
-    }
+    return { synced: false, reason: attemptResult.reason };
   } catch (err) {
     googleAppsScriptBreaker.recordFailure();
     logStructured("warn", "sheet_sync_network_error", {
       requestId,
       trackingCode,
-      error: err instanceof Error ? err.name : "fetch_failed",
+      error: err instanceof Error ? err.message.slice(0, 80) : "fetch_failed",
     });
     return { synced: false, reason: "network_error" };
   }

@@ -17,7 +17,8 @@
 | **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | `0fd1842` |
 | **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | `8e4deac` |
 | **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | `c98c1ca` |
-| **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`) + Floating Admin Toast (`AdminToast` 3-state loading/success/error di seluruh halaman admin) | **LIVE (PASS)** | current |
+| **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`) + Floating Admin Toast (`AdminToast` 3-state loading/success/error di seluruh halaman admin) | **LIVE (PASS)** | `20f480f` |
+| **Sprint 9** | Live Order Backend Engine Hardening (Migrasi SQL #11 + Startup Concurrency Guards): Atomic Voucher CAS (`claim_promo_voucher`), Saga Rollback (`release_promo_voucher`), Expired Order TTL Sweeper (`sweep_expired_orders`), Partial Indexes Outbox & Expiry, Per-User Rate Limiting di `/api/workspace`, Order FSM (`canTransitionTrackingStage`), Bulkhead Load Shedder (`503 ORDER_BUSY`), Exponential Backoff + Full Jitter di Google Sheet sync, & Real-Time Order Alert (`ORDER_ALERT_WEBHOOK_URL`) | **LIVE (PASS)** | current |
 
 ---
 
@@ -147,6 +148,18 @@
   - Komponen `AdminToast` menetap di pojok kanan bawah (`position: fixed; z-index: 95`) sehingga tetap terlihat di posisi scroll mana pun saat tombol Simpan, Hapus, Sync, atau Uji Koneksi ditekan di `OrdersManager`, `CmsManager`, `TeamManager`, dan `OrderRecapLinksCard`.
   - Mendukung 3 kondisi jelas: `loading` (*Menyimpan perubahan...* dengan spinner), `success` (aksen hijau + auto-tutup 4,5 detik), dan `error` (aksen merah + tahan 7 detik atau tutup manual), plus label tombol `Menyimpan...` pada baris progres `/track`.
 
+### 4.9 Live Order Backend Engine Hardening & Migrasi SQL #11 (Sprint 9)
+- **Migrasi SQL #11 (`supabase/migrations/202612140001_order_engine_hardening.sql`):**
+  - **Partial Indexes:** `cv_intake_pending_sheet_idx` (`WHERE sheet_synced = false`) dan `orders_unpaid_expiry_idx` (`WHERE paid_at IS NULL AND checkout_expires_at IS NOT NULL`) menjaga query cron & sweeper tetap sub-milidetik pada jutaan baris.
+  - **Atomic Voucher CAS (`claim_promo_voucher`) & Compensating Saga (`release_promo_voucher`):** Mengeliminasi *TOCTOU race condition* saat banyak pembeli berebut kuota voucher terakhir; otomatis mengembalikan kuota bila `INSERT` order gagal atau checkout kedaluwarsa.
+  - **TTL Expired Order Sweeper (`sweep_expired_orders`):** Dipicu otomatis oleh `/api/cron/retry-sheet-sync` untuk menandai order Midtrans >24 jam yang belum dibayar (`FOR UPDATE SKIP LOCKED`) sekaligus melepas kuota voucher-nya.
+- **Proteksi Concurrency & Resiliensi (`lib/order-fsm.ts`, `lib/retry.ts`, `app/api/workspace/route.ts`, `app/api/orders/intake/route.ts`, `app/api/admin/orders/route.ts`):**
+  - **Per-User Rate Limiting:** `POST /api/workspace` membatasi `op: "order"` (10x/5 menit per `user.id`) dan `op: "ai"` (30x/menit per `user.id`) lewat `checkRateLimitAsync`.
+  - **Bulkhead Load Shedder (`liveOrderLoadShedder`):** Menolak kelebihan beban di atas `ORDER_MAX_INFLIGHT` (default `150`) dengan `503 ORDER_BUSY` + `Retry-After: 3` sebelum DB pool kehabisan koneksi.
+  - **Finite State Machine (`canTransitionTrackingStage`):** Mengizinkan maju bertahap & mundur maksimal 1 tahap (bila admin salah klik) dengan catatan `fromStage -> stage` di `audit_events`, sambil memblokir reset mundur >1 tahap (`409 INVALID_STAGE_TRANSITION`).
+  - **Exponential Backoff + Full Jitter (`withExponentialBackoff`):** Retry cerdas untuk gangguan jaringan/HTTP 5xx sesaat pada sinkronisasi Google Sheet.
+  - **Real-Time Live Order Alert (`notifyNewOrderEvent`):** Kanal terpisah `ORDER_ALERT_WEBHOOK_URL` (+ opsional `ORDER_ALERT_TELEGRAM_CHAT_ID`) mengirim ping order baru non-blocking di `after()` tanpa mencampuri alert error `500`.
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -164,6 +177,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 26/26 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, Turnstile terpadu, 6 contoh CV SEO A4, circuit breaker, idempotency key, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
+3. `npm test` -> 30/30 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 11 migrasi SQL + atomic voucher CAS/Saga/TTL sweeper, FSM, load shedder, backoff jitter, Turnstile terpadu, 6 contoh CV SEO A4, circuit breaker, idempotency key, non-blocking intake, voucher, ATS score, dan security guards)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

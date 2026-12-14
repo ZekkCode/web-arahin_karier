@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getRequestId, logStructured } from "@/lib/observability";
-import { answer, Problem } from "@/lib/server";
+import { answer, configured, invalidatePublicCmsCache, Problem, serviceClient } from "@/lib/server";
 import { retryPendingSheetSyncs } from "@/lib/sheet-sync";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +37,31 @@ export async function GET(request: Request) {
     }
 
     const summary = await retryPendingSheetSyncs({ limit: 25, requestId });
+
+    // Sweep unpaid expired (>24h) gateway orders & release reserved promo vouchers
+    let expiredSweep = { sweptCount: 0, releasedVouchers: 0 };
+    if (configured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const { data: sweepRows, error: sweepErr } = await serviceClient().rpc(
+        "sweep_expired_orders",
+        { p_limit: 50 },
+      );
+      if (!sweepErr && Array.isArray(sweepRows) && sweepRows[0]) {
+        const first = sweepRows[0] as {
+          swept_count?: number;
+          released_vouchers?: number;
+        };
+        expiredSweep = {
+          sweptCount: Number(first.swept_count || 0),
+          releasedVouchers: Number(first.released_vouchers || 0),
+        };
+        if (expiredSweep.releasedVouchers > 0) {
+          invalidatePublicCmsCache();
+        }
+      }
+    }
+
     return NextResponse.json(
-      { ok: true, requestId, ...summary },
+      { ok: true, requestId, ...summary, expiredSweep },
       {
         status: 200,
         headers: {

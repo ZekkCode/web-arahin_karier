@@ -8,6 +8,7 @@ import {
   type ImpactRecord,
 } from "@/lib/impact";
 import { DEFAULT_EDITOR_PLANS, plan, template, uuid, type Plan, type Template } from "@/lib/model";
+import { canTransitionTrackingStage } from "@/lib/order-fsm";
 import { type CvIntakeData, type StoredCvIntake } from "@/lib/cv-intake";
 import {
   DEFAULT_PROMO_VOUCHERS,
@@ -572,9 +573,18 @@ export async function POST(request: Request) {
       const nowIso = new Date().toISOString();
       const existing = await server
         .from("cv_intake_submissions")
-        .select("tracking_code,client_alias")
+        .select("tracking_code,client_alias,stage")
         .eq("tracking_code", body.tracking_code)
-        .maybeSingle<{ tracking_code: string; client_alias: string }>();
+        .maybeSingle<{
+          tracking_code: string;
+          client_alias: string;
+          stage: TrackingStage;
+        }>();
+
+      const prevStage = existing.data?.stage ?? null;
+      if (prevStage && !canTransitionTrackingStage(prevStage, body.stage)) {
+        throw new Problem(409, "INVALID_STAGE_TRANSITION");
+      }
 
       const resolvedAlias = body.client_name
         ? maskClientName(body.client_name)
@@ -617,7 +627,7 @@ export async function POST(request: Request) {
         action: "public_tracking_upsert",
         entityType: "cv_intake",
         entityId: body.tracking_code,
-        metadata: { stage: body.stage },
+        metadata: { fromStage: prevStage, stage: body.stage },
       });
       return NextResponse.json({ ok: true });
     }
@@ -751,6 +761,15 @@ export async function POST(request: Request) {
     }
 
     if (body.op === "tracking-update") {
+      const existingOrder = await server
+        .from("orders")
+        .select("tracking_stage")
+        .eq("id", body.id)
+        .maybeSingle<{ tracking_stage: TrackingStage | null }>();
+      const prevStage = existingOrder.data?.tracking_stage ?? null;
+      if (prevStage && !canTransitionTrackingStage(prevStage, body.tracking_stage)) {
+        throw new Problem(409, "INVALID_STAGE_TRANSITION");
+      }
       const { error } = await server
         .from("orders")
         .update({
@@ -769,6 +788,7 @@ export async function POST(request: Request) {
         entityType: "order",
         orderId: body.id,
         metadata: {
+          fromStage: prevStage,
           tracking_code: body.tracking_code,
           tracking_stage: body.tracking_stage,
         },

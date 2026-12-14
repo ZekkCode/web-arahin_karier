@@ -12,18 +12,22 @@ import {
   normalizeIdempotencyKey,
   setIdempotentResponse,
 } from "@/lib/idempotency";
-import { getRequestId, logStructured } from "@/lib/observability";
+import { getRequestId, logStructured, notifyNewOrderEvent } from "@/lib/observability";
+import { liveOrderLoadShedder } from "@/lib/order-fsm";
 import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import {
   answer,
   checkOrigin,
+  claimVoucherAtomically,
   configured,
   getGoogleIntegrationConfig,
   getPublicCmsData,
   getPublicVouchers,
+  invalidatePublicCmsCache,
   Problem,
   publicServiceConfig,
   recordAuditEvent,
+  releaseVoucherAtomically,
   serviceClient,
   verifyTurnstile,
 } from "@/lib/server";
@@ -44,7 +48,9 @@ function verifyWebhookSecret(
 
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
+  let releaseSlot: (() => void) | null = null;
   try {
+    releaseSlot = liveOrderLoadShedder.acquire();
     const rawBody = await request.json();
     if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
       throw new Problem(400, "INVALID_INPUT");
@@ -186,8 +192,16 @@ export async function POST(request: Request) {
 
     // 1. Save to Supabase FIRST so orders are never blocked or lost by Google Apps Script's 30-concurrent ceiling
     let dbSaved = false;
+    let voucherClaimed = false;
     const dbReady = configured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
     if (dbReady) {
+      if (verifiedVoucherCode) {
+        const claim = await claimVoucherAtomically(verifiedVoucherCode);
+        if (!claim.claimed) {
+          throw new Problem(409, "VOUCHER_EXHAUSTED");
+        }
+        voucherClaimed = !claim.usedFallback;
+      }
       const nowIso = new Date().toISOString();
       const { error: upsertError } = await serviceClient()
         .from("cv_intake_submissions")
@@ -216,7 +230,13 @@ export async function POST(request: Request) {
           { onConflict: "tracking_code" },
         );
       if (upsertError) {
+        if (voucherClaimed && verifiedVoucherCode) {
+          await releaseVoucherAtomically(verifiedVoucherCode);
+        }
         throw new Problem(500, "DB_SAVE_FAILED");
+      }
+      if (voucherClaimed) {
+        invalidatePublicCmsCache();
       }
       dbSaved = true;
     }
@@ -271,6 +291,16 @@ export async function POST(request: Request) {
             },
           });
         }
+
+        await notifyNewOrderEvent({
+          trackingCode,
+          clientAlias: trackingRecord.client_alias,
+          productName: trackingRecord.product_name_id,
+          targetRole: parsed.targetRole,
+          totalIdr: authoritativeTotalIdr,
+          voucherCode: verifiedVoucherCode || undefined,
+          source: isGoogleFormSync ? "google_form" : "web",
+        });
       });
     }
 
@@ -309,5 +339,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     return answer(error, requestId);
+  } finally {
+    releaseSlot?.();
   }
 }

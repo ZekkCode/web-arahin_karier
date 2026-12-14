@@ -29,6 +29,7 @@ import {
 } from "./impact";
 import { DEFAULT_EDITOR_PLANS, type Plan } from "./model";
 import { logStructured, notifyOpsAlert } from "./observability";
+import { OrderBusyError } from "./order-fsm";
 import { PdfBusyError } from "./pdf";
 import {
   normalizeWhatsAppNumber,
@@ -50,7 +51,7 @@ export function answer(error: unknown, requestId?: string) {
   const baseHeaders: Record<string, string> = requestId
     ? { "x-request-id": requestId }
     : {};
-  if (error instanceof PdfBusyError)
+  if (error instanceof PdfBusyError || error instanceof OrderBusyError)
     return NextResponse.json(
       { error: error.code },
       {
@@ -692,6 +693,49 @@ export async function session(requireOwner = false) {
       throw new Problem(403, "MFA_REQUIRED");
   }
   return { db, user, owner };
+}
+
+/**
+ * Atomically claims 1 quota slot of a promo voucher using SQL Compare-And-Swap
+ * (`claim_promo_voucher` RPC from Migration #11). Eliminates TOCTOU race conditions
+ * when multiple buyers redeem the last voucher slot at the exact same millisecond.
+ * Falls back safely if Migration #11 has not yet been applied.
+ */
+export async function claimVoucherAtomically(
+  code: string,
+): Promise<{ claimed: boolean; usedFallback?: boolean }> {
+  const cleanCode = code.trim().toUpperCase();
+  if (!cleanCode || !configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { claimed: true, usedFallback: true };
+  }
+  const { data, error } = await serviceClient().rpc("claim_promo_voucher", {
+    p_code: cleanCode,
+  });
+  if (error) {
+    // Graceful compatibility if Migration #11 RPC is not yet installed on remote DB
+    if (error.code === "42883" || error.code === "PGRST202") {
+      return { claimed: true, usedFallback: true };
+    }
+    throw error;
+  }
+  const rows = Array.isArray(data) ? data : data ? [data] : [];
+  return { claimed: rows.length > 0 };
+}
+
+/**
+ * Compensating Saga transaction: restores 1 voucher quota slot if order creation
+ * or checkout fails after `claimVoucherAtomically` succeeded.
+ */
+export async function releaseVoucherAtomically(code: string): Promise<void> {
+  const cleanCode = code.trim().toUpperCase();
+  if (!cleanCode || !configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return;
+  }
+  try {
+    await serviceClient().rpc("release_promo_voucher", { p_code: cleanCode });
+  } catch {
+    // Best-effort compensating rollback
+  }
 }
 
 export function publicTurnstileSiteKey(): string {

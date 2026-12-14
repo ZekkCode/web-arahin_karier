@@ -14,7 +14,10 @@ import {
 } from "@/lib/impact";
 import { exportDraft, resolveDocument } from "@/lib/exports";
 import { getSystemFontAvailability } from "@/lib/fonts";
+import { getRequestId } from "@/lib/observability";
+import { liveOrderLoadShedder } from "@/lib/order-fsm";
 import { generatePdf } from "@/lib/pdf";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
 import {
   application,
   blankProfile,
@@ -35,9 +38,11 @@ import {
 import {
   answer,
   checkOrigin,
+  claimVoucherAtomically,
   getGoogleIntegrationConfig,
   invalidatePublicCmsCache,
   Problem,
+  releaseVoucherAtomically,
   serviceClient,
   session,
   settings,
@@ -316,10 +321,50 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const requestId = getRequestId(request);
+  let releaseOrderSlot: (() => void) | null = null;
   try {
     checkOrigin(request);
     const cmd = input.parse(await request.json());
     const { db, user, owner } = await session();
+    if (cmd.op === "order") {
+      const userLimit = await checkRateLimitAsync(
+        `workspace:order:${user.id}`,
+        10,
+        5 * 60_000,
+      );
+      if (!userLimit.allowed) {
+        return NextResponse.json(
+          { error: "RATE_LIMITED" },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(userLimit.retryAfterSec),
+              "x-request-id": requestId,
+            },
+          },
+        );
+      }
+      releaseOrderSlot = liveOrderLoadShedder.acquire();
+    } else if (cmd.op === "ai") {
+      const aiLimit = await checkRateLimitAsync(
+        `workspace:ai:${user.id}`,
+        30,
+        60_000,
+      );
+      if (!aiLimit.allowed) {
+        return NextResponse.json(
+          { error: "RATE_LIMITED" },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(aiLimit.retryAfterSec),
+              "x-request-id": requestId,
+            },
+          },
+        );
+      }
+    }
     const isAdmin = [
       "order-open",
       "order-confirm",
@@ -610,6 +655,7 @@ export async function POST(request: Request) {
         let appliedVoucherCode: string | null = null;
         let discountAmount = 0;
         let nextVoucherUsedCount: number | null = null;
+        let voucherClaimedAtomically = false;
         if (cmd.voucherCode && cmd.voucherCode.trim()) {
           const normalizedCode = cmd.voucherCode.trim().toUpperCase();
           const { data: voucherRow } = await server
@@ -645,28 +691,46 @@ export async function POST(request: Request) {
           (!effectiveManualInstructions || !cmd.reference)
         )
           throw new Problem(400, "MANUAL_SETUP");
-        const row = requireData(
-          await server
-            .from("orders")
-            .insert({
-              user_id: user.id,
-              product: cmd.product,
-              language: cmd.language,
-              brief: cmd.brief,
-              amount,
-              voucher_code: appliedVoucherCode,
-              discount_amount: discountAmount,
-              payment: cmd.payment,
-              payment_reference: cmd.payment === "manual" ? cmd.reference : "",
-              entitlement,
-              request_id: cmd.requestId ?? null,
-            })
-            .select(
-              "id,product,payment,status,paid_at,amount,brief,language,payment_reference,delivery,checkout_url,checkout_expires_at,created_at",
-            )
-            .single<Order>(),
-        );
-        if (appliedVoucherCode && nextVoucherUsedCount !== null) {
+
+        // Atomic Compare-And-Swap voucher claim before inserting order (eliminates TOCTOU race condition)
+        if (appliedVoucherCode) {
+          const claim = await claimVoucherAtomically(appliedVoucherCode);
+          if (!claim.claimed) {
+            throw new Problem(409, "VOUCHER_EXHAUSTED");
+          }
+          voucherClaimedAtomically = !claim.usedFallback;
+        }
+
+        let row: Order;
+        try {
+          row = requireData(
+            await server
+              .from("orders")
+              .insert({
+                user_id: user.id,
+                product: cmd.product,
+                language: cmd.language,
+                brief: cmd.brief,
+                amount,
+                voucher_code: appliedVoucherCode,
+                discount_amount: discountAmount,
+                payment: cmd.payment,
+                payment_reference: cmd.payment === "manual" ? cmd.reference : "",
+                entitlement,
+                request_id: cmd.requestId ?? null,
+              })
+              .select(
+                "id,product,payment,status,paid_at,amount,brief,language,payment_reference,delivery,checkout_url,checkout_expires_at,created_at",
+              )
+              .single<Order>(),
+          );
+        } catch (insertErr) {
+          if (voucherClaimedAtomically && appliedVoucherCode) {
+            await releaseVoucherAtomically(appliedVoucherCode);
+          }
+          throw insertErr;
+        }
+        if (appliedVoucherCode && !voucherClaimedAtomically && nextVoucherUsedCount !== null) {
           await server
             .from("promo_vouchers")
             .update({
@@ -674,6 +738,8 @@ export async function POST(request: Request) {
               updated_at: new Date().toISOString(),
             })
             .eq("code", appliedVoucherCode);
+        }
+        if (appliedVoucherCode) {
           invalidatePublicCmsCache();
         }
         if (cmd.draftId) {
@@ -884,7 +950,9 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return answer(error);
+    return answer(error, requestId);
+  } finally {
+    releaseOrderSlot?.();
   }
 }
 

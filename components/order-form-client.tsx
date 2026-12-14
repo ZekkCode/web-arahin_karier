@@ -477,7 +477,17 @@ export function OrderFormClient({
                 "Verifikasi keamanan kedaluwarsa. Muat ulang kotak verifikasi lalu kirim lagi.",
                 "Security check expired. Refresh the verification box and submit again.",
               )
-            : payload.error === "RATE_LIMITED"
+            : payload.error === "VOUCHER_EXHAUSTED"
+              ? t(
+                  "Kuota voucher promo baru saja habis. Hapus kode voucher lalu kirim ulang.",
+                  "This promo voucher just ran out. Remove the voucher code and submit again.",
+                )
+              : payload.error === "ORDER_BUSY"
+                ? t(
+                    "Antrean order sedang sangat padat. Tunggu 3 detik lalu klik kirim lagi.",
+                    "Order queue is very busy right now. Wait 3 seconds and submit again.",
+                  )
+                : payload.error === "RATE_LIMITED"
             ? t(
                 "Pengiriman terlalu berdekatan. Tunggu beberapa menit lalu kirim ulang.",
                 "Too many submissions in a short time. Wait a few minutes and retry.",

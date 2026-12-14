@@ -130,3 +130,59 @@ export async function notifyOpsAlert(
     return false;
   }
 }
+
+/**
+ * Dedicated real-time order notification webhook (`ORDER_ALERT_WEBHOOK_URL`)
+ * separated from error alerts so operations team receives instant pings on
+ * Discord/Slack/Telegram whenever a new live order arrives (zero PII leaked).
+ */
+export async function notifyNewOrderEvent(details: {
+  trackingCode: string;
+  clientAlias: string;
+  productName: string;
+  targetRole: string;
+  totalIdr: number;
+  voucherCode?: string;
+  source: string;
+}): Promise<boolean> {
+  const webhookUrl = process.env.ORDER_ALERT_WEBHOOK_URL?.trim();
+  if (!webhookUrl || !/^https:\/\//i.test(webhookUrl)) {
+    return false;
+  }
+
+  const formattedTotal = `Rp${Math.max(0, Math.round(details.totalIdr)).toLocaleString("id-ID")}`;
+  const lines = [
+    `[ORDER BARU | Arahin Karier] ${details.trackingCode}`,
+    `- Klien: ${details.clientAlias}`,
+    `- Paket: ${details.productName}`,
+    `- Target Posisi: ${details.targetRole || "-"}`,
+    `- Estimasi Total: ${formattedTotal}${details.voucherCode ? ` (Voucher: ${details.voucherCode})` : ""}`,
+    `- Sumber: ${details.source}`,
+  ];
+  const text = lines.join("\n");
+
+  const telegramChatId =
+    process.env.ORDER_ALERT_TELEGRAM_CHAT_ID?.trim() ||
+    process.env.ALERT_TELEGRAM_CHAT_ID?.trim();
+  const isTelegram = /api\.telegram\.org\/bot/i.test(webhookUrl);
+  const isDiscord = /discord(app)?\.com\/api\/webhooks/i.test(webhookUrl);
+
+  const payload =
+    isTelegram && telegramChatId
+      ? { chat_id: telegramChatId, text }
+      : isDiscord
+        ? { content: text.slice(0, 1900) }
+        : { text, event: "new_order", details };
+
+  try {
+    const res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(3000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

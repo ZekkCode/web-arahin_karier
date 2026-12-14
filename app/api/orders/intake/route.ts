@@ -25,6 +25,7 @@ import {
   publicServiceConfig,
   recordAuditEvent,
   serviceClient,
+  verifyTurnstile,
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
 import { pushPayloadToGoogleSheet } from "@/lib/sheet-sync";
@@ -100,6 +101,9 @@ export async function POST(request: Request) {
           },
         );
       }
+      await verifyTurnstile(
+        typeof raw.turnstileToken === "string" ? raw.turnstileToken : "",
+      );
     }
 
     // Idempotency-Key deduplication: prevents duplicate orders on double-click or flaky retries

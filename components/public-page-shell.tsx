@@ -157,6 +157,9 @@ export function PublicPageShell({
           <Link href="/templates" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
             {t("Template ATS", "ATS Templates")}
           </Link>
+          <Link href="/contoh-cv" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
+            {t("Contoh CV ATS", "ATS CV Examples")}
+          </Link>
           <Link href="/pricing" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
             {t("Harga & Paket", "Pricing & Plans")}
           </Link>
@@ -208,6 +211,7 @@ export function PublicPageShell({
           >
             <Link href="/pricing" prefetch={false}>{t("Harga", "Pricing")}</Link>
             <Link href="/templates" prefetch={false}>{t("Template", "Templates")}</Link>
+            <Link href="/contoh-cv" prefetch={false}>{t("Contoh CV ATS", "CV Examples")}</Link>
             <Link href="/services" prefetch={false}>{t("Jasa CV", "CV Service")}</Link>
             <Link href="/order-form" prefetch={false}>{t("Form Data CV", "CV Intake Form")}</Link>
             <Link href="/track" prefetch={false}>{t("Lacak Pesanan", "Track Order")}</Link>

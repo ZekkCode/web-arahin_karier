@@ -3,12 +3,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CircuitOpenError, createCircuitBreaker } from "../lib/circuit-breaker";
+import { CV_ROLE_EXAMPLES } from "../lib/cv-examples";
 import {
   clearIdempotencyMemoryForTest,
   getIdempotentResponse,
   normalizeIdempotencyKey,
   setIdempotentResponse,
 } from "../lib/idempotency";
+import { renderPaper } from "../lib/paper";
 
 test("Circuit breaker transitions closed -> open -> half_open -> closed cleanly", async () => {
   const breaker = createCircuitBreaker({
@@ -111,4 +113,46 @@ test("Startup reliability guards: proxy SEO exclusions, Redis webhook limiter, V
     nextConfig.includes("va.vercel-scripts.com"),
     "CSP must permit Vercel Analytics & Speed Insights scripts",
   );
+
+  // Unified Turnstile verification across auth & public order intake
+  const intakeSrc = readFileSync(
+    join(root, "app", "api", "orders", "intake", "route.ts"),
+    "utf8",
+  );
+  assert.ok(
+    intakeSrc.includes("verifyTurnstile("),
+    "/api/orders/intake must verify Cloudflare Turnstile when configured",
+  );
+  for (const rel of [
+    ["app", "page.tsx"],
+    ["app", "login", "page.tsx"],
+    ["app", "register", "page.tsx"],
+    ["app", "order-form", "page.tsx"],
+  ]) {
+    const src = readFileSync(join(root, ...rel), "utf8");
+    assert.ok(
+      src.includes("publicTurnstileSiteKey()"),
+      `${rel.join("/")} must use unified publicTurnstileSiteKey()`,
+    );
+  }
+});
+
+test("Programmatic SEO /contoh-cv examples render valid A4 previews with zero em-dash/en-dash", () => {
+  assert.ok(CV_ROLE_EXAMPLES.length >= 6, "Must ship at least 6 role CV examples");
+  const slugs = new Set<string>();
+  for (const ex of CV_ROLE_EXAMPLES) {
+    assert.ok(!slugs.has(ex.slug), `Duplicate slug: ${ex.slug}`);
+    slugs.add(ex.slug);
+    assert.ok(ex.seoTitle.length <= 60, `SEO title too long for ${ex.slug}`);
+    assert.ok(
+      ex.seoDescription.length <= 160,
+      `SEO description too long for ${ex.slug}`,
+    );
+    const html = renderPaper(ex.document, undefined, { preview: true });
+    assert.ok(html.includes("paper-doc"), `Rendered HTML missing paper-doc for ${ex.slug}`);
+    assert.ok(!html.includes("<h1>"), `Preview must not emit duplicate <h1> for ${ex.slug}`);
+    const serialized = JSON.stringify(ex);
+    assert.equal(serialized.includes("\u2014"), false, `Em-dash found in ${ex.slug}`);
+    assert.equal(serialized.includes("\u2013"), false, `En-dash found in ${ex.slug}`);
+  }
 });

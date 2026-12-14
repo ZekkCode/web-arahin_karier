@@ -16,7 +16,8 @@
 | **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3dae535` |
 | **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | `0fd1842` |
 | **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | `8e4deac` |
-| **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | current |
+| **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | `c98c1ca` |
+| **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`): Penyeragaman `publicTurnstileSiteKey()` di `/`, `/login`, `/register`, `/order-form` + verifikasi `verifyTurnstile()` di `POST /api/orders/intake`; pembangunan Pusat Contoh CV ATS (`/contoh-cv`) dan 6 halaman peran pre-rendered A4 (`/contoh-cv/[slug]`) lengkap dengan keyword ATS, tips HRD, FAQ JSON-LD, internal linking footer, & 18 URL kanonik di `sitemap.xml` | **LIVE (PASS)** | current |
 
 ---
 
@@ -134,6 +135,15 @@
 - **Product Analytics & Real User Monitoring (`app/layout.tsx`, `next.config.ts`):**
   - Memasang `@vercel/analytics` dan `@vercel/speed-insights` untuk memantau funnel pengunjung dan Core Web Vitals (LCP, INP, CLS) pengguna asli, disertai pembaruan allowlist CSP (`va.vercel-scripts.com`, `vitals.vercel-insights.com`).
 
+### 4.8 Cloudflare Turnstile Terpadu & Programmatic SEO (`/contoh-cv`) (Sprint 8)
+- **Cloudflare Turnstile Terpadu (`lib/server.ts`, `app/order-form/page.tsx`, `components/order-form-client.tsx`, `app/api/orders/intake/route.ts`):**
+  - Helper tunggal `publicTurnstileSiteKey()` membaca `NEXT_PUBLIC_TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY` secara konsisten di `/`, `/login`, `/register`, dan `/order-form` (otomatis nonaktif di `loopback()`).
+  - `POST /api/orders/intake` memanggil `verifyTurnstile()` pada kiriman web publik (bukan webhook Google Form) untuk memblokir bot spam terdistribusi sebelum menyentuh database maupun Google Sheet.
+- **Programmatic SEO Pusat Contoh CV ATS (`lib/cv-examples.ts`, `app/contoh-cv/page.tsx`, `app/contoh-cv/[slug]/page.tsx`, `app/sitemap.ts`):**
+  - 1 halaman hub (`/contoh-cv`) + 6 halaman posisi pre-rendered (`generateStaticParams`): `fresh-graduate-admin`, `frontend-developer`, `magang-bumn`, `customer-service`, `digital-marketing`, dan `beasiswa-lpdp`.
+  - Setiap halaman merender pratinjau A4 satu kolom asli menggunakan `renderPaper(..., { preview: true })`, daftar keyword ATS, 3 tips rekruter, FAQ terstruktur (`FAQPage` + `BreadcrumbList` JSON-LD), tautan internal antar posisi, serta CTA langsung ke Editor Gratis dan Form Jasa CV.
+  - Seluruh 7 URL baru terdaftar di `app/sitemap.ts` (total **18 URL kanonik publik**) dan terhubung dari footer/mobile drawer (`components/public-page-shell.tsx`).
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -151,6 +161,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 25/25 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, circuit breaker, idempotency key, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
+3. `npm test` -> 26/26 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, Turnstile terpadu, 6 contoh CV SEO A4, circuit breaker, idempotency key, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthPageClient } from "@/components/auth-page-client";
 import { safeInternalPath } from "@/lib/intent";
 import { buildPageMetadata } from "@/lib/seo";
-import { configured, sessionClient } from "@/lib/server";
+import { configured, publicTurnstileSiteKey, sessionClient } from "@/lib/server";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Daftar Akun Gratis",
@@ -40,7 +40,7 @@ export default async function RegisterPage({
       nextPath={nextPath}
       setupMode={setupMode}
       googleEnabled={process.env.GOOGLE_LOGIN_ENABLED === "true"}
-      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ""}
+      turnstileSiteKey={publicTurnstileSiteKey()}
     />
   );
 }

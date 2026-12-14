@@ -8,6 +8,7 @@ import {
   getGoogleIntegrationConfig,
   getPublicCmsData,
   publicServiceConfig,
+  publicTurnstileSiteKey,
   sessionClient,
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
@@ -100,6 +101,7 @@ export default async function OrderFormPage({
         serviceEstimate={svcCfg.estimate || "1-2 hari kerja"}
         whatsappNumber={svcCfg.whatsappNumber}
         googleFormUrl={googleFormUrl}
+        turnstileSiteKey={publicTurnstileSiteKey()}
       />
     </>
   );

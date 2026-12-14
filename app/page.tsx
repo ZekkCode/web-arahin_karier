@@ -8,8 +8,8 @@ import {
   configured,
   getPublicCmsData,
   getPublicImpactSummary,
-  loopback,
   publicServiceConfig,
+  publicTurnstileSiteKey,
 } from "@/lib/server";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -107,7 +107,7 @@ export default async function Home({
       <App
         initialLang={lang}
         google={process.env.GOOGLE_LOGIN_ENABLED === "true"}
-        turnstile={loopback() ? "" : process.env.TURNSTILE_SITE_KEY || ""}
+        turnstile={publicTurnstileSiteKey()}
         hasSessionHint={hasSessionHint}
         wantsWorkspace={wantsWorkspace}
         setupMode={setupMode}

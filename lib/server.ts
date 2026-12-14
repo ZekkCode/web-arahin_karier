@@ -694,6 +694,15 @@ export async function session(requireOwner = false) {
   return { db, user, owner };
 }
 
+export function publicTurnstileSiteKey(): string {
+  if (loopback()) return "";
+  return (
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+    process.env.TURNSTILE_SITE_KEY?.trim() ||
+    ""
+  );
+}
+
 export async function verifyTurnstile(token: string) {
   if (loopback()) return;
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();

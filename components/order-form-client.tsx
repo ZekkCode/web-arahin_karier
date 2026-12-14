@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -70,6 +71,23 @@ type AppliedVoucher = {
   noteEn: string;
 };
 
+type TurnstileApi = {
+  render: (
+    element: HTMLElement,
+    options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      "expired-callback": () => void;
+      "error-callback": () => void;
+    },
+  ) => string;
+  remove?: (id: string) => void;
+  reset?: (id: string) => void;
+};
+
+const getTurnstile = () =>
+  (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+
 export function OrderFormClient({
   initialLang,
   initialSignedIn,
@@ -81,6 +99,7 @@ export function OrderFormClient({
   serviceEstimate,
   whatsappNumber,
   googleFormUrl,
+  turnstileSiteKey = "",
 }: {
   initialLang: Locale;
   initialSignedIn: boolean;
@@ -92,6 +111,7 @@ export function OrderFormClient({
   serviceEstimate: string;
   whatsappNumber: string;
   googleFormUrl: string;
+  turnstileSiteKey?: string;
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [signedIn, setSignedIn] = useState(initialSignedIn);
@@ -115,7 +135,34 @@ export function OrderFormClient({
     null,
   );
   const [result, setResult] = useState<SubmitResult | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileLoaded, setTurnstileLoaded] = useState(false);
+  const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string>("");
   const idempotencyKeyRef = useRef<string>("");
+  const showTurnstile =
+    Boolean(turnstileSiteKey) &&
+    !result &&
+    (form.mode === "quick" || step === 5);
+
+  useEffect(() => {
+    if (!showTurnstile || !turnstileLoaded || !turnstileBoxRef.current) return;
+    const api = getTurnstile();
+    if (!api) return;
+    const box = turnstileBoxRef.current;
+    box.innerHTML = "";
+    const widgetId = api.render(box, {
+      sitekey: turnstileSiteKey,
+      callback: (token) => setTurnstileToken(token),
+      "expired-callback": () => setTurnstileToken(""),
+      "error-callback": () => setTurnstileToken(""),
+    });
+    turnstileWidgetIdRef.current = widgetId;
+    return () => {
+      if (widgetId) api.remove?.(widgetId);
+      turnstileWidgetIdRef.current = "";
+    };
+  }, [showTurnstile, turnstileLoaded, turnstileSiteKey]);
 
   function getOrCreateIdempotencyKey(): string {
     if (!idempotencyKeyRef.current) {
@@ -385,6 +432,15 @@ export function OrderFormClient({
       if (form.mode === "full") setStep(1);
       return;
     }
+    if (turnstileSiteKey && !turnstileToken) {
+      setErrorMsg(
+        t(
+          "Tunggu verifikasi keamanan selesai sebelum mengirim pesanan.",
+          "Wait for the security verification check before submitting.",
+        ),
+      );
+      return;
+    }
 
     setBusy(true);
     setErrorMsg("");
@@ -404,12 +460,24 @@ export function OrderFormClient({
           },
           hp,
           idempotencyKey,
+          turnstileToken,
         }),
       });
       const payload = (await res.json()) as SubmitResult & { error?: string };
       if (!res.ok || !payload.trackingCode) {
+        if (payload.error === "TURNSTILE") {
+          setTurnstileToken("");
+          if (turnstileWidgetIdRef.current) {
+            getTurnstile()?.reset?.(turnstileWidgetIdRef.current);
+          }
+        }
         setErrorMsg(
-          payload.error === "RATE_LIMITED"
+          payload.error === "TURNSTILE"
+            ? t(
+                "Verifikasi keamanan kedaluwarsa. Muat ulang kotak verifikasi lalu kirim lagi.",
+                "Security check expired. Refresh the verification box and submit again.",
+              )
+            : payload.error === "RATE_LIMITED"
             ? t(
                 "Pengiriman terlalu berdekatan. Tunggu beberapa menit lalu kirim ulang.",
                 "Too many submissions in a short time. Wait a few minutes and retry.",
@@ -488,6 +556,15 @@ export function OrderFormClient({
       activeNav="order-form"
       onLangChange={setLang}
     >
+      {turnstileSiteKey && (
+        <Script
+          id="turnstile-intake"
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          strategy="afterInteractive"
+          onLoad={() => setTurnstileLoaded(true)}
+          onReady={() => setTurnstileLoaded(true)}
+        />
+      )}
       <header className="intake-header">
         <div className="landing-inner intake-header-inner">
           <div className="intake-header-copy">
@@ -1690,6 +1767,13 @@ export function OrderFormClient({
                     </span>
                   )}
 
+                  {showTurnstile && (
+                    <div
+                      ref={turnstileBoxRef}
+                      className="intake-turnstile-box"
+                      aria-label={t("Verifikasi keamanan", "Security verification")}
+                    />
+                  )}
                   {form.mode === "full" && step < 5 ? (
                     <button
                       key="btn-next-step"
@@ -1705,7 +1789,7 @@ export function OrderFormClient({
                       key="btn-submit-intake"
                       type="submit"
                       className="btn-tactile"
-                      disabled={busy}
+                      disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
                     >
                       <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                       <span>

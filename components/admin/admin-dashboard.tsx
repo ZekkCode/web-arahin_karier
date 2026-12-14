@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { canManageRoles, hasAdminPermission } from "@/lib/admin-auth";
+import { ExternalLink, RefreshCw } from "lucide-react";
+import { hasAdminPermission } from "@/lib/admin-auth";
 import type { AdminRole } from "@/lib/cms";
 import type { FeatureFlag } from "@/lib/feature-flags";
 import { tr, type Locale } from "@/lib/model";
@@ -42,6 +42,8 @@ type OverviewPayload = {
   featureFlags?: FeatureFlag[];
 };
 
+type OverviewTab = "activity" | "flags" | "system";
+
 export function AdminDashboard({
   lang,
   role,
@@ -53,6 +55,7 @@ export function AdminDashboard({
   setupMode?: boolean;
   recapLinks: AdminOrderRecapLinks;
 }) {
+  const [tab, setTab] = useState<OverviewTab>("activity");
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [busy, setBusy] = useState(true);
   const [savingFlag, setSavingFlag] = useState(false);
@@ -60,54 +63,6 @@ export function AdminDashboard({
   const [error, setError] = useState("");
   const canEditFlags = hasAdminPermission(role, "integrations:write");
   const t = (id: string, en: string) => tr(lang, id, en);
-
-  async function saveFeatureFlag(flag: FeatureFlag) {
-    setSavingFlag(true);
-    setToastMsg("");
-    try {
-      const res = await fetch("/api/admin/flags", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          key: flag.key,
-          enabled: flag.enabled,
-          rollout_percent: flag.rollout_percent,
-        }),
-      });
-      if (!res.ok) {
-        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-        setToastMsg(
-          errBody.error === "MIGRATION_12_REQUIRED"
-            ? t(
-                "Gagal: jalankan Migrasi SQL #12 (feature_flags) di Supabase terlebih dahulu.",
-                "Failed: run SQL Migration #12 (feature_flags) in Supabase first.",
-              )
-            : t("Gagal menyimpan Feature Flag.", "Failed to save Feature Flag."),
-        );
-        return;
-      }
-      setData((prev) =>
-        prev
-          ? {
-              ...prev,
-              featureFlags: (prev.featureFlags ?? []).map((item) =>
-                item.key === flag.key ? flag : item,
-              ),
-            }
-          : prev,
-      );
-      setToastMsg(
-        t(
-          `Flag "${flag.label_id}" tersimpan (${flag.enabled ? `Aktif ${flag.rollout_percent}%` : "Nonaktif"}).`,
-          `Flag "${flag.label_en}" saved (${flag.enabled ? `On ${flag.rollout_percent}%` : "Off"}).`,
-        ),
-      );
-    } catch {
-      setToastMsg(t("Gagal terhubung ke server.", "Failed to reach server."));
-    } finally {
-      setSavingFlag(false);
-    }
-  }
 
   const fetchOverview = useCallback(async () => {
     const res = await fetch("/api/admin/overview", { cache: "no-store" });
@@ -152,15 +107,65 @@ export function AdminDashboard({
     };
   }, [fetchOverview, lang]);
 
+  async function saveFeatureFlag(flag: FeatureFlag) {
+    setSavingFlag(true);
+    setToastMsg("");
+    try {
+      const res = await fetch("/api/admin/flags", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: flag.key,
+          enabled: flag.enabled,
+          rollout_percent: flag.rollout_percent,
+        }),
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+        setToastMsg(
+          errBody.error === "MIGRATION_12_REQUIRED"
+            ? t(
+                "Gagal: jalankan Migrasi SQL #12 (feature_flags) di Supabase dulu.",
+                "Failed: run SQL Migration #12 (feature_flags) in Supabase first.",
+              )
+            : t("Gagal menyimpan Feature Flag.", "Failed to save Feature Flag."),
+        );
+        return;
+      }
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              featureFlags: (prev.featureFlags ?? []).map((item) =>
+                item.key === flag.key ? flag : item,
+              ),
+            }
+          : prev,
+      );
+      setToastMsg(
+        t(
+          `"${flag.label_id}" tersimpan (${flag.enabled ? `Aktif ${flag.rollout_percent}%` : "Nonaktif"}).`,
+          `"${flag.label_en}" saved (${flag.enabled ? `On ${flag.rollout_percent}%` : "Off"}).`,
+        ),
+      );
+    } catch {
+      setToastMsg(t("Gagal terhubung ke server.", "Failed to reach server."));
+    } finally {
+      setSavingFlag(false);
+    }
+  }
+
+  const activeFlagsCount = (data?.featureFlags ?? []).filter((f) => f.enabled).length;
+
   return (
     <div>
       <div className="admin-page-head">
         <div>
-          <h1>{t("Ringkasan Admin", "Admin Overview")}</h1>
+          <h1>{t("Ringkasan", "Overview")}</h1>
           <p className="admin-page-sub">
             {t(
-              "Pantau pesanan masuk, konten CMS live, dan riwayat aktivitas tim.",
-              "Track incoming orders, live CMS content, and team audit logs.",
+              "Pesanan aktif, performa server, dan saklar fitur dalam satu tampilan ringkas.",
+              "Active orders, server health, and feature controls in one compact view.",
             )}
           </p>
         </div>
@@ -170,7 +175,7 @@ export function AdminDashboard({
           onClick={() => void refresh()}
           disabled={busy}
         >
-          <RefreshCw size={14} aria-hidden="true" />
+          <RefreshCw size={13} aria-hidden="true" />
           <span>{t("Muat ulang", "Refresh")}</span>
         </button>
       </div>
@@ -181,249 +186,262 @@ export function AdminDashboard({
         </div>
       )}
 
-      <div className="admin-kpi-grid">
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Total Pesanan", "Total Orders")}
+      {/* Single flat 4-column metric strip (replaces 8+4 oversized boxes) */}
+      <div className="admin-kpi-strip">
+        <div className="admin-kpi-cell">
+          <span className="admin-kpi-label">{t("Pesanan Aktif", "Active Orders")}</span>
+          <strong className="admin-kpi-value">{data?.kpis.pendingOrders ?? 0}</strong>
+          <span className="admin-kpi-meta">
+            {data?.kpis.totalOrders ?? 0} {t("total masuk", "total")}
           </span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.totalOrders ?? 0}
-          </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Pesanan Aktif", "Pending Orders")}
-          </span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.pendingOrders ?? 0}
-          </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Omzet Terkonfirmasi", "Confirmed Revenue")}
-          </span>
+        </div>
+        <div className="admin-kpi-cell">
+          <span className="admin-kpi-label">{t("Omzet Masuk", "Confirmed Revenue")}</span>
           <strong className="admin-kpi-value">
             {formatRupiahCompact(data?.kpis.paidRevenue ?? 0, lang)}
           </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Total Ekspor PDF", "Total PDF Exports")}
+          <span className="admin-kpi-meta">{t("terkonfirmasi", "paid")}</span>
+        </div>
+        <div className="admin-kpi-cell">
+          <span className="admin-kpi-label">{t("Ekspor PDF", "PDF Exports")}</span>
+          <strong className="admin-kpi-value">{data?.kpis.totalExports ?? 0}</strong>
+          <span className="admin-kpi-meta">
+            {data?.kpis.adminCount ?? 1} {t("admin aktif", "admins")}
           </span>
+        </div>
+        <div className="admin-kpi-cell">
+          <span className="admin-kpi-label">{t("Status Server", "Server Health")}</span>
           <strong className="admin-kpi-value">
-            {data?.kpis.totalExports ?? 0}
+            {data?.slo ? `${data.slo.availabilityPercent}%` : "100%"}
           </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Testimoni Tayang", "Live Testimonials")}
+          <span className="admin-kpi-meta">
+            {data?.slo
+              ? `${data.slo.region} · ${data.slo.circuits.googleAppsScript}`
+              : "sin1 · ready"}
           </span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.publishedTestimonials ?? 0}
-          </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">{t("FAQ Tayang", "Live FAQs")}</span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.publishedFaqs ?? 0}
-          </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">
-            {t("Logo Perusahaan", "Company Logos")}
-          </span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.publishedCompanies ?? 0}
-          </strong>
-        </article>
-        <article className="admin-kpi-card">
-          <span className="admin-kpi-label">{t("Tim Admin", "Admin Team")}</span>
-          <strong className="admin-kpi-value">
-            {data?.kpis.adminCount ?? 1}
-          </strong>
-        </article>
+        </div>
       </div>
 
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>{t("Pintasan Modul CRUD", "CRUD Module Shortcuts")}</h2>
-        </div>
-        <div className="admin-actions-row" style={{ marginTop: 0 }}>
-          {hasAdminPermission(role, "content:read") && (
-            <Link href="/admin-ak/content" className="admin-mini-btn is-primary">
-              {t("Kelola Konten & CMS", "Manage Content & CMS")}
-            </Link>
-          )}
-          {hasAdminPermission(role, "orders:read") && (
-            <Link href="/admin-ak/orders" className="admin-mini-btn">
-              {t("Kelola Pesanan & Dampak", "Manage Orders & Impact")}
-            </Link>
-          )}
-          {canManageRoles(role) && (
-            <Link href="/admin-ak/team" className="admin-mini-btn">
-              {t("Kelola Tim & Role", "Manage Team & Roles")}
-            </Link>
-          )}
-        </div>
-      </section>
+      {/* Focused 3-tab switcher so every view fits calmly in 1 screen */}
+      <div className="admin-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "activity"}
+          className={tab === "activity" ? "admin-tab-btn is-active" : "admin-tab-btn"}
+          onClick={() => setTab("activity")}
+        >
+          {t("Aktivitas", "Activity")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "flags"}
+          className={tab === "flags" ? "admin-tab-btn is-active" : "admin-tab-btn"}
+          onClick={() => setTab("flags")}
+        >
+          {t("Kontrol Fitur", "Feature Flags")} ({activeFlagsCount}/
+          {data?.featureFlags?.length ?? 5})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "system"}
+          className={tab === "system" ? "admin-tab-btn is-active" : "admin-tab-btn"}
+          onClick={() => setTab("system")}
+        >
+          {t("Sistem & Link Sheet", "System & Links")}
+        </button>
+      </div>
 
-      <OrderRecapLinksCard
-        lang={lang}
-        role={role}
-        setupMode={setupMode}
-        links={recapLinks}
-      />
-
-      {data?.slo && (
-        <section className="admin-card">
-          <div className="admin-card-head">
-            <div>
-              <h2>{t("Kesehatan Sistem, SLO & Error Budget", "System Health, SLO & Error Budget")}</h2>
-              <p className="admin-page-sub" style={{ margin: "0.2rem 0 0" }}>
-                {t(
-                  `Target SLA ${data.slo.sloTargetPercent}% (budget ${data.slo.monthlyErrorBudgetMinutes} mnt/bln) · Region ${data.slo.region} · Pooler ${data.slo.poolerMode}`,
-                  `SLA Target ${data.slo.sloTargetPercent}% (${data.slo.monthlyErrorBudgetMinutes} min/mo budget) · Region ${data.slo.region} · Pooler ${data.slo.poolerMode}`,
-                )}
-              </p>
-            </div>
-            <span
-              className={`admin-status-badge ${
-                data.slo.errorBudgetRemainingPercent >= 50 ? "is-done" : "is-warn"
-              }`}
-            >
-              {data.slo.coldStartStatus === "warm"
-                ? t("Instance Warm", "Warm Instance")
-                : t("Baru Bangun (Cold)", "Cold Start")}
-            </span>
-          </div>
-          <div className="admin-kpi-grid" style={{ marginBottom: 0 }}>
-            <article className="admin-kpi-card">
-              <span className="admin-kpi-label">{t("Availability Window", "Window Availability")}</span>
-              <strong className="admin-kpi-value">{data.slo.availabilityPercent}%</strong>
-            </article>
-            <article className="admin-kpi-card">
-              <span className="admin-kpi-label">{t("Sisa Error Budget", "Error Budget Left")}</span>
-              <strong className="admin-kpi-value">{data.slo.errorBudgetRemainingPercent}%</strong>
-            </article>
-            <article className="admin-kpi-card">
-              <span className="admin-kpi-label">{t("Latensi p50 / p95", "Latency p50 / p95")}</span>
-              <strong className="admin-kpi-value">
-                {data.slo.latencyP50Ms}ms / {data.slo.latencyP95Ms}ms
-              </strong>
-            </article>
-            <article className="admin-kpi-card">
-              <span className="admin-kpi-label">{t("Circuit Breaker Sheet", "Sheet Circuit Breaker")}</span>
-              <strong className="admin-kpi-value">{data.slo.circuits.googleAppsScript}</strong>
-            </article>
-          </div>
-        </section>
-      )}
-
-      {data?.featureFlags && data.featureFlags.length > 0 && (
-        <section className="admin-card">
-          <div className="admin-card-head">
-            <div>
-              <h2>{t("Feature Flags & Canary Rollout", "Feature Flags & Canary Rollout")}</h2>
-              <p className="admin-page-sub" style={{ margin: "0.2rem 0 0" }}>
-                {t(
-                  "Saklar on/off fitur & persentase rilis bertahap (Canary 0-100%) tanpa redeploy kode.",
-                  "Runtime feature kill-switches and staged Canary rollout (0-100%) without redeploying.",
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="admin-recap-list">
-            {data.featureFlags.map((flag) => (
-              <div key={flag.key} className="admin-recap-row">
-                <div className="admin-recap-info">
-                  <strong className="admin-recap-title">
-                    {lang === "en" ? flag.label_en : flag.label_id}
-                  </strong>
-                  <p className="admin-recap-desc">
-                    <code>{flag.key}</code> · {flag.description_id}
-                  </p>
-                </div>
-                <div className="admin-row-actions">
-                  <label
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.35rem",
-                      fontSize: "0.78rem",
-                      fontWeight: 600,
-                    }}
-                  >
-                    <span>Canary:</span>
-                    <select
-                      disabled={!canEditFlags || savingFlag}
-                      value={flag.rollout_percent}
-                      onChange={(e) => {
-                        const nextPct = Number(e.target.value);
-                        void saveFeatureFlag({ ...flag, rollout_percent: nextPct });
-                      }}
-                    >
-                      <option value={0}>0%</option>
-                      <option value={10}>10%</option>
-                      <option value={25}>25%</option>
-                      <option value={50}>50%</option>
-                      <option value={100}>100%</option>
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    className={`admin-mini-btn ${flag.enabled ? "is-primary" : ""}`}
-                    disabled={!canEditFlags || savingFlag}
-                    onClick={() =>
-                      void saveFeatureFlag({ ...flag, enabled: !flag.enabled })
-                    }
-                  >
-                    {flag.enabled ? t("Aktif (ON)", "Enabled (ON)") : t("Nonaktif (OFF)", "Disabled (OFF)")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>{t("Riwayat Audit Terbaru", "Recent Audit Events")}</h2>
-        </div>
-        {!data || data.recentAudit.length === 0 ? (
-          <p className="admin-page-sub">
-            {t(
-              "Belum ada catatan aktivitas admin yang terekam.",
-              "No admin activity logged yet.",
+      {tab === "activity" && (
+        <>
+          <div className="admin-quick-bar">
+            {recapLinks.spreadsheetUrl && (
+              <a
+                href={recapLinks.spreadsheetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="admin-mini-btn is-primary"
+              >
+                <span>{t("Buka Google Sheet", "Open Google Sheet")}</span>
+                <ExternalLink size={12} aria-hidden="true" />
+              </a>
             )}
-          </p>
-        ) : (
+            {recapLinks.formPublicUrl && (
+              <a
+                href={recapLinks.formPublicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="admin-mini-btn"
+              >
+                <span>{t("Buka Form Pembeli", "Open Buyer Form")}</span>
+                <ExternalLink size={12} aria-hidden="true" />
+              </a>
+            )}
+            {hasAdminPermission(role, "orders:read") && (
+              <Link href="/admin-ak/orders" className="admin-mini-btn">
+                {t("Kelola Pesanan & /track", "Manage Orders & /track")}
+              </Link>
+            )}
+          </div>
+
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>{t("Aktivitas Terbaru", "Recent Activity")}</h2>
+              <span className="admin-kpi-meta">
+                {t("10 catatan terakhir", "Latest 10 events")}
+              </span>
+            </div>
+            {!data || data.recentAudit.length === 0 ? (
+              <p className="admin-page-sub">
+                {t("Belum ada aktivitas terekam.", "No activity logged yet.")}
+              </p>
+            ) : (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>{t("Waktu", "Time")}</th>
+                      <th>{t("Aksi", "Action")}</th>
+                      <th>{t("Entitas", "Entity")}</th>
+                      <th>{t("Referensi", "Ref")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.recentAudit.slice(0, 10).map((row) => (
+                      <tr key={row.id}>
+                        <td>{new Date(row.created_at).toLocaleString("id-ID")}</td>
+                        <td>
+                          <span className="admin-status-badge">{row.action}</span>
+                        </td>
+                        <td>{row.entity_type || (row.order_id ? "order" : "-")}</td>
+                        <td>{row.entity_id || row.order_id || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {tab === "flags" && (
+        <section className="admin-card">
+          <div className="admin-card-head">
+            <div>
+              <h2>{t("Saklar Fitur & Canary Rollout", "Feature Flags & Canary")}</h2>
+              <p className="admin-page-sub" style={{ margin: "0.15rem 0 0" }}>
+                {t(
+                  "Matikan atau atur persentase rilis fitur secara langsung tanpa deploy ulang.",
+                  "Toggle features or adjust Canary rollout % live without redeploying.",
+                )}
+              </p>
+            </div>
+          </div>
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>{t("Waktu", "Time")}</th>
-                  <th>{t("Aksi", "Action")}</th>
-                  <th>{t("Entitas", "Entity")}</th>
-                  <th>{t("Referensi", "Reference")}</th>
+                  <th>{t("Fitur", "Feature")}</th>
+                  <th>{t("Canary", "Canary")}</th>
+                  <th>{t("Status", "Status")}</th>
                 </tr>
               </thead>
               <tbody>
-                {data.recentAudit.map((row) => (
-                  <tr key={row.id}>
-                    <td>{new Date(row.created_at).toLocaleString("id-ID")}</td>
+                {(data?.featureFlags ?? []).map((flag) => (
+                  <tr key={flag.key}>
                     <td>
-                      <span className="admin-status-badge">{row.action}</span>
+                      <strong>{lang === "en" ? flag.label_en : flag.label_id}</strong>
+                      <div className="admin-kpi-meta">
+                        <code>{flag.key}</code> · {flag.description_id}
+                      </div>
                     </td>
-                    <td>{row.entity_type || (row.order_id ? "order" : "-")}</td>
-                    <td>{row.entity_id || row.order_id || "-"}</td>
+                    <td>
+                      <select
+                        className="admin-compact-select"
+                        disabled={!canEditFlags || savingFlag}
+                        value={flag.rollout_percent}
+                        onChange={(e) =>
+                          void saveFeatureFlag({
+                            ...flag,
+                            rollout_percent: Number(e.target.value),
+                          })
+                        }
+                      >
+                        <option value={0}>0%</option>
+                        <option value={10}>10%</option>
+                        <option value={25}>25%</option>
+                        <option value={50}>50%</option>
+                        <option value={100}>100%</option>
+                      </select>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={`admin-mini-btn ${flag.enabled ? "is-primary" : ""}`}
+                        disabled={!canEditFlags || savingFlag}
+                        onClick={() =>
+                          void saveFeatureFlag({ ...flag, enabled: !flag.enabled })
+                        }
+                      >
+                        {flag.enabled ? "ON" : "OFF"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </section>
+        </section>
+      )}
+
+      {tab === "system" && (
+        <>
+          {data?.slo && (
+            <div className="admin-kpi-strip" style={{ marginBottom: "1rem" }}>
+              <div className="admin-kpi-cell">
+                <span className="admin-kpi-label">{t("Target SLA", "SLA Target")}</span>
+                <strong className="admin-kpi-value">{data.slo.sloTargetPercent}%</strong>
+                <span className="admin-kpi-meta">
+                  {data.slo.monthlyErrorBudgetMinutes} {t("mnt/bln", "min/mo")}
+                </span>
+              </div>
+              <div className="admin-kpi-cell">
+                <span className="admin-kpi-label">{t("Sisa Error Budget", "Budget Left")}</span>
+                <strong className="admin-kpi-value">
+                  {data.slo.errorBudgetRemainingPercent}%
+                </strong>
+                <span className="admin-kpi-meta">{data.slo.poolerMode}</span>
+              </div>
+              <div className="admin-kpi-cell">
+                <span className="admin-kpi-label">{t("Latensi p50 / p95", "Latency p50 / p95")}</span>
+                <strong className="admin-kpi-value">
+                  {data.slo.latencyP50Ms} / {data.slo.latencyP95Ms}ms
+                </strong>
+                <span className="admin-kpi-meta">{data.slo.coldStartStatus}</span>
+              </div>
+              <div className="admin-kpi-cell">
+                <span className="admin-kpi-label">{t("Circuit Breaker", "Circuit Breaker")}</span>
+                <strong className="admin-kpi-value">
+                  {data.slo.circuits.googleAppsScript}
+                </strong>
+                <span className="admin-kpi-meta">
+                  AI: {data.slo.circuits.aiGateway}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <OrderRecapLinksCard
+            lang={lang}
+            role={role}
+            setupMode={setupMode}
+            links={recapLinks}
+          />
+        </>
+      )}
 
       <AdminToast
         lang={lang}

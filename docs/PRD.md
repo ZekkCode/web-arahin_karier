@@ -172,6 +172,7 @@
   - Perintah `npm run backup` mengekspor snapshot JSON seluruh tabel bisnis + checksum SHA-256 ke `private/backups/` (gitignored).
   - Runbook lengkap RPO/RTO, Blue-Green/Canary/Instant Rollback, serta catatan DNS **SPF, DKIM, dan DMARC** untuk `zakariamp.id`.
 - **Zero-Trust / Least Privilege Guard (`tests/sre-and-flags.test.ts`):** Menguji langsung di PGlite bahwa **100% dari 22 tabel `public`** mengaktifkan RLS (`0` tabel terbuka) dan role `anon` ditolak membaca `feature_flags`.
+- **Dashboard Ringkas 1-Layar (`components/admin/admin-dashboard.tsx`, `app/admin-ak/admin.css`):** Merampingkan `/admin-ak` dari 6 blok besar bertumpuk menjadi 1 strip 4 metrik utama (`Pesanan Aktif`, `Omzet Masuk`, `Ekspor PDF`, `Status Server`) + 3 tab terfokus (`Aktivitas`, `Kontrol Fitur`, `Sistem & Link Sheet`) serta skala tipografi/padding admin yang jauh lebih padat dan nyaman dibaca.
 
 ---
 

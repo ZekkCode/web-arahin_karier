@@ -172,7 +172,12 @@
   - Perintah `npm run backup` mengekspor snapshot JSON seluruh tabel bisnis + checksum SHA-256 ke `private/backups/` (gitignored).
   - Runbook lengkap RPO/RTO, Blue-Green/Canary/Instant Rollback, serta catatan DNS **SPF, DKIM, dan DMARC** untuk `zakariamp.id`.
 - **Zero-Trust / Least Privilege Guard (`tests/sre-and-flags.test.ts`):** Menguji langsung di PGlite bahwa **100% dari 22 tabel `public`** mengaktifkan RLS (`0` tabel terbuka) dan role `anon` ditolak membaca `feature_flags`.
-- **Dashboard Ringkas 1-Layar (`components/admin/admin-dashboard.tsx`, `app/admin-ak/admin.css`):** Merampingkan `/admin-ak` dari 6 blok besar bertumpuk menjadi 1 strip 4 metrik utama (`Pesanan Aktif`, `Omzet Masuk`, `Ekspor PDF`, `Status Server`) + 3 tab terfokus (`Aktivitas`, `Kontrol Fitur`, `Sistem & Link Sheet`) serta skala tipografi/padding admin yang jauh lebih padat dan nyaman dibaca.
+- **Dashboard Admin Ringkas 1-Layar (`components/admin/admin-dashboard.tsx`, `app/admin-ak/admin.css`):** Merampingkan `/admin-ak` dari 6 blok besar bertumpuk menjadi 1 strip 4 metrik utama (`Pesanan Aktif`, `Omzet Masuk`, `Ekspor PDF`, `Status Server`) + 3 tab terfokus (`Aktivitas`, `Kontrol Fitur`, `Sistem & Link Sheet`) serta skala tipografi/padding admin yang jauh lebih padat dan nyaman dibaca.
+- **Perampingan Workspace Member, Pemesanan, Billing, & Rangkai CV (`app/workspace.css`, `components/editor.tsx`, `components/operations.tsx`, `components/billing-page-client.tsx`, `app/globals.css`):**
+  - Seluruh aturan kepadatan workspace dikunci ketat dalam scope `.workspace-shell` / `.workspace-main` sehingga Landing Page (`components/landing.tsx`) dan Pop-up Promo (`components/promo-popup.tsx`) 100% tidak tersentuh.
+  - **Workspace Member (Dokumen, Bank Profil, Pelacak Lamaran):** Sidebar diperamping menjadi `196px`, padding konten turun dari `48px` menjadi `0.95rem 1.25rem`, strip ledger & statistik lamaran dibuat tipis dan padat, serta Bank Profil kini memiliki tombol Simpan langsung di header.
+  - **Pemesanan Member & `/billing`:** Tab kategori Jasa CV vs Langganan menggunakan segmented pill ringkas, stepper 4-tahap + kartu paket + kartu riwayat order dipadatkan, dan halaman `/billing` memakai strip kuota 4-kolom compact serta panel checkout/riwayat yang muat nyaman dalam 1 layar laptop.
+  - **Editor Rangkai CV:** Header sticky 1 baris menggabungkan judul, pill status simpan (`Tersimpan`/`Menyimpan...`), Skor ATS, dan tombol `Panduan`/`Simpan`/`Ekspor PDF`; kontrol `Template`, `Font`, `Ukuran`, dan `Bahasa` digabung dalam 1 baris 4-kolom rapi sehingga formulir Biodata & Pengalaman langsung terlihat di atas lipatan berdampingan dengan Pratinjau A4 dan Skor ATS yang lebih proporsional.
 
 ---
 

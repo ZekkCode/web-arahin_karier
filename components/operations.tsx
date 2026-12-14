@@ -1411,8 +1411,8 @@ export function Orders({
           {!data.owner && (
             <p className="muted">
               {t(
-                "Kelola pesanan Jasa CV (draf tersimpan, pembayaran, progres, dan unduhan PDF) atau lihat Langganan editor.",
-                "Manage your CV Service orders (saved drafts, payments, progress, and PDF downloads) or view Editor plans.",
+                "Kelola pesanan Jasa CV atau paket langganan editor.",
+                "Manage CV Service orders or editor subscription plans.",
               )}
             </p>
           )}

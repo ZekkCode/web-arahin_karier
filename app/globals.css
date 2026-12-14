@@ -5245,147 +5245,184 @@ input[type="checkbox"] {
   min-height: 44px;
 }
 
-/* Billing (/billing) */
+/* Billing (/billing) - Compact SaaS Layout */
+.billing-page-section {
+  padding: 1.45rem 0 2.5rem;
+}
 .billing-header-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.billing-header-row h1 {
+  font-size: 1.28rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.billing-header-row p {
+  margin-top: 0.2rem;
+  font-size: 0.81rem;
 }
 .billing-header-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.45rem;
+}
+.billing-header-actions .button {
+  min-height: 34px;
+  padding: 0.35rem 0.78rem;
+  font-size: 0.81rem;
 }
 .billing-local-banner {
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.8rem;
+  padding: 0.55rem 0.78rem;
 }
 .billing-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid #e2ebe6;
-  border-bottom: 1px solid #e2ebe6;
-  margin-bottom: 2rem;
+  background: var(--white);
+  border: 1px solid #dfe8e3;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 1.1rem;
 }
 .billing-kpi-card {
   background: transparent;
-  padding: 1.05rem 1.2rem;
+  padding: 0.65rem 0.85rem;
   display: grid;
-  gap: 0.24rem;
+  gap: 0.16rem;
   border-left: 1px solid #e6eee9;
 }
 .billing-kpi-card:first-child {
   border-left: 0;
-  padding-left: 0;
+}
+.billing-kpi-card > .muted:first-child {
+  font-size: 0.68rem;
+  font-weight: 680;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
 }
 .billing-kpi-card strong {
-  font-size: 1.38rem;
-  letter-spacing: -0.025em;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .billing-kpi-sub {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 .billing-main-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 1.35rem;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 0.95rem;
   align-items: start;
 }
 .billing-panel {
   background: var(--white);
-  border: 1px solid #d7e5de;
-  border-radius: 16px;
-  padding: 1.4rem;
+  border: 1px solid #dbe7e0;
+  border-radius: 11px;
+  padding: 1rem 1.1rem;
   display: grid;
-  gap: 1rem;
+  gap: 0.72rem;
+}
+.billing-panel h2 {
+  font-size: 0.96rem;
+  margin: 0;
+}
+.billing-panel > .muted {
+  font-size: 0.8rem;
+  margin: 0;
 }
 .billing-panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 .billing-plan-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.65rem;
 }
 .billing-plan-option {
   text-align: left;
-  padding: 1rem;
-  border-radius: 12px;
-  border: 1.5px solid #d2e2da;
+  padding: 0.72rem 0.82rem;
+  border-radius: 9px;
+  border: 1.5px solid #d5e4dc;
   background: var(--white);
   color: var(--ink);
   display: grid;
-  gap: 0.42rem;
+  gap: 0.25rem;
   cursor: pointer;
 }
 .billing-plan-option.is-selected {
   border-color: var(--blue);
   background: #f2fbf7;
-  box-shadow: 0 0 0 2px rgba(5, 122, 85, 0.14);
+  box-shadow: 0 0 0 1.5px rgba(5, 122, 85, 0.16);
 }
 .billing-plan-option-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.45rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
+  font-size: 0.86rem;
 }
 .billing-plan-price-row {
   display: flex;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 .billing-plan-price {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.08rem;
+  font-weight: 780;
 }
 .billing-plan-meta {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 .billing-checkout-form {
   display: grid;
-  gap: 1rem;
+  gap: 0.72rem;
 }
 .billing-method-group {
   border: 0;
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 0.55rem;
+  gap: 0.4rem;
 }
 .billing-method-group legend {
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 680;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.12rem;
 }
 .billing-method-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.55rem;
 }
 .billing-method-card {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.72rem 0.85rem;
-  border: 1.5px solid #d2e2da;
-  border-radius: 10px;
-  font-size: 0.85rem;
+  gap: 0.48rem;
+  padding: 0.52rem 0.7rem;
+  border: 1.5px solid #d5e4dc;
+  border-radius: 8px;
+  font-size: 0.8rem;
   font-weight: 620;
   cursor: pointer;
 }
 .billing-method-card input[type="radio"] {
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  min-height: 16px;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--blue);
@@ -5396,66 +5433,73 @@ input[type="checkbox"] {
   color: #064e3b;
 }
 .billing-manual-box {
-  padding: 1rem 0 0;
+  padding: 0.72rem 0 0;
   border-top: 1px solid #e5efe9;
   display: grid;
-  gap: 0.7rem;
+  gap: 0.5rem;
+  font-size: 0.8rem;
 }
 .billing-summary-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--line);
+  gap: 0.65rem;
+  padding-top: 0.68rem;
+  border-top: 1px solid #e4ede8;
 }
 .billing-summary-bar > div {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.06rem;
 }
 .billing-summary-bar strong {
-  font-size: 1.32rem;
+  font-size: 1.12rem;
+}
+.billing-summary-bar button {
+  min-height: 36px;
+  padding: 0.42rem 0.9rem;
+  font-size: 0.82rem;
 }
 .billing-order-list {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.55rem;
 }
 .billing-order-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  gap: 0.55rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #e2ebe6;
   background: #fcfefd;
 }
 .billing-order-title-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.42rem;
   flex-wrap: wrap;
+  font-size: 0.85rem;
 }
 .billing-order-meta {
-  font-size: 0.81rem;
-  margin-top: 0.22rem;
+  font-size: 0.76rem;
+  margin-top: 0.16rem;
 }
 .billing-order-actions {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.38rem;
 }
 .billing-inv-btn {
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: 0.8rem;
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
 }
 .billing-status-pill {
-  font-size: 0.72rem;
-  font-weight: 720;
-  padding: 0.16rem 0.55rem;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 0.13rem 0.48rem;
   border-radius: 999px;
 }
 .billing-status-pill.is-paid {

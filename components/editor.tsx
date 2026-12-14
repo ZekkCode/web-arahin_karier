@@ -283,20 +283,35 @@ export function Bank({
   }
   return (
     <div className="content narrow">
-      <h1>{t("Bank profil", "Profile bank")}</h1>
-      <p className="muted">
-        {t(
-          "Pakai data ini saat membuat dokumen baru.",
-          "Use these details when you create a document.",
-        )}
-      </p>
-      <ProfileFields value={draft} onChange={setDraft} lang={lang} bank />
-      <div className="action-row">
-        <button disabled={saving} onClick={() => void save()}>
-          {t("Simpan profil", "Save profile")}
-        </button>
+      <div className="page-heading">
+        <div>
+          <h1>{t("Bank profil", "Profile bank")}</h1>
+          <p className="muted">
+            {t(
+              "Data master ini otomatis dipakai saat kamu membuat CV atau surat lamaran baru.",
+              "Master details auto-filled whenever you create a new CV or cover letter.",
+            )}
+          </p>
+        </div>
+        <div className="action-row">
+          <button disabled={saving} onClick={() => void save()}>
+            {saving
+              ? t("Menyimpan…", "Saving…")
+              : t("Simpan profil", "Save profile")}
+          </button>
+        </div>
       </div>
       <Notice>{status}</Notice>
+      <div className="ws-sheet-section">
+        <ProfileFields value={draft} onChange={setDraft} lang={lang} bank />
+        <div className="action-row" style={{ marginTop: "0.75rem" }}>
+          <button disabled={saving} onClick={() => void save()}>
+            {saving
+              ? t("Menyimpan…", "Saving…")
+              : t("Simpan profil", "Save profile")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -784,13 +799,33 @@ export function Editor({
   return (
     <div className="editor content">
       <div className="page-heading editor-sticky-bar">
-        <div>
+        <div className="editor-head-meta">
           <div className="editor-title-row">
             <h1>
               {data.kind === "cv"
                 ? t("Edit CV", "Edit CV")
                 : t("Edit surat lamaran", "Edit cover letter")}
             </h1>
+            <span
+              className={`editor-save-pill${
+                indicator === "saving"
+                  ? " is-saving"
+                  : indicator === "error"
+                    ? " is-error"
+                    : indicator === "dirty"
+                      ? " is-dirty"
+                      : ""
+              }`}
+              role="status"
+            >
+              {indicator === "saved"
+                ? t("Tersimpan", "Saved")
+                : indicator === "saving"
+                  ? t("Menyimpan…", "Saving…")
+                  : indicator === "error"
+                    ? t("Gagal simpan", "Save error")
+                    : t("Belum disimpan", "Unsaved")}
+            </span>
             {atsQuick && (
               <button
                 type="button"
@@ -800,22 +835,13 @@ export function Editor({
                   setScreen("ats");
                 }}
               >
-                <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+                <Sparkles size={12} strokeWidth={2.2} aria-hidden="true" />
                 <span>
                   {t(`Skor ATS ${atsQuick.score}/100`, `ATS Score ${atsQuick.score}/100`)}
                 </span>
               </button>
             )}
           </div>
-          <p className="muted" role="status">
-            {indicator === "saved"
-              ? t("Tersimpan", "Saved")
-              : indicator === "saving"
-                ? t("Menyimpan…", "Saving…")
-                : indicator === "error"
-                  ? t("Gagal menyimpan", "Could not save")
-                  : t("Ada perubahan", "Unsaved changes")}
-          </p>
         </div>
         <div className="action-row">
           <button
@@ -824,7 +850,7 @@ export function Editor({
             onClick={() => setTourSignal((n) => n + 1)}
             aria-label={t("Buka panduan singkat editor", "Open quick editor guide")}
           >
-            <Compass size={15} strokeWidth={2.2} aria-hidden="true" />
+            <Compass size={14} strokeWidth={2.2} aria-hidden="true" />
             <span>{t("Panduan", "Guide")}</span>
           </button>
           <button
@@ -910,129 +936,129 @@ export function Editor({
           ref={formRef}
           tabIndex={-1}
         >
-          <div className="fields-grid">
-            <Field label={t("Nama draf", "Draft name")}>
-              <input
-                value={data.title}
-                maxLength={250}
-                onChange={(e) => edit({ ...data, title: e.target.value })}
-              />
-            </Field>
-            <Field label={t("Target posisi", "Target role")}>
-              <input
-                value={data.target}
-                maxLength={250}
-                onChange={(e) => edit({ ...data, target: e.target.value })}
-              />
-            </Field>
-            <Field label={t("Bahasa dokumen", "Document language")}>
-              <select
-                value={data.language}
-                onChange={(e) =>
-                  edit({
-                    ...data,
-                    language: e.target.value as Locale,
-                    needsTranslation: true,
-                  })
-                }
-              >
-                <option value="id">Bahasa Indonesia</option>
-                <option value="en">English</option>
-              </select>
-            </Field>
-            {data.kind === "cv" && (
-              <Field label="Template">
+          <div className="editor-meta-strip">
+            <div className="fields-grid">
+              <Field label={t("Nama draf", "Draft name")}>
+                <input
+                  value={data.title}
+                  maxLength={250}
+                  onChange={(e) => edit({ ...data, title: e.target.value })}
+                />
+              </Field>
+              <Field label={t("Target posisi", "Target role")}>
+                <input
+                  value={data.target}
+                  maxLength={250}
+                  onChange={(e) => edit({ ...data, target: e.target.value })}
+                />
+              </Field>
+            </div>
+            <div className="editor-config-grid">
+              {data.kind === "cv" && (
+                <Field label="Template">
+                  <select
+                    value={choice}
+                    onChange={(e) => {
+                      const template = catalog.find(
+                        (item) =>
+                          `${item.slug}:${item.version}` === e.target.value,
+                      );
+                      if (template) edit({ ...data, template });
+                    }}
+                  >
+                    {!catalog.some(
+                      (item) => `${item.slug}:${item.version}` === choice,
+                    ) && (
+                      <option value={choice}>
+                        {data.template.name} · v{data.template.version}
+                      </option>
+                    )}
+                    {catalog.map((item) => (
+                      <option
+                        key={item.slug}
+                        value={`${item.slug}:${item.version}`}
+                      >
+                        {item.name}
+                        {item.premium ? " · Premium" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label={t("Font dokumen", "Document font")}>
                 <select
-                  value={choice}
-                  onChange={(e) => {
-                    const template = catalog.find(
-                      (item) =>
-                        `${item.slug}:${item.version}` === e.target.value,
-                    );
-                    if (template) edit({ ...data, template });
-                  }}
+                  value={fontInfo.id}
+                  onChange={(e) =>
+                    edit({ ...data, font: e.target.value as CvFontId })
+                  }
                 >
-                  {!catalog.some(
-                    (item) => `${item.slug}:${item.version}` === choice,
-                  ) && (
-                    <option value={choice}>
-                      {data.template.name} · v{data.template.version}
-                    </option>
-                  )}
-                  {catalog.map((item) => (
-                    <option
-                      key={item.slug}
-                      value={`${item.slug}:${item.version}`}
-                    >
-                      {item.name}
-                      {item.premium ? " · Premium" : ""}
-                    </option>
-                  ))}
+                  <optgroup label="Sans serif">
+                    {cvFonts
+                      .filter((item) => item.group === "sans")
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="Serif">
+                    {cvFonts
+                      .filter((item) => item.group === "serif")
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                  </optgroup>
                 </select>
               </Field>
-            )}
-            <Field label={t("Font dokumen", "Document font")}>
-              <select
-                value={fontInfo.id}
-                onChange={(e) =>
-                  edit({ ...data, font: e.target.value as CvFontId })
-                }
-              >
-                <optgroup label="Sans serif">
-                  {cvFonts
-                    .filter((item) => item.group === "sans")
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Serif">
-                  {cvFonts
-                    .filter((item) => item.group === "serif")
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                </optgroup>
-              </select>
-            </Field>
-            <Field label={t("Ukuran teks isi", "Body text size")}>
-              <select
-                value={activeSize ? String(activeSize) : ""}
-                onChange={(e) =>
-                  edit({
-                    ...data,
-                    fontSize: e.target.value
-                      ? Number(e.target.value)
-                      : undefined,
-                  })
-                }
-              >
-                <option value="">
-                  {t("10,5 pt (Bawaan)", "10.5 pt (Default)")}
-                </option>
-                {activeSize === 9 && <option value="9">9 pt</option>}
-                <option value="10">10 pt</option>
-                <option value="11">11 pt</option>
-                <option value="12">12 pt</option>
-              </select>
-            </Field>
-          </div>
-          <p className="muted font-hint">
-            {t(
-              "Pilihan font yang direkomendasikan untuk keterbacaan CV (rekomendasi isi 10-12 pt, satu kolom, teks PDF dapat diseleksi).",
-              "Recommended fonts for CV readability (10-12 pt body size, single column, selectable PDF text).",
-            )}
-            {!fontInfo.available
-              ? ` ${t(
+              <Field label={t("Ukuran teks isi", "Body text size")}>
+                <select
+                  value={activeSize ? String(activeSize) : ""}
+                  onChange={(e) =>
+                    edit({
+                      ...data,
+                      fontSize: e.target.value
+                        ? Number(e.target.value)
+                        : undefined,
+                    })
+                  }
+                >
+                  <option value="">
+                    {t("10,5 pt (Bawaan)", "10.5 pt (Default)")}
+                  </option>
+                  {activeSize === 9 && <option value="9">9 pt</option>}
+                  <option value="10">10 pt</option>
+                  <option value="11">11 pt</option>
+                  <option value="12">12 pt</option>
+                </select>
+              </Field>
+              <Field label={t("Bahasa dokumen", "Document language")}>
+                <select
+                  value={data.language}
+                  onChange={(e) =>
+                    edit({
+                      ...data,
+                      language: e.target.value as Locale,
+                      needsTranslation: true,
+                    })
+                  }
+                >
+                  <option value="id">Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </Field>
+            </div>
+            {!fontInfo.available && (
+              <p className="muted font-hint">
+                {t(
                   `Font ${fontInfo.entry.label} belum tersedia di mesin render; pratinjau dan PDF memakai fallback ${fontInfo.activeFontName}.`,
                   `${fontInfo.entry.label} is unavailable on the render host; preview and PDF use ${fontInfo.activeFontName} as fallback.`,
-                )}`
-              : ""}
-          </p>
-          <div className="action-row">
+                )}
+              </p>
+            )}
+          </div>
+          <div className="editor-tools-bar">
             <button
               type="button"
               className="quiet"
@@ -1048,7 +1074,7 @@ export function Editor({
               }
             >
               {t("Duplikat ke", "Duplicate to")}{" "}
-              {data.language === "id" ? "English" : "Bahasa Indonesia"}
+              {data.language === "id" ? "EN" : "ID"}
             </button>
             {data.kind === "cv" && (
               <>

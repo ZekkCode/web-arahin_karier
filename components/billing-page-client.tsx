@@ -398,7 +398,7 @@ export function BillingPageClient({
       activeNav="billing"
       onLangChange={setLang}
     >
-      <section className="subpage-section">
+      <section className="subpage-section billing-page-section">
         <div className="landing-inner">
           <div className="billing-header-row">
             <div>

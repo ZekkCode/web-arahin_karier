@@ -55,6 +55,7 @@ type SubmitResult = {
   trackingCode: string;
   trackingRecord: PublicOrderTracking;
   sheetSynced: boolean;
+  sheetQueued?: boolean;
   dbSaved?: boolean;
   voucherCode?: string;
   estimatedTotalIdr?: number;
@@ -566,7 +567,9 @@ export function OrderFormClient({
                       ? t("Tersimpan lokal", "Saved locally")
                       : result.sheetSynced
                         ? t("Tersimpan di sistem & rekap tim", "Saved to order queue")
-                        : t("Tersimpan di sistem", "Saved to database")}
+                        : result.sheetQueued
+                          ? t("Tersimpan di sistem & antrean rekap tim", "Saved & syncing to team queue")
+                          : t("Tersimpan di sistem", "Saved to database")}
                   </dd>
                 </div>
               </dl>

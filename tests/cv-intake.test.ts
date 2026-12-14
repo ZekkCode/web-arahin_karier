@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -56,4 +58,37 @@ test("CV intake schema validates quick and full modes and produces zero-em-dash 
   assert.equal(tracking.tracking_code, "AK-2026-4321");
   assert.equal(tracking.client_alias, "R***a P.");
   assert.equal(tracking.stage, "queued");
+});
+
+test("Order intake pipeline persists to Supabase before non-blocking Sheet sync and uses cached config/vouchers", () => {
+  const intakeSrc = readFileSync(
+    join(process.cwd(), "app", "api", "orders", "intake", "route.ts"),
+    "utf8",
+  );
+  const serverSrc = readFileSync(
+    join(process.cwd(), "lib", "server.ts"),
+    "utf8",
+  );
+
+  const upsertPos = intakeSrc.indexOf('.from("cv_intake_submissions")');
+  const afterPos = intakeSrc.indexOf("after(async () =>");
+  const fetchSheetPos = intakeSrc.indexOf("await fetch(webhookUrl");
+  assert.ok(upsertPos > 0, "Intake route must upsert into cv_intake_submissions");
+  assert.ok(afterPos > upsertPos, "Non-blocking after() must run after DB upsert");
+  assert.ok(
+    fetchSheetPos > afterPos,
+    "Google Apps Script fetch must run inside after() so buyer response is never blocked",
+  );
+  assert.ok(
+    intakeSrc.includes("getPublicVouchers()"),
+    "Intake route must use cached getPublicVouchers() instead of uncached voucher query",
+  );
+  assert.ok(
+    serverSrc.includes("getCachedGoogleIntegrationConfig"),
+    "getGoogleIntegrationConfig() must use unstable_cache",
+  );
+  assert.ok(
+    serverSrc.includes("error instanceof SyntaxError"),
+    "answer() must map malformed JSON SyntaxError to HTTP 400 INVALID_INPUT",
+  );
 });

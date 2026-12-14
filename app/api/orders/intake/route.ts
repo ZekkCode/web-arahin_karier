@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { mergeServiceConfigFromCms } from "@/lib/cms";
 import {
   buildTrackingRecordFromIntake,
@@ -14,18 +14,14 @@ import {
   configured,
   getGoogleIntegrationConfig,
   getPublicCmsData,
+  getPublicVouchers,
   Problem,
   publicServiceConfig,
-  readReplicaClient,
   recordAuditEvent,
   serviceClient,
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
-import {
-  DEFAULT_PROMO_VOUCHERS,
-  evaluateVoucher,
-  type PromoVoucher,
-} from "@/lib/vouchers";
+import { evaluateVoucher } from "@/lib/vouchers";
 
 function verifyWebhookSecret(
   provided: string | null,
@@ -40,7 +36,11 @@ function verifyWebhookSecret(
 
 export async function POST(request: Request) {
   try {
-    const raw = (await request.json()) as Record<string, unknown>;
+    const rawBody = await request.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      throw new Problem(400, "INVALID_INPUT");
+    }
+    const raw = rawBody as Record<string, unknown>;
     const isGoogleFormSync = raw.source === "google_form";
     const ip = getClientIp(request);
 
@@ -81,27 +81,18 @@ export async function POST(request: Request) {
 
     const parsedRaw = cvIntakeSchema.parse(raw.data ?? raw);
 
-    // Server-side authoritative pricing & voucher re-validation (never trust client price math)
-    const cms = await getPublicCmsData();
+    // Server-side authoritative pricing & cached voucher re-validation (never trust client math)
+    const [cms, vouchers] = await Promise.all([
+      getPublicCmsData(),
+      parsedRaw.voucherCode.trim() ? getPublicVouchers() : Promise.resolve([]),
+    ]);
     const svcCfg = mergeServiceConfigFromCms(publicServiceConfig(), cms);
     const allPrices = resolveCareerServicePrices(svcCfg);
     const baseServicePrice = allPrices[parsedRaw.serviceProduct] ?? 0;
     let verifiedVoucherCode = "";
     let authoritativeTotalIdr = baseServicePrice;
 
-    if (parsedRaw.voucherCode.trim()) {
-      let vouchers: PromoVoucher[] = DEFAULT_PROMO_VOUCHERS;
-      if (configured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        const { data: dbVouchers, error: vErr } = await readReplicaClient()
-          .from("promo_vouchers")
-          .select(
-            "code,discount_type,discount_value,min_amount,max_uses,used_count,applies_to,active,expires_at,note_id,note_en",
-          )
-          .returns<PromoVoucher[]>();
-        if (!vErr && dbVouchers && dbVouchers.length > 0) {
-          vouchers = dbVouchers;
-        }
-      }
+    if (parsedRaw.voucherCode.trim() && vouchers.length > 0) {
       const check = evaluateVoucher({
         code: parsedRaw.voucherCode,
         amount: baseServicePrice,
@@ -140,40 +131,10 @@ export async function POST(request: Request) {
         : sheetPayload.waSummary;
     const trackingRecord = buildTrackingRecordFromIntake(parsed, trackingCode);
 
-    // Forward web intake directly to Google Apps Script Web App -> Google Spreadsheet
-    // Apps Script always returns HTTP 200 even on script error, so verify JSON body `{ ok: true }`
-    let sheetSynced = isGoogleFormSync;
-    const webhookUrl = googleCfg.webhookUrl;
-    if (!isGoogleFormSync && webhookUrl && /^https:\/\/script\.google\.com\//i.test(webhookUrl)) {
-      try {
-        const res = await fetch(webhookUrl, {
-          method: "POST",
-          redirect: "follow",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            secret: googleCfg.webhookSecret,
-            ...sheetPayload,
-          }),
-          signal: AbortSignal.timeout(9000),
-        });
-        if (res.ok) {
-          const text = await res.text();
-          try {
-            const parsedRes = JSON.parse(text) as { ok?: boolean };
-            sheetSynced = parsedRes.ok === true;
-          } catch {
-            sheetSynced = false;
-          }
-        } else {
-          sheetSynced = false;
-        }
-      } catch {
-        sheetSynced = false;
-      }
-    }
-
+    // 1. Save to Supabase FIRST so orders are never blocked or lost by Google Apps Script's 30-concurrent ceiling
     let dbSaved = false;
-    if (configured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const dbReady = configured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    if (dbReady) {
       const nowIso = new Date().toISOString();
       const { error: upsertError } = await serviceClient()
         .from("cv_intake_submissions")
@@ -196,7 +157,7 @@ export async function POST(request: Request) {
             note_en: trackingRecord.note_en,
             payload: parsed,
             wa_summary: customWaSummary,
-            sheet_synced: sheetSynced,
+            sheet_synced: isGoogleFormSync,
             updated_at: nowIso,
           },
           { onConflict: "tracking_code" },
@@ -205,18 +166,72 @@ export async function POST(request: Request) {
         throw new Problem(500, "DB_SAVE_FAILED");
       }
       dbSaved = true;
+    }
 
-      await recordAuditEvent({
-        actorId: null,
-        action: isGoogleFormSync ? "cv_intake_google_form" : "cv_intake_web",
-        entityType: "cv_intake",
-        entityId: trackingCode,
-        metadata: {
-          mode: parsed.mode,
-          serviceProduct: parsed.serviceProduct,
-          sheetSynced,
-          dbSaved,
-        },
+    // 2. Non-blocking Google Apps Script sync + audit log via Next.js after() (keeps buyer response <150ms)
+    const webhookUrl = googleCfg.webhookUrl;
+    const shouldSyncSheet =
+      !isGoogleFormSync &&
+      Boolean(webhookUrl) &&
+      /^https:\/\/script\.google\.com\//i.test(webhookUrl);
+
+    if (shouldSyncSheet || dbSaved) {
+      after(async () => {
+        let synced = isGoogleFormSync;
+        if (shouldSyncSheet) {
+          try {
+            const res = await fetch(webhookUrl, {
+              method: "POST",
+              redirect: "follow",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                secret: googleCfg.webhookSecret,
+                ...sheetPayload,
+              }),
+              signal: AbortSignal.timeout(9000),
+            });
+            if (res.ok) {
+              const text = await res.text();
+              try {
+                const parsedRes = JSON.parse(text) as { ok?: boolean };
+                synced = parsedRes.ok === true;
+              } catch {
+                synced = false;
+              }
+            }
+          } catch {
+            synced = false;
+          }
+
+          if (synced && dbSaved) {
+            try {
+              await serviceClient()
+                .from("cv_intake_submissions")
+                .update({
+                  sheet_synced: true,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("tracking_code", trackingCode);
+            } catch {
+              // Order is already persisted in Supabase; Admin can inspect sync status anytime
+            }
+          }
+        }
+
+        if (dbSaved) {
+          await recordAuditEvent({
+            actorId: null,
+            action: isGoogleFormSync ? "cv_intake_google_form" : "cv_intake_web",
+            entityType: "cv_intake",
+            entityId: trackingCode,
+            metadata: {
+              mode: parsed.mode,
+              serviceProduct: parsed.serviceProduct,
+              sheetSynced: synced,
+              dbSaved,
+            },
+          });
+        }
       });
     }
 
@@ -225,7 +240,8 @@ export async function POST(request: Request) {
         ok: true,
         trackingCode,
         trackingRecord,
-        sheetSynced,
+        sheetSynced: isGoogleFormSync,
+        sheetQueued: shouldSyncSheet,
         dbSaved,
         voucherCode: verifiedVoucherCode,
         estimatedTotalIdr: authoritativeTotalIdr,

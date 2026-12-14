@@ -14,7 +14,8 @@
 | **Sprint 1-2** | Editor CV ATS + Skor ATS Real-Time + Admin RBAC + 2-Arah Google Form/Spreadsheet + Migrasi #1-#9 + Keamanan RLS + Global `user-select: none` + Cloudflare DNS | **LIVE (PASS)** | `23659cc` |
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
 | **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3dae535` |
-| **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | current |
+| **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | `0fd1842` |
+| **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | current |
 
 ---
 
@@ -104,6 +105,18 @@
   - `app/sitemap.ts` menyertakan `lastModified` untuk ke-11 URL kanonik publik.
   - **JSON-LD Terstruktur:** `Organization` + `WebSite` + `WebApplication` + `FAQPage` (kondisional) di `/`, `Service` + `OfferCatalog` + `BreadcrumbList` di `/services`, serta `BreadcrumbList` di `/pricing` dan `/order-form`.
 
+### 4.6 High-Concurrency Order Pipeline Hardening (Hasil Audit Load Test `autocannon v9.0.0`)
+- **Non-Blocking Save-First Order Intake (`app/api/orders/intake/route.ts`, `components/order-form-client.tsx`):**
+  - Order selalu di-`upsert` ke Supabase (`cv_intake_submissions`) **terlebih dahulu** sebelum mengirim payload ke Google Apps Script.
+  - Sinkronisasi ke Google Apps Script `/exec` (dan update `sheet_synced = true` saat `ok === true`) serta pencatatan `recordAuditEvent` dijalankan secara **non-blocking melalui Next.js `after()`** (terhubung ke Vercel `waitUntil` dan berjalan di latar belakang di Node standalone), sehingga lonjakan >30 order serentak (batas eksekusi paralel Google Apps Script) tidak lagi memblokir respons pembeli 9 detik atau menghilangkan data order.
+  - Respons JSON mengembalikan `sheetQueued: true` agar halaman sukses `/order-form` menampilkan status jujur (`Tersimpan di sistem & antrean rekap tim`).
+- **Cache 60 Detik Konfigurasi Google & Voucher (`lib/server.ts`, `app/api/orders/intake/route.ts`):**
+  - `getGoogleIntegrationConfig()` kini dibungkus `unstable_cache` (TTL 60 detik, tag `GOOGLE_INTEGRATION_CACHE_TAG`, membaca via `readReplicaClient()`) dan otomatis ter-invalidate saat Admin menyimpan pengaturan.
+  - Validasi voucher pada `POST /api/orders/intake` memakai `getPublicVouchers()` yang sudah ter-cache 60 detik, menghilangkan query mentah `promo_vouchers` per order.
+- **Peningkatan Kapasitas Rate Limiter & Error Handling JSON (`lib/rate-limit.ts`, `lib/server.ts`):**
+  - Kapasitas bucket in-memory `MAX_BUCKETS` ditingkatkan 5x (`5.000` -> `25.000` IP unik) sebagai fallback aman sebelum Upstash Redis dipasang.
+  - `answer()` memetakan `SyntaxError` (payload JSON rusak/malformed) ke HTTP `400 INVALID_INPUT` alih-alih `500 SERVER_ERROR`.
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -121,6 +134,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 21/21 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, voucher, ATS score, dan security guards)
+3. `npm test` -> 22/22 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

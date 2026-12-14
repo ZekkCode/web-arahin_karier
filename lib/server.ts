@@ -56,7 +56,7 @@ export function answer(error: unknown) {
     );
   if (error instanceof Problem)
     return NextResponse.json({ error: error.code }, { status: error.status });
-  if (error instanceof ZodError)
+  if (error instanceof ZodError || error instanceof SyntaxError)
     return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
   console.error(
     "Workspace operation failed",
@@ -517,13 +517,13 @@ function envGoogleIntegrationDefaults(): GoogleIntegrationConfig {
   };
 }
 
-export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationConfig> {
+async function loadGoogleIntegrationConfigUncached(): Promise<GoogleIntegrationConfig> {
   const fallback = envGoogleIntegrationDefaults();
   if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return fallback;
   }
   try {
-    const { data, error } = await serviceClient()
+    const { data, error } = await readReplicaClient()
       .from("admin_integration_settings")
       .select(
         "google_account_email,google_sheet_url,google_form_public_url,google_form_edit_url,google_apps_script_url,google_webhook_url,google_webhook_secret,manual_payment_instructions",
@@ -557,6 +557,23 @@ export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationCon
     };
   } catch {
     return fallback;
+  }
+}
+
+const getCachedGoogleIntegrationConfig = unstable_cache(
+  loadGoogleIntegrationConfigUncached,
+  ["arahin-google-integration-v1"],
+  { revalidate: 60, tags: [GOOGLE_INTEGRATION_CACHE_TAG] },
+);
+
+export async function getGoogleIntegrationConfig(): Promise<GoogleIntegrationConfig> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return envGoogleIntegrationDefaults();
+  }
+  try {
+    return await getCachedGoogleIntegrationConfig();
+  } catch {
+    return loadGoogleIntegrationConfigUncached();
   }
 }
 

@@ -13,7 +13,7 @@ type BucketEntry = {
 };
 
 const buckets = new Map<string, BucketEntry>();
-const MAX_BUCKETS = 5000;
+const MAX_BUCKETS = 25000;
 
 export function getClientIp(request: Request): string {
   const cfIp = request.headers.get("cf-connecting-ip")?.trim();

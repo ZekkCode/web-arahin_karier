@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "app/api/orders/intake/route.ts": {
+      "maxDuration": 15
+    },
+    "app/api/cron/retry-sheet-sync/route.ts": {
+      "maxDuration": 30
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/retry-sheet-sync",

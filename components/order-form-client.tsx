@@ -482,7 +482,12 @@ export function OrderFormClient({
                   "Kuota voucher promo baru saja habis. Hapus kode voucher lalu kirim ulang.",
                   "This promo voucher just ran out. Remove the voucher code and submit again.",
                 )
-              : payload.error === "ORDER_BUSY"
+              : payload.error === "ORDER_PAUSED"
+                ? t(
+                    "Antrean Jasa CV sedang ditutup sementara karena kapasitas penuh. Silakan hubungi WhatsApp atau coba lagi nanti.",
+                    "CV Service orders are temporarily paused at full capacity. Reach us on WhatsApp or try again shortly.",
+                  )
+                : payload.error === "ORDER_BUSY"
                 ? t(
                     "Antrean order sedang sangat padat. Tunggu 3 detik lalu klik kirim lagi.",
                     "Order queue is very busy right now. Wait 3 seconds and submit again.",

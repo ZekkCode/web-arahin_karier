@@ -13,6 +13,7 @@ import {
   type ImpactRecord,
 } from "@/lib/impact";
 import { exportDraft, resolveDocument } from "@/lib/exports";
+import { isFeatureFlagActive } from "@/lib/feature-flags";
 import { getSystemFontAvailability } from "@/lib/fonts";
 import { getRequestId } from "@/lib/observability";
 import { liveOrderLoadShedder } from "@/lib/order-fsm";
@@ -39,6 +40,7 @@ import {
   answer,
   checkOrigin,
   claimVoucherAtomically,
+  getFeatureFlags,
   getGoogleIntegrationConfig,
   invalidatePublicCmsCache,
   Problem,
@@ -47,6 +49,7 @@ import {
   session,
   settings,
 } from "@/lib/server";
+import { recordSloSample } from "@/lib/slo";
 import { evaluateVoucher, type PromoVoucher } from "@/lib/vouchers";
 
 const id = z.object({ id: uuid });
@@ -321,12 +324,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   const requestId = getRequestId(request);
   let releaseOrderSlot: (() => void) | null = null;
   try {
     checkOrigin(request);
     const cmd = input.parse(await request.json());
     const { db, user, owner } = await session();
+    if (cmd.op === "ai" || cmd.op === "export") {
+      const flags = await getFeatureFlags();
+      const targetKey =
+        cmd.op === "ai" ? "ai_polish_enabled" : "pdf_export_enabled";
+      if (!isFeatureFlagActive(flags, targetKey, user.id)) {
+        throw new Problem(503, "FEATURE_DISABLED");
+      }
+    }
     if (cmd.op === "order") {
       const userLimit = await checkRateLimitAsync(
         `workspace:order:${user.id}`,
@@ -948,6 +960,11 @@ export async function POST(request: Request) {
         break;
       }
     }
+    recordSloSample({
+      route: `/api/workspace:${cmd.op}`,
+      status: 200,
+      latencyMs: Date.now() - startedAt,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return answer(error, requestId);

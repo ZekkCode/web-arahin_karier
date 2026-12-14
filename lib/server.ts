@@ -21,6 +21,10 @@ import {
   type PublicCmsData,
 } from "./cms";
 import {
+  DEFAULT_FEATURE_FLAGS,
+  type FeatureFlag,
+} from "./feature-flags";
+import {
   computePublicImpactSummary,
   EMPTY_PUBLIC_IMPACT,
   type ImpactMetrics,
@@ -31,6 +35,7 @@ import { DEFAULT_EDITOR_PLANS, type Plan } from "./model";
 import { logStructured, notifyOpsAlert } from "./observability";
 import { OrderBusyError } from "./order-fsm";
 import { PdfBusyError } from "./pdf";
+import { recordSloSample } from "./slo";
 import {
   normalizeWhatsAppNumber,
   type ServiceCatalogConfig,
@@ -73,6 +78,7 @@ export function answer(error: unknown, requestId?: string) {
       { status: 400, headers: baseHeaders },
     );
   const errName = error instanceof Error ? error.name : "DatabaseError";
+  recordSloSample({ route: "api-unhandled", status: 500, latencyMs: 0 });
   logStructured("error", "unhandled_api_error", {
     requestId,
     errorName: errName,
@@ -512,6 +518,48 @@ function purgeCloudflareEdgeCache() {
 }
 
 export const GOOGLE_INTEGRATION_CACHE_TAG = "google-integration-private";
+export const FEATURE_FLAGS_CACHE_TAG = "feature-flags-runtime";
+
+async function loadFeatureFlagsUncached(): Promise<FeatureFlag[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return [...DEFAULT_FEATURE_FLAGS];
+  }
+  try {
+    const { data, error } = await readReplicaClient()
+      .from("feature_flags")
+      .select("key,label_id,label_en,description_id,enabled,rollout_percent,updated_at")
+      .order("key")
+      .returns<FeatureFlag[]>();
+    if (error || !data || data.length === 0) {
+      return [...DEFAULT_FEATURE_FLAGS];
+    }
+    // Merge with defaults so newly added code flags are always visible
+    const byKey = new Map(data.map((f) => [f.key, f]));
+    return [
+      ...DEFAULT_FEATURE_FLAGS.map((def) => byKey.get(def.key) ?? def),
+      ...data.filter((f) => !DEFAULT_FEATURE_FLAGS.some((d) => d.key === f.key)),
+    ];
+  } catch {
+    return [...DEFAULT_FEATURE_FLAGS];
+  }
+}
+
+const getCachedFeatureFlags = unstable_cache(
+  loadFeatureFlagsUncached,
+  ["arahin-feature-flags-v1"],
+  { revalidate: 30, tags: [FEATURE_FLAGS_CACHE_TAG] },
+);
+
+export async function getFeatureFlags(): Promise<FeatureFlag[]> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return [...DEFAULT_FEATURE_FLAGS];
+  }
+  try {
+    return await getCachedFeatureFlags();
+  } catch {
+    return loadFeatureFlagsUncached();
+  }
+}
 
 export type GoogleIntegrationConfig = {
   accountEmail: string;
@@ -606,6 +654,7 @@ export function invalidatePublicCmsCache() {
     revalidateTag(VOUCHERS_CACHE_TAG, { expire: 0 });
     revalidateTag(IMPACT_CACHE_TAG, { expire: 0 });
     revalidateTag(GOOGLE_INTEGRATION_CACHE_TAG, { expire: 0 });
+    revalidateTag(FEATURE_FLAGS_CACHE_TAG, { expire: 0 });
     revalidatePath("/");
     revalidatePath("/pricing");
     revalidatePath("/billing");

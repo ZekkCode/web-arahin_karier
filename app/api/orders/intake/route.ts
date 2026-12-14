@@ -7,6 +7,7 @@ import {
   formatCvIntakeAsSheetPayload,
   generateTrackingCode,
 } from "@/lib/cv-intake";
+import { isFeatureFlagActive } from "@/lib/feature-flags";
 import {
   getIdempotentResponse,
   normalizeIdempotencyKey,
@@ -20,6 +21,7 @@ import {
   checkOrigin,
   claimVoucherAtomically,
   configured,
+  getFeatureFlags,
   getGoogleIntegrationConfig,
   getPublicCmsData,
   getPublicVouchers,
@@ -33,6 +35,7 @@ import {
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
 import { pushPayloadToGoogleSheet } from "@/lib/sheet-sync";
+import { recordSloSample } from "@/lib/slo";
 import { evaluateVoucher } from "@/lib/vouchers";
 
 function verifyWebhookSecret(
@@ -47,6 +50,7 @@ function verifyWebhookSecret(
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   const requestId = getRequestId(request);
   let releaseSlot: (() => void) | null = null;
   try {
@@ -110,6 +114,10 @@ export async function POST(request: Request) {
       await verifyTurnstile(
         typeof raw.turnstileToken === "string" ? raw.turnstileToken : "",
       );
+      const flags = await getFeatureFlags();
+      if (!isFeatureFlagActive(flags, "order_form_open", ip)) {
+        throw new Problem(503, "ORDER_PAUSED");
+      }
     }
 
     // Idempotency-Key deduplication: prevents duplicate orders on double-click or flaky retries
@@ -328,6 +336,12 @@ export async function POST(request: Request) {
       serviceProduct: parsed.serviceProduct,
       dbSaved,
       sheetQueued: shouldSyncSheet,
+    });
+
+    recordSloSample({
+      route: "/api/orders/intake",
+      status: 200,
+      latencyMs: Date.now() - startedAt,
     });
 
     return NextResponse.json(responseBody, {

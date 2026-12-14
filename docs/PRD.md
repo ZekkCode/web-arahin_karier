@@ -18,7 +18,8 @@
 | **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | `8e4deac` |
 | **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | `c98c1ca` |
 | **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`) + Floating Admin Toast (`AdminToast` 3-state loading/success/error di seluruh halaman admin) | **LIVE (PASS)** | `20f480f` |
-| **Sprint 9** | Live Order Backend Engine Hardening (Migrasi SQL #11 + Startup Concurrency Guards): Atomic Voucher CAS (`claim_promo_voucher`), Saga Rollback (`release_promo_voucher`), Expired Order TTL Sweeper (`sweep_expired_orders`), Partial Indexes Outbox & Expiry, Per-User Rate Limiting di `/api/workspace`, Order FSM (`canTransitionTrackingStage`), Bulkhead Load Shedder (`503 ORDER_BUSY`), Exponential Backoff + Full Jitter di Google Sheet sync, & Real-Time Order Alert (`ORDER_ALERT_WEBHOOK_URL`) | **LIVE (PASS)** | current |
+| **Sprint 9** | Live Order Backend Engine Hardening (Migrasi SQL #11 + Startup Concurrency Guards): Atomic Voucher CAS (`claim_promo_voucher`), Saga Rollback (`release_promo_voucher`), Expired Order TTL Sweeper (`sweep_expired_orders`), Partial Indexes Outbox & Expiry, Per-User Rate Limiting di `/api/workspace`, Order FSM (`canTransitionTrackingStage`), Bulkhead Load Shedder (`503 ORDER_BUSY`), Exponential Backoff + Full Jitter di Google Sheet sync, & Real-Time Order Alert (`ORDER_ALERT_WEBHOOK_URL`) | **LIVE (PASS)** | `850903f` |
+| **Sprint 10** | Startup SRE, Feature Flags & Canary Rollout, SLO/Error Budget, Cold Start Pinning (`sin1`), Disaster Recovery Backup (`npm run backup`), Email DNS Auth Guide, & Zero-Trust RLS Audit 22 Tabel (Migrasi SQL #12) | **LIVE (PASS)** | current |
 
 ---
 
@@ -160,6 +161,18 @@
   - **Exponential Backoff + Full Jitter (`withExponentialBackoff`):** Retry cerdas untuk gangguan jaringan/HTTP 5xx sesaat pada sinkronisasi Google Sheet.
   - **Real-Time Live Order Alert (`notifyNewOrderEvent`):** Kanal terpisah `ORDER_ALERT_WEBHOOK_URL` (+ opsional `ORDER_ALERT_TELEGRAM_CHAT_ID`) mengirim ping order baru non-blocking di `after()` tanpa mencampuri alert error `500`.
 
+### 4.10 Startup SRE, Feature Flags + Canary, SLO/Error Budget, DR Backup, & Zero-Trust Audit (Sprint 10)
+- **Feature Flags & Canary Deployment (`supabase/migrations/202612140002_feature_flags_and_slo.sql`, `lib/feature-flags.ts`, `app/api/admin/flags/route.ts`, `components/admin/admin-dashboard.tsx`):**
+  - Tabel `public.feature_flags` (Zero-Trust RLS khusus `service_role`) menyimpan 5 saklar operasional (`order_form_open`, `ai_polish_enabled`, `pdf_export_enabled`, `promo_popup_enabled`, `canary_new_checkout`) dengan `rollout_percent` `0-100%` (Canary deterministik via `SHA-256(key:seed) % 100`).
+  - Owner dapat mematikan/menyalakan fitur atau mengatur persentase Canary langsung dari `/admin-ak` dengan toast instan tanpa redeploy; `order_form_open` berfungsi sebagai *Emergency Kill Switch* (`503 ORDER_PAUSED`) di `/api/orders/intake`, dan `ai_polish_enabled`/`pdf_export_enabled` di `/api/workspace`.
+- **SLO / SLA 99,9% & Error Budget Telemetry (`lib/slo.ts`, `app/api/health/route.ts`, `app/api/admin/overview/route.ts`):**
+  - Melacak ketersediaan real-time (target 99,9%, budget 43,2 menit/bulan), sisa Error Budget %, latensi `p50/p95`, status Circuit Breaker, `poolerMode: "supavisor-https"`, dan `coldStartStatus` (`warm`/`cold`) di `/api/health` dan kartu **Kesehatan Sistem, SLO & Error Budget** di `/admin-ak`.
+- **Cold Start Mitigation & Pooler (`vercel.json`):** Memasang `"regions": ["sin1"]` (Singapore) dan `maxDuration` terkontrol untuk `/api/orders/intake` (15s) serta `/api/cron/retry-sheet-sync` (30s).
+- **Disaster Recovery (RPO/RTO), Backup Otomatis, & Email DNS Playbook (`scripts/backup-export.ts`, `docs/DISASTER-RECOVERY-AND-SRE.md`):**
+  - Perintah `npm run backup` mengekspor snapshot JSON seluruh tabel bisnis + checksum SHA-256 ke `private/backups/` (gitignored).
+  - Runbook lengkap RPO/RTO, Blue-Green/Canary/Instant Rollback, serta catatan DNS **SPF, DKIM, dan DMARC** untuk `zakariamp.id`.
+- **Zero-Trust / Least Privilege Guard (`tests/sre-and-flags.test.ts`):** Menguji langsung di PGlite bahwa **100% dari 22 tabel `public`** mengaktifkan RLS (`0` tabel terbuka) dan role `anon` ditolak membaca `feature_flags`.
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -177,6 +190,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 30/30 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 11 migrasi SQL + atomic voucher CAS/Saga/TTL sweeper, FSM, load shedder, backoff jitter, Turnstile terpadu, 6 contoh CV SEO A4, circuit breaker, idempotency key, non-blocking intake, voucher, ATS score, dan security guards)
+3. `npm test` -> 33/33 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 12 migrasi SQL + Zero-Trust 100% RLS 22 tabel + Feature Flags/Canary + SLO/Error Budget + atomic voucher CAS/Saga/TTL sweeper + FSM + load shedder + backoff jitter + Turnstile terpadu + 6 contoh CV SEO A4)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

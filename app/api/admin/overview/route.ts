@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import {
   answer,
   configured,
+  getFeatureFlags,
   requireAdmin,
   serviceClient,
 } from "@/lib/server";
 import { DEFAULT_PUBLIC_CMS } from "@/lib/cms";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags";
+import { getSloSnapshot } from "@/lib/slo";
 
 export async function GET() {
   try {
@@ -25,6 +28,8 @@ export async function GET() {
           adminCount: 1,
         },
         recentAudit: [],
+        slo: getSloSnapshot(),
+        featureFlags: [...DEFAULT_FEATURE_FLAGS],
       });
     }
 
@@ -39,6 +44,7 @@ export async function GET() {
       compRes,
       rolesRes,
       auditRes,
+      featureFlags,
     ] = await Promise.all([
       server.from("orders").select("status,paid_at,amount"),
       server.from("exports").select("id", { count: "exact", head: true }),
@@ -60,6 +66,7 @@ export async function GET() {
         .select("id,actor_id,order_id,action,entity_type,entity_id,metadata,created_at")
         .order("created_at", { ascending: false })
         .limit(20),
+      getFeatureFlags(),
     ]);
 
     const orders = (ordersRes.data ?? []) as {
@@ -99,6 +106,8 @@ export async function GET() {
           adminCount: Math.max(1, rolesRes.count ?? 1),
         },
         recentAudit: auditRes.error ? [] : (auditRes.data ?? []),
+        slo: getSloSnapshot(),
+        featureFlags,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

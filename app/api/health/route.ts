@@ -1,6 +1,7 @@
 import os from "node:os";
 import { NextResponse } from "next/server";
 import { configured, serviceClient } from "@/lib/server";
+import { getSloSnapshot } from "@/lib/slo";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   const mode = new URL(request.url).searchParams.get("mode");
   const instanceId = process.env.INSTANCE_ID || os.hostname();
+  const slo = getSloSnapshot();
 
   // Fast liveness probe for high-frequency Load Balancer checks (?mode=live)
   if (mode === "live") {
@@ -16,6 +18,9 @@ export async function GET(request: Request) {
         status: "ok",
         mode: "live",
         instanceId,
+        region: slo.region,
+        coldStartStatus: slo.coldStartStatus,
+        poolerMode: slo.poolerMode,
         uptimeSec: Math.round(process.uptime()),
         timestamp: new Date().toISOString(),
       },
@@ -46,6 +51,16 @@ export async function GET(request: Request) {
       status: healthy ? "ok" : "degraded",
       db: dbStatus,
       instanceId,
+      region: slo.region,
+      coldStartStatus: slo.coldStartStatus,
+      poolerMode: slo.poolerMode,
+      slo: {
+        targetPercent: slo.sloTargetPercent,
+        availabilityPercent: slo.availabilityPercent,
+        errorBudgetRemainingPercent: slo.errorBudgetRemainingPercent,
+        latencyP95Ms: slo.latencyP95Ms,
+        circuits: slo.circuits,
+      },
       uptimeSec: Math.round(process.uptime()),
       latencyMs: Date.now() - startedAt,
       timestamp: new Date().toISOString(),

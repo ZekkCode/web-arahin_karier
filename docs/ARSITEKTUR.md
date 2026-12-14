@@ -1,4 +1,4 @@
-# Arsitektur — Arahin Karier
+# Arsitektur - Arahin Karier
 
 > Lihat juga [MEMORY.md](MEMORY.md) untuk daftar lengkap 34 route, 21 tabel, dan *known gotchas*, serta [SECURITY.md](SECURITY.md) untuk detail kontrol keamanan.
 
@@ -8,11 +8,13 @@
 | Server helpers & cache publik | `lib/server.ts` (`serviceClient`, `sessionClient`, `requireAdmin`, `getPublicCmsData`, `getPublicPlans`, `getPublicVouchers`, `getPublicImpactSummary`), `lib/owner.ts`, `lib/admin-auth.ts`, `lib/rate-limit.ts` |
 | UI publik, form, & tracker | `components/landing.tsx`, `components/public-page-shell.tsx`, `components/order-form-client.tsx`, `components/track-page-client.tsx`, `components/pricing-page-client.tsx`, `components/billing-page-client.tsx`, `components/services-page-client.tsx`, `components/templates-page-client.tsx`, `components/promo-popup.tsx`, `components/whatsapp-order-modal.tsx` |
 | Workspace editor & ATS Score | `components/app.tsx`, `components/editor.tsx`, `components/operations.tsx`, `components/ats-score-panel.tsx`, `components/owner-cv.tsx`, `lib/ats-score.ts` |
-| Portal Admin (RBAC 3 role) | `app/admin/*`, `components/admin/*` (CMS, Orders/Intake/Track/Vouchers/Impact/Plans, Team, Owner CV) |
+| Portal Admin (RBAC 3 role) | `app/admin-ak/*`, `components/admin/*` (CMS, Orders/Intake/Track/Vouchers/Impact/Plans, Team, Owner CV) |
+| Observability, Circuit Breaker, & Idempotency | `lib/observability.ts`, `lib/circuit-breaker.ts`, `lib/idempotency.ts`, `lib/sheet-sync.ts` |
 | Model, validasi, & layanan | `lib/model.ts`, `lib/fonts.ts`, `lib/cv-intake.ts`, `lib/vouchers.ts`, `lib/cms.ts`, `lib/impact.ts`, `lib/service-config.ts` |
 | Renderer A4 & PDF | `lib/paper.ts`, `lib/pdf.ts`, `lib/exports.ts` |
-| Integrasi provider | `lib/integrations.ts` (Midtrans, Gemini/OpenAI), `scripts/google-apps-script/arahin-form-and-sheet.gs` |
-| Database & migrasi | `supabase/migrations/` (8 migrasi, 21 tabel, 2 bucket Storage), `supabase/tests/database/` |
+| Integrasi provider | `lib/integrations.ts` (Midtrans, Vercel AI Gateway/Gemini/OpenAI), `scripts/google-apps-script/arahin-form-and-sheet.gs` |
+| Database & migrasi | `supabase/migrations/` (10 migrasi, 21 tabel, 2 bucket Storage), `supabase/tests/database/` |
+| CI/CD & Scheduled Cron | `.github/workflows/ci.yml`, `vercel.json` (`/api/cron/retry-sheet-sync`) |
 | Load balancer multi-node | `Dockerfile`, `docker-compose.lb.yml`, `nginx/load-balancer.conf` |
 
 ---
@@ -39,7 +41,9 @@
 | `GET /auth/callback` | Pertukaran kode OAuth / konfirmasi email / reset password |
 | `GET /api/health` | Readiness DB (`default`) atau liveness cepat (`?mode=live`) + `instanceId` untuk Load Balancer |
 | `GET /api/cms` & `GET /api/impact` | Data CMS publik & ringkasan dampak ter-cache |
-| `POST /api/orders/intake` | Submit Form Data CV A–N (Web & Webhook Google Form) → upsert `cv_intake_submissions` + sinkron opsional Google Sheet |
+| `POST /api/orders/intake` | Submit Form Data CV (Web & Webhook Google Form) dengan `Idempotency-Key`, simpan Supabase dulu + sync non-blocking `after()` di balik Circuit Breaker |
+| `GET /api/cron/retry-sheet-sync` | Outbox retry worker terjadwal (dilindungi `CRON_SECRET`) untuk menyinkronkan ulang baris `sheet_synced = false` |
+| `POST /api/client-error` | Beacon error ringan dari `app/error.tsx` ke structured log & ops alert webhook |
 | `GET /api/track` | Cek progres pesanan publik (`?code=AK-...`) dari `cv_intake_submissions` (kolom tersamarkan) lalu fallback `orders` |
 | `POST /api/vouchers/validate` | Validasi kode voucher terhadap `public.promo_vouchers` |
 | `GET/POST/PATCH /api/workspace` | Profil, draf CV/surat, pelacak lamaran, ekspor PDF, AI, pesanan + voucher, rekonsiliasi pembayaran |

@@ -7,6 +7,12 @@ import {
   formatCvIntakeAsSheetPayload,
   generateTrackingCode,
 } from "@/lib/cv-intake";
+import {
+  getIdempotentResponse,
+  normalizeIdempotencyKey,
+  setIdempotentResponse,
+} from "@/lib/idempotency";
+import { getRequestId, logStructured } from "@/lib/observability";
 import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import {
   answer,
@@ -21,6 +27,7 @@ import {
   serviceClient,
 } from "@/lib/server";
 import { resolveCareerServicePrices } from "@/lib/service-config";
+import { pushPayloadToGoogleSheet } from "@/lib/sheet-sync";
 import { evaluateVoucher } from "@/lib/vouchers";
 
 function verifyWebhookSecret(
@@ -35,6 +42,7 @@ function verifyWebhookSecret(
 }
 
 export async function POST(request: Request) {
+  const requestId = getRequestId(request);
   try {
     const rawBody = await request.json();
     if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
@@ -48,7 +56,10 @@ export async function POST(request: Request) {
     if (!isGoogleFormSync && typeof raw.hp === "string" && raw.hp.trim().length > 0) {
       return NextResponse.json(
         { ok: false, error: "INVALID_INPUT" },
-        { status: 400, headers: { "Cache-Control": "no-store" } },
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store", "x-request-id": requestId },
+        },
       );
     }
 
@@ -59,7 +70,13 @@ export async function POST(request: Request) {
       if (!limit.allowed) {
         return NextResponse.json(
           { error: "RATE_LIMITED" },
-          { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(limit.retryAfterSec),
+              "x-request-id": requestId,
+            },
+          },
         );
       }
       const secretHeader =
@@ -74,8 +91,40 @@ export async function POST(request: Request) {
       if (!limit.allowed) {
         return NextResponse.json(
           { error: "RATE_LIMITED" },
-          { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(limit.retryAfterSec),
+              "x-request-id": requestId,
+            },
+          },
         );
+      }
+    }
+
+    // Idempotency-Key deduplication: prevents duplicate orders on double-click or flaky retries
+    const idempotencyKey = normalizeIdempotencyKey(
+      request.headers.get("idempotency-key") ||
+        (typeof raw.idempotencyKey === "string" ? raw.idempotencyKey : null),
+    );
+    if (!isGoogleFormSync && idempotencyKey) {
+      const replayed = await getIdempotentResponse<Record<string, unknown>>(
+        "orders-intake",
+        idempotencyKey,
+      );
+      if (replayed) {
+        logStructured("info", "order_intake_idempotent_replay", {
+          requestId,
+          trackingCode: replayed.trackingCode,
+        });
+        return NextResponse.json(replayed, {
+          status: 200,
+          headers: {
+            "Cache-Control": "no-store",
+            "x-request-id": requestId,
+            "x-idempotent-replayed": "true",
+          },
+        });
       }
     }
 
@@ -168,7 +217,7 @@ export async function POST(request: Request) {
       dbSaved = true;
     }
 
-    // 2. Non-blocking Google Apps Script sync + audit log via Next.js after() (keeps buyer response <150ms)
+    // 2. Non-blocking Google Apps Script sync (behind Circuit Breaker) + audit log via Next.js after()
     const webhookUrl = googleCfg.webhookUrl;
     const shouldSyncSheet =
       !isGoogleFormSync &&
@@ -179,29 +228,14 @@ export async function POST(request: Request) {
       after(async () => {
         let synced = isGoogleFormSync;
         if (shouldSyncSheet) {
-          try {
-            const res = await fetch(webhookUrl, {
-              method: "POST",
-              redirect: "follow",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                secret: googleCfg.webhookSecret,
-                ...sheetPayload,
-              }),
-              signal: AbortSignal.timeout(9000),
-            });
-            if (res.ok) {
-              const text = await res.text();
-              try {
-                const parsedRes = JSON.parse(text) as { ok?: boolean };
-                synced = parsedRes.ok === true;
-              } catch {
-                synced = false;
-              }
-            }
-          } catch {
-            synced = false;
-          }
+          const attempt = await pushPayloadToGoogleSheet({
+            webhookUrl,
+            webhookSecret: googleCfg.webhookSecret,
+            sheetPayload,
+            trackingCode,
+            requestId,
+          });
+          synced = attempt.synced;
 
           if (synced && dbSaved) {
             try {
@@ -213,7 +247,7 @@ export async function POST(request: Request) {
                 })
                 .eq("tracking_code", trackingCode);
             } catch {
-              // Order is already persisted in Supabase; Admin can inspect sync status anytime
+              // Order is already persisted in Supabase; Outbox cron / Admin resync can retry
             }
           }
         }
@@ -225,6 +259,7 @@ export async function POST(request: Request) {
             entityType: "cv_intake",
             entityId: trackingCode,
             metadata: {
+              requestId,
               mode: parsed.mode,
               serviceProduct: parsed.serviceProduct,
               sheetSynced: synced,
@@ -235,21 +270,40 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json(
-      {
-        ok: true,
-        trackingCode,
-        trackingRecord,
-        sheetSynced: isGoogleFormSync,
-        sheetQueued: shouldSyncSheet,
-        dbSaved,
-        voucherCode: verifiedVoucherCode,
-        estimatedTotalIdr: authoritativeTotalIdr,
-        waSummary: customWaSummary,
+    const responseBody = {
+      ok: true,
+      requestId,
+      trackingCode,
+      trackingRecord,
+      sheetSynced: isGoogleFormSync,
+      sheetQueued: shouldSyncSheet,
+      dbSaved,
+      voucherCode: verifiedVoucherCode,
+      estimatedTotalIdr: authoritativeTotalIdr,
+      waSummary: customWaSummary,
+    };
+
+    if (!isGoogleFormSync && idempotencyKey) {
+      await setIdempotentResponse("orders-intake", idempotencyKey, responseBody, 900);
+    }
+
+    logStructured("info", "order_intake_accepted", {
+      requestId,
+      trackingCode,
+      source: isGoogleFormSync ? "google_form" : "web",
+      serviceProduct: parsed.serviceProduct,
+      dbSaved,
+      sheetQueued: shouldSyncSheet,
+    });
+
+    return NextResponse.json(responseBody, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store",
+        "x-request-id": requestId,
       },
-      { status: 200, headers: { "Cache-Control": "no-store" } },
-    );
+    });
   } catch (error) {
-    return answer(error);
+    return answer(error, requestId);
   }
 }

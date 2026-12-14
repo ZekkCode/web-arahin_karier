@@ -1265,9 +1265,29 @@ export function OrdersManager({
           <section className="admin-card">
             <div className="admin-card-head">
               <h2>{t("Respon Masuk dari Form Data CV (/order-form)", "Submitted CV Intake Forms (/order-form)")}</h2>
-              <a href="/order-form" className="admin-mini-btn">
-                {t("Buka Form /order-form", "Open /order-form")}
-              </a>
+              <div className="admin-row-actions">
+                {!setupMode && intakeList.some((entry) => !entry.sheetSynced) && (
+                  <button
+                    type="button"
+                    className="admin-mini-btn is-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void runOp(
+                        { op: "intake-resync" },
+                        t(
+                          "Sinkronisasi ulang antrean Google Sheet selesai dijalankan.",
+                          "Pending Google Sheet outbox retry completed.",
+                        ),
+                      )
+                    }
+                  >
+                    {t("Sync Ulang Sheet Tertunda", "Retry Pending Sheet Sync")}
+                  </button>
+                )}
+                <a href="/order-form" className="admin-mini-btn">
+                  {t("Buka Form /order-form", "Open /order-form")}
+                </a>
+              </div>
             </div>
           {intakeList.length === 0 ? (
             <p className="admin-page-sub">
@@ -1312,6 +1332,24 @@ export function OrdersManager({
                     >
                       {t("Salin Format WA", "Copy WA Format")}
                     </button>
+                    {!setupMode && !entry.sheetSynced && (
+                      <button
+                        type="button"
+                        className="admin-mini-btn"
+                        disabled={busy}
+                        onClick={() =>
+                          void runOp(
+                            { op: "intake-resync", tracking_code: entry.tracking_code },
+                            t(
+                              `Sync ulang Google Sheet untuk ${entry.tracking_code} dijalankan.`,
+                              `Retried Google Sheet sync for ${entry.tracking_code}.`,
+                            ),
+                          )
+                        }
+                      >
+                        {t("Sync Sheet", "Sync Sheet")}
+                      </button>
+                    )}
                     {!setupMode && (
                       <button
                         type="button"

@@ -30,6 +30,7 @@ import {
   requireAdmin,
   serviceClient,
 } from "@/lib/server";
+import { retryPendingSheetSyncs } from "@/lib/sheet-sync";
 
 const optionalGoogleUrl = (allowedHosts: string[]) =>
   z
@@ -109,6 +110,15 @@ const ordersMutation = z.discriminatedUnion("op", [
       .trim()
       .toUpperCase()
       .regex(/^[A-Z0-9-]{4,24}$/),
+  }),
+  z.object({
+    op: z.literal("intake-resync"),
+    tracking_code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{4,24}$/)
+      .optional(),
   }),
   z.object({
     op: z.literal("google-integration-save"),
@@ -625,6 +635,25 @@ export async function POST(request: Request) {
         entityId: body.tracking_code,
       });
       return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "intake-resync") {
+      const summary = await retryPendingSheetSyncs({
+        trackingCode: body.tracking_code,
+        limit: body.tracking_code ? 1 : 25,
+      });
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "cv_intake_resync",
+        entityType: "cv_intake",
+        entityId: body.tracking_code ?? "batch",
+        metadata: {
+          checked: summary.checked,
+          synced: summary.synced,
+          failed: summary.failed,
+        },
+      });
+      return NextResponse.json({ ok: true, ...summary });
     }
 
     if (body.op === "google-integration-save") {

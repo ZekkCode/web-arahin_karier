@@ -28,6 +28,7 @@ import {
   type PublicImpactSummary,
 } from "./impact";
 import { DEFAULT_EDITOR_PLANS, type Plan } from "./model";
+import { logStructured, notifyOpsAlert } from "./observability";
 import { PdfBusyError } from "./pdf";
 import {
   normalizeWhatsAppNumber,
@@ -45,24 +46,44 @@ export class Problem extends Error {
   }
 }
 
-export function answer(error: unknown) {
+export function answer(error: unknown, requestId?: string) {
+  const baseHeaders: Record<string, string> = requestId
+    ? { "x-request-id": requestId }
+    : {};
   if (error instanceof PdfBusyError)
     return NextResponse.json(
       { error: error.code },
       {
         status: error.status,
-        headers: { "Retry-After": String(error.retryAfterSec) },
+        headers: {
+          ...baseHeaders,
+          "Retry-After": String(error.retryAfterSec),
+        },
       },
     );
   if (error instanceof Problem)
-    return NextResponse.json({ error: error.code }, { status: error.status });
+    return NextResponse.json(
+      { error: error.code },
+      { status: error.status, headers: baseHeaders },
+    );
   if (error instanceof ZodError || error instanceof SyntaxError)
-    return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
-  console.error(
-    "Workspace operation failed",
-    error instanceof Error ? error.name : "Database error",
+    return NextResponse.json(
+      { error: "INVALID_INPUT" },
+      { status: 400, headers: baseHeaders },
+    );
+  const errName = error instanceof Error ? error.name : "DatabaseError";
+  logStructured("error", "unhandled_api_error", {
+    requestId,
+    errorName: errName,
+  });
+  void notifyOpsAlert("api_500_server_error", {
+    requestId: requestId || "none",
+    errorName: errName,
+  });
+  return NextResponse.json(
+    { error: "SERVER_ERROR", ...(requestId ? { requestId } : {}) },
+    { status: 500, headers: baseHeaders },
   );
-  return NextResponse.json({ error: "SERVER_ERROR" }, { status: 500 });
 }
 
 function isLoopbackHost(hostname: string): boolean {

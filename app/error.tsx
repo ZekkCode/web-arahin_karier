@@ -1,13 +1,26 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    void fetch("/api/client-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        digest: error?.digest || "",
+        path: typeof window !== "undefined" ? window.location.pathname : "",
+        message: error?.name || "ClientError",
+      }),
+    }).catch(() => {});
+  }, [error]);
   return (
     <main className="legal-page">
       <div className="legal-inner status-inner">

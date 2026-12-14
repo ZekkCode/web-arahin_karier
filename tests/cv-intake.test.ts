@@ -72,12 +72,12 @@ test("Order intake pipeline persists to Supabase before non-blocking Sheet sync 
 
   const upsertPos = intakeSrc.indexOf('.from("cv_intake_submissions")');
   const afterPos = intakeSrc.indexOf("after(async () =>");
-  const fetchSheetPos = intakeSrc.indexOf("await fetch(webhookUrl");
+  const pushSheetPos = intakeSrc.indexOf("pushPayloadToGoogleSheet(");
   assert.ok(upsertPos > 0, "Intake route must upsert into cv_intake_submissions");
   assert.ok(afterPos > upsertPos, "Non-blocking after() must run after DB upsert");
   assert.ok(
-    fetchSheetPos > afterPos,
-    "Google Apps Script fetch must run inside after() so buyer response is never blocked",
+    pushSheetPos > afterPos,
+    "Google Apps Script sync helper must run inside after() so buyer response is never blocked",
   );
   assert.ok(
     intakeSrc.includes("getPublicVouchers()"),

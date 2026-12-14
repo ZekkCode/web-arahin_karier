@@ -1,4 +1,4 @@
-# Keamanan & Kepatuhan — Arahin Karier
+# Keamanan & Kepatuhan - Arahin Karier
 
 Dokumen ini menjelaskan seluruh lapisan keamanan aplikasi **Arahin Karier** (Next.js 16 + Supabase Cloud + Midtrans) yang telah diaudit dan terverifikasi lewat uji otomatis (`npm test`) serta 24 skenario pentest.
 
@@ -14,8 +14,8 @@ Dokumen ini menjelaskan seluruh lapisan keamanan aplikasi **Arahin Karier** (Nex
 | **Pelanggan** | Supabase Auth (`authenticated`) | Hanya data miliknya sendiri (`auth.uid() = user_id`) | Tidak |
 | **Publik** | `anon` | Hanya baca terbatas (`plans`, `templates`, `promo_vouchers` aktif via RLS) & endpoint publik tersaring | Tidak |
 
-- **Anti Privilege Escalation:** Pelanggan tidak dapat mengubah `app_metadata.role` maupun menyisipkan baris ke `public.admin_roles`. Akun non-admin yang mencoba masuk di `/admin/login` langsung di-`signOut()` dan mendapat `403 ADMIN_REQUIRED`.
-- **Owner CV Isolation:** `/admin/cv` & `/api/admin/cv` memanggil `session(true)` (`role === "owner"` + AAL2 pada produksi) dan memakai UUID deterministik `ownerCvId(user.id)` sehingga aman dari manipulasi judul draf.
+- **Anti Privilege Escalation:** Pelanggan tidak dapat mengubah `app_metadata.role` maupun menyisipkan baris ke `public.admin_roles`. Akun non-admin yang mencoba masuk di `/admin-ak/login` langsung di-`signOut()` dan mendapat `403 ADMIN_REQUIRED`.
+- **Owner CV Isolation:** `/admin-ak/cv` & `/api/admin/cv` memanggil `session(true)` (`role === "owner"` + AAL2 pada produksi) dan memakai UUID deterministik `ownerCvId(user.id)` sehingga aman dari manipulasi judul draf.
 
 ---
 
@@ -32,7 +32,7 @@ Seluruh **21 tabel** di skema `public` mengaktifkan **RLS (`enable row level sec
    - `grant all on ... to service_role;`
    - Tidak ada akses `anon`/`authenticated` langsung lewat PostgREST; seluruh pembacaan publik melewati API/loader server yang sudah memfilter kolom & status `published`.
 3. **Privasi `cv_intake_submissions` & `/api/track`:**
-   - Tabel `cv_intake_submissions` menyimpan data sensitif (nomor WA, email, riwayat A–N).
+   - Tabel `cv_intake_submissions` menyimpan data sensitif (nomor WA, email, riwayat A-N).
    - `GET /api/track?code=...` **hanya memilih kolom publik non-PII** (`tracking_code`, `client_alias`, `product_name_id/en`, `stage`, `estimated_done_at`, `note_id/en`, `updated_at`) dan selalu menerapkan `maskClientName()` (contoh: `"Raka Pratama"` → `"R***a P."`, menolak pola email `@`).
 
 ---
@@ -43,7 +43,9 @@ Seluruh **21 tabel** di skema `public` mengaktifkan **RLS (`enable row level sec
 |---|---|---|
 | **CSRF / Origin Guard** | Membandingkan header `Origin` terhadap `NEXT_PUBLIC_APP_URL` pada seluruh mutasi `POST`/`PATCH` | `lib/server.ts` (`checkOrigin`) |
 | **Input Validation** | Skema ketat **Zod v4** dengan `z.config({ jitless: true })` (bebas `eval`/`new Function` agar lolos CSP) | `lib/model.ts`, `lib/cv-intake.ts`, `lib/cms.ts`, `lib/vouchers.ts` |
-| **Rate Limiting** | Sliding window + partial LRU eviction per IP (`auth:admin-login` 6 req/5m, `auth:login/signup` 12 req/5m, `intake-web` 10 req/5m, `track` 20 req/1m) | `lib/rate-limit.ts` |
+| **Rate Limiting** | Distributed Upstash Redis + LRU in-memory (`25.000` bucket) per IP di seluruh endpoint termasuk `/api/payments/notification` & `/api/client-error` | `lib/rate-limit.ts` |
+| **Idempotency & Circuit Breaker** | Deduplikasi `Idempotency-Key` pada `/api/orders/intake` + Circuit Breaker untuk Google Apps Script & AI Gateway | `lib/idempotency.ts`, `lib/circuit-breaker.ts` |
+| **Observability & Alerting** | Structured JSON logs dengan `x-request-id`, auto-scrub PII/secret, serta ops alert webhook (`ALERT_WEBHOOK_URL`) | `lib/observability.ts`, `app/api/client-error/route.ts` |
 | **Midtrans Webhook** | Verifikasi tanda tangan `SHA-512` menggunakan `crypto.timingSafeEqual`, lalu rekonsiliasi ulang ke API Midtrans & validasi nominal rupiah | `app/api/payments/notification/route.ts`, `lib/integrations.ts` |
 | **Google Sheets Webhook** | Verifikasi `x-webhook-secret` via `crypto.timingSafeEqual` terhadap `GOOGLE_SHEETS_WEBHOOK_SECRET` | `app/api/orders/intake/route.ts` |
 | **Bot Protection** | Verifikasi Cloudflare Turnstile di server saat pendaftaran akun pada origin non-loopback | `lib/server.ts` (`verifyTurnstile`) |

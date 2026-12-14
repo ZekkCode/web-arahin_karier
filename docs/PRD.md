@@ -15,7 +15,8 @@
 | **Sprint 3** | Vercel Serverless PDF A4 Fallback, Optional Turnstile + Honeypot `/register`, Vercel AI Gateway (`AI_GATEWAY_API_KEY`), Admin Manual Payment/QRIS (Migrasi #10) | **LIVE (PASS)** | `869ec9b` |
 | **Sprint 4** | Anti-Slop Design & UX Writing menyeluruh di seluruh halaman dalam (`/order-form`, `/pricing`, `/services`, `/templates`, `/track`, `/billing`, `/contact`, `/about`, `/refund`, `/login`, `/register`, `/forgot-password`), Dashboard/Editor Guided Tour, QC Visual Hardening, & Proteksi Lock Landing + Close Pop-up | **LIVE (PASS)** | `3dae535` |
 | **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | `0fd1842` |
-| **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | current |
+| **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | `8e4deac` |
+| **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | current |
 
 ---
 
@@ -117,6 +118,22 @@
   - Kapasitas bucket in-memory `MAX_BUCKETS` ditingkatkan 5x (`5.000` -> `25.000` IP unik) sebagai fallback aman sebelum Upstash Redis dipasang.
   - `answer()` memetakan `SyntaxError` (payload JSON rusak/malformed) ke HTTP `400 INVALID_INPUT` alih-alih `500 SERVER_ERROR`.
 
+### 4.7 Startup-Grade Reliability, Observability, Outbox Retry, CI/CD, & Analytics (Sprint 7)
+- **CI/CD Automated Quality Gates (`.github/workflows/ci.yml`):** Menjalankan otomatis `npm run typecheck`, `npm run lint`, `npm test`, dan `npm run build` di Node 22 pada setiap push ke `main` dan setiap Pull Request.
+- **Observability, Request Correlation ID, & Ops Alerting (`lib/observability.ts`, `lib/server.ts`, `proxy.ts`, `app/error.tsx`, `app/api/client-error/route.ts`):**
+  - Setiap request membawa `x-request-id` lintas proxy dan API; seluruh error tercatat dalam format Structured JSON dengan penyensoran otomatis kunci rahasia/PII.
+  - Error `500`, crash React client (`app/error.tsx`), dan kegagalan parsial Outbox mengirim alert non-blocking ke `ALERT_WEBHOOK_URL` (Discord/Slack/Telegram) dengan cooldown 60 detik anti-spam.
+- **Idempotency Key Deduplication (`lib/idempotency.ts`, `app/api/orders/intake/route.ts`, `components/order-form-client.tsx`):**
+  - Form `/order-form` mengirim header `Idempotency-Key` unik per draf; klik ganda atau retry jaringan dalam 15 menit mengembalikan respons asli (`x-idempotent-replayed: true`) tanpa menciptakan order ganda.
+- **Circuit Breaker & Outbox Pattern / DLQ Retry (`lib/circuit-breaker.ts`, `lib/sheet-sync.ts`, `app/api/cron/retry-sheet-sync/route.ts`, `vercel.json`, `components/admin/orders-manager.tsx`):**
+  - Panggilan Google Apps Script dilindungi `googleAppsScriptBreaker` (closed -> open -> half_open) agar layanan yang melambat tidak menahan worker.
+  - Baris `sheet_synced = false` dapat disinkronkan ulang otomatis via Vercel Cron harian (`0 2 * * *`, dilindungi `CRON_SECRET`) maupun 1 klik tombol **"Sync Ulang Sheet Tertunda"** / **"Sync Sheet"** di Admin Panel (`op: "intake-resync"`).
+- **Distributed Rate Limiting & Middleware SEO Hygiene (`app/api/payments/notification/route.ts`, `proxy.ts`):**
+  - Webhook Midtrans kini memakai `checkRateLimitAsync` (Upstash Redis + LRU fallback).
+  - `proxy.ts` mengecualikan `twitter-image`, `apple-icon.png`, `manifest.webmanifest`, dan `api/cron/` dari middleware refresh sesi.
+- **Product Analytics & Real User Monitoring (`app/layout.tsx`, `next.config.ts`):**
+  - Memasang `@vercel/analytics` dan `@vercel/speed-insights` untuk memantau funnel pengunjung dan Core Web Vitals (LCP, INP, CLS) pengguna asli, disertai pembaruan allowlist CSP (`va.vercel-scripts.com`, `vitals.vercel-insights.com`).
+
 ---
 
 ## 5. Status Integrasi Eksternal & Verifikasi 2-Arah
@@ -134,6 +151,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 22/22 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
+3. `npm test` -> 25/25 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 10 migrasi SQL, circuit breaker, idempotency key, non-blocking intake & cached config guard, voucher, ATS score, dan security guards)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

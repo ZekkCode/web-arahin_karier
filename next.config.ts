@@ -53,11 +53,11 @@ const config: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://app.midtrans.com https://app.sandbox.midtrans.com`,
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://app.midtrans.com https://app.sandbox.midtrans.com https://va.vercel-scripts.com`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https://*.supabase.co https://challenges.cloudflare.com",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com https://app.midtrans.com https://app.sandbox.midtrans.com",
+              "connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com https://app.midtrans.com https://app.sandbox.midtrans.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
               "frame-src 'self' https://challenges.cloudflare.com https://app.midtrans.com https://app.sandbox.midtrans.com",
               "frame-ancestors 'self'",
               "base-uri 'self'",

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getRequestId, logStructured } from "@/lib/observability";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import { answer, Problem } from "@/lib/server";
 import { reconcilePayment } from "@/lib/integrations";
 import { uuid } from "@/lib/model";
@@ -33,23 +34,38 @@ function verifyMidtransSignature(payload: {
 }
 
 export async function POST(request: Request) {
+  const requestId = getRequestId(request);
   try {
     const ip = getClientIp(request);
-    const limit = checkRateLimit(`webhook:midtrans:${ip}`, 60, 60_000);
+    const limit = await checkRateLimitAsync(`webhook:midtrans:${ip}`, 60, 60_000);
     if (!limit.allowed) {
       return NextResponse.json(
         { code: "RATE_LIMITED" },
-        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(limit.retryAfterSec),
+            "x-request-id": requestId,
+          },
+        },
       );
     }
     const input = (await request.json()) as Record<string, unknown>;
     if (!verifyMidtransSignature(input)) {
+      logStructured("warn", "midtrans_invalid_signature", { requestId });
       throw new Problem(403, "INVALID_SIGNATURE");
     }
     const id = uuid.safeParse(input.order_id);
     if (id.success) await reconcilePayment(id.data);
-    return NextResponse.json({ received: true });
+    logStructured("info", "midtrans_webhook_processed", {
+      requestId,
+      orderValid: id.success,
+    });
+    return NextResponse.json(
+      { received: true, requestId },
+      { headers: { "x-request-id": requestId } },
+    );
   } catch (error) {
-    return answer(error);
+    return answer(error, requestId);
   }
 }

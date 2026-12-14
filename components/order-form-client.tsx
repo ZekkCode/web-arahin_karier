@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -115,6 +115,17 @@ export function OrderFormClient({
     null,
   );
   const [result, setResult] = useState<SubmitResult | null>(null);
+  const idempotencyKeyRef = useRef<string>("");
+
+  function getOrCreateIdempotencyKey(): string {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? `intake_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`
+          : `intake_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return idempotencyKeyRef.current;
+  }
 
   const t = (id: string, en: string) => tr(lang, id, en);
   const fmtRp = (amount: number) => formatRupiahCompact(amount, lang);
@@ -378,9 +389,13 @@ export function OrderFormClient({
     setBusy(true);
     setErrorMsg("");
     try {
+      const idempotencyKey = getOrCreateIdempotencyKey();
       const res = await fetch("/api/orders/intake", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           data: {
             ...form,
@@ -388,6 +403,7 @@ export function OrderFormClient({
             estimatedTotalIdr: effectiveTotal,
           },
           hp,
+          idempotencyKey,
         }),
       });
       const payload = (await res.json()) as SubmitResult & { error?: string };
@@ -427,6 +443,7 @@ export function OrderFormClient({
         waSummary: payload.waSummary,
       });
       clearLocalIntakeDraft();
+      idempotencyKeyRef.current = "";
       setResult(payload);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -451,6 +468,7 @@ export function OrderFormClient({
 
   const resetDraft = () => {
     clearLocalIntakeDraft();
+    idempotencyKeyRef.current = "";
     setForm({
       ...DEFAULT_CV_INTAKE,
       mode: form.mode,

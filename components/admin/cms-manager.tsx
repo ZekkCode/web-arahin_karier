@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Eye, Plus, Trash2, Upload } from "lucide-react";
+import { AdminToast } from "./admin-toast";
 import { canManageContent, canManagePricing } from "@/lib/admin-auth";
 import {
   buildDefaultPromoWhatsAppHref,
@@ -2068,6 +2069,12 @@ export function CmsManager({
           onClosePreview={() => setPreviewPromo(null)}
         />
       )}
+      <AdminToast
+        lang={lang}
+        busy={busy}
+        message={status}
+        onDismiss={() => setStatus("")}
+      />
     </div>
   );
 }

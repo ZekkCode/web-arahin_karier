@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminToast } from "./admin-toast";
 import { canConfirmPayment, canManagePricing } from "@/lib/admin-auth";
 import type { AdminRole } from "@/lib/cms";
 import type { ImpactMetrics, ImpactRecord } from "@/lib/impact";
@@ -333,11 +334,21 @@ export function OrdersManager({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        setStatus(t("Operasi gagal. Cek izin role dan data.", "Operation failed."));
+        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+        setStatus(
+          `${t("Gagal menyimpan perubahan.", "Failed to save changes.")}${errBody.error ? ` (${errBody.error})` : ""}`,
+        );
       } else {
         setStatus(okMessage);
         await load();
       }
+    } catch {
+      setStatus(
+        t(
+          "Gagal terhubung ke server. Periksa internet lalu coba lagi.",
+          "Failed to reach server. Check your connection and retry.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -1659,7 +1670,7 @@ export function OrdersManager({
                           );
                         }}
                       >
-                        {t("Simpan", "Save")}
+                        {busy ? t("Menyimpan...", "Saving...") : t("Simpan", "Save")}
                       </button>
                     </div>
                   </div>
@@ -1669,6 +1680,13 @@ export function OrdersManager({
           </section>
         </>
       )}
+
+      <AdminToast
+        lang={lang}
+        busy={busy}
+        message={status}
+        onDismiss={() => setStatus("")}
+      />
     </div>
   );
 }

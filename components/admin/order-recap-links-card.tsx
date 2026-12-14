@@ -16,6 +16,7 @@ import {
 import { hasAdminPermission } from "@/lib/admin-auth";
 import type { AdminRole } from "@/lib/cms";
 import { tr, type Locale } from "@/lib/model";
+import { AdminToast } from "./admin-toast";
 
 export type AdminOrderRecapLinks = {
   accountEmail: string;
@@ -586,6 +587,18 @@ export function OrderRecapLinksCard({
           );
         })}
       </div>
+      <AdminToast
+        lang={lang}
+        busy={busy || testing}
+        busyMessage={
+          testing
+            ? t("Menguji koneksi Google Sheet...", "Testing Google Sheet connection...")
+            : t("Menyimpan pengaturan...", "Saving settings...")
+        }
+        message={feedback?.text || ""}
+        tone={feedback?.tone === "err" ? "error" : "success"}
+        onDismiss={() => setFeedback(null)}
+      />
     </section>
   );
 }

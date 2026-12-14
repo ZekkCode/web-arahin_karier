@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminToast } from "./admin-toast";
 import { getRoleLabel } from "@/lib/admin-auth";
 import type { AdminRole, AdminRoleRecord } from "@/lib/cms";
 import { loadLocalTeamRoles, saveLocalTeamRoles } from "@/lib/local-demo-store";
@@ -292,6 +293,12 @@ export function TeamManager({
           </table>
         </div>
       </section>
+      <AdminToast
+        lang={lang}
+        busy={busy}
+        message={status}
+        onDismiss={() => setStatus("")}
+      />
     </div>
   );
 }

@@ -17,7 +17,7 @@
 | **Sprint 5** | Brand Metadata & Technical SEO menyeluruh: Redesain WhatsApp-safe OG/Twitter image berpusat pada logo AK (`app/opengraph-image.tsx`, `app/twitter-image.tsx`), `app/apple-icon.png`, `app/manifest.ts`, `lib/seo.ts`, canonical + OG/Twitter + `noindex` seluruh route, `robots.ts`, `sitemap.ts` ber-`lastModified`, dan JSON-LD (`WebSite`, `Organization`, `Service`, `BreadcrumbList`) | **LIVE (PASS)** | `0fd1842` |
 | **Sprint 6** | High-Concurrency Order Hardening (Prioritas 1 hasil load test `autocannon v9.0.0`): Simpan Supabase dulu + non-blocking Google Sheet sync & audit log via Next.js `after()`, cache 60s `getGoogleIntegrationConfig()` & `getPublicVouchers()` di `/api/orders/intake`, perluasan LRU rate limiter (`25.000` bucket), dan mapping `SyntaxError` JSON rusak ke HTTP `400 INVALID_INPUT` | **LIVE (PASS)** | `8e4deac` |
 | **Sprint 7** | Startup Reliability, Observability, Outbox Retry, CI/CD & Analytics (P0 + P1): GitHub Actions CI (`.github/workflows/ci.yml`), Structured JSON Log + `x-request-id` + Ops Alert Webhook (`lib/observability.ts`, `/api/client-error`), Circuit Breaker (`lib/circuit-breaker.ts`), `Idempotency-Key` order deduplication (`lib/idempotency.ts`), Outbox Retry Cron (`/api/cron/retry-sheet-sync`, `vercel.json`) + tombol 1-klik Admin Resync, Redis limiter di Midtrans webhook, perbaikan `proxy.ts` SEO exclusions, `@vercel/analytics` + `@vercel/speed-insights` (+ CSP), & sinkronisasi docs | **LIVE (PASS)** | `c98c1ca` |
-| **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`): Penyeragaman `publicTurnstileSiteKey()` di `/`, `/login`, `/register`, `/order-form` + verifikasi `verifyTurnstile()` di `POST /api/orders/intake`; pembangunan Pusat Contoh CV ATS (`/contoh-cv`) dan 6 halaman peran pre-rendered A4 (`/contoh-cv/[slug]`) lengkap dengan keyword ATS, tips HRD, FAQ JSON-LD, internal linking footer, & 18 URL kanonik di `sitemap.xml` | **LIVE (PASS)** | current |
+| **Sprint 8** | Cloudflare Turnstile Terpadu + Programmatic SEO (`/contoh-cv`) + Floating Admin Toast (`AdminToast` 3-state loading/success/error di seluruh halaman admin) | **LIVE (PASS)** | current |
 
 ---
 
@@ -143,6 +143,9 @@
   - 1 halaman hub (`/contoh-cv`) + 6 halaman posisi pre-rendered (`generateStaticParams`): `fresh-graduate-admin`, `frontend-developer`, `magang-bumn`, `customer-service`, `digital-marketing`, dan `beasiswa-lpdp`.
   - Setiap halaman merender pratinjau A4 satu kolom asli menggunakan `renderPaper(..., { preview: true })`, daftar keyword ATS, 3 tips rekruter, FAQ terstruktur (`FAQPage` + `BreadcrumbList` JSON-LD), tautan internal antar posisi, serta CTA langsung ke Editor Gratis dan Form Jasa CV.
   - Seluruh 7 URL baru terdaftar di `app/sitemap.ts` (total **18 URL kanonik publik**) dan terhubung dari footer/mobile drawer (`components/public-page-shell.tsx`).
+- **Pemberitahuan Toast Mengambang Seluruh Panel Admin (`components/admin/admin-toast.tsx`, `app/admin-ak/admin.css`):**
+  - Komponen `AdminToast` menetap di pojok kanan bawah (`position: fixed; z-index: 95`) sehingga tetap terlihat di posisi scroll mana pun saat tombol Simpan, Hapus, Sync, atau Uji Koneksi ditekan di `OrdersManager`, `CmsManager`, `TeamManager`, dan `OrderRecapLinksCard`.
+  - Mendukung 3 kondisi jelas: `loading` (*Menyimpan perubahan...* dengan spinner), `success` (aksen hijau + auto-tutup 4,5 detik), dan `error` (aksen merah + tahan 7 detik atau tutup manual), plus label tombol `Menyimpan...` pada baris progres `/track`.
 
 ---
 

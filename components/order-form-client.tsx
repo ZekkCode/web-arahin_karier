@@ -8,8 +8,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   ClipboardCheck,
   Copy,
+  Lightbulb,
   Link2,
   Plus,
   RotateCcw,
@@ -23,6 +25,7 @@ import {
   EMPTY_EXPERIENCE,
   EMPTY_ORGANIZATION,
   EMPTY_PROJECT,
+  EXPERIENCE_POINT_EXAMPLES,
   SERVICE_PRODUCT_LABELS,
   type CvIntakeData,
 } from "@/lib/cv-intake";
@@ -45,12 +48,98 @@ import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
 
 const FULL_STEPS = [
-  { num: 1, id: "Target & Kontak", en: "Target & Contact" },
-  { num: 2, id: "Pendidikan", en: "Education" },
-  { num: 3, id: "Pengalaman", en: "Experience" },
-  { num: 4, id: "Organisasi", en: "Activities" },
-  { num: 5, id: "Keahlian", en: "Skills" },
+  { num: 1, id: "Target & Kontak", en: "Target & Contact", mins: "1 mnt" },
+  { num: 2, id: "Pendidikan", en: "Education", mins: "1 mnt" },
+  { num: 3, id: "Pengalaman", en: "Experience", mins: "2 mnt" },
+  { num: 4, id: "Organisasi", en: "Activities", mins: "Opsional" },
+  { num: 5, id: "Keahlian", en: "Skills", mins: "1 mnt" },
 ] as const;
+
+const STEP_EXAMPLES: Record<
+  number,
+  {
+    titleId: string;
+    titleEn: string;
+    rows: readonly { labelId: string; labelEn: string; sample: string }[];
+  }
+> = {
+  1: {
+    titleId: "Contoh isian Target & Kontak yang rapi",
+    titleEn: "Example of clean Target & Contact details",
+    rows: [
+      {
+        labelId: "Posisi yang dilamar",
+        labelEn: "Target role",
+        sample: "Staff Administrasi & Operasional",
+      },
+      {
+        labelId: "Titel di bawah nama",
+        labelEn: "Headline",
+        sample: "Fresh Graduate Manajemen | Administrasi & Excel",
+      },
+      {
+        labelId: "Kota domisili",
+        labelEn: "City",
+        sample: "Surabaya, Jawa Timur",
+      },
+    ],
+  },
+  2: {
+    titleId: "Contoh isian Profil & Pendidikan",
+    titleEn: "Example of About You & Education",
+    rows: [
+      {
+        labelId: "Status & latar belakang",
+        labelEn: "Current status",
+        sample:
+          "Fresh graduate S1 Manajemen dengan 2 pengalaman magang administrasi dan rekap data keuangan.",
+      },
+      {
+        labelId: "Kampus & jurusan",
+        labelEn: "School & major",
+        sample: "Universitas Airlangga, Surabaya | S1 Manajemen (2022 - 2026) | IPK 3.74/4.00",
+      },
+      {
+        labelId: "Tugas akhir / beasiswa",
+        labelEn: "Thesis / honors",
+        sample: "Skripsi: Efisiensi Arus Kas UMKM | Penerima Beasiswa Unggulan 2024",
+      },
+    ],
+  },
+  4: {
+    titleId: "Contoh isian Organisasi & Prestasi (boleh dilewati jika kosong)",
+    titleEn: "Example of Organizations & Awards (skip if none)",
+    rows: [
+      {
+        labelId: "Organisasi",
+        labelEn: "Organization",
+        sample:
+          "Koordinator Acara | BEM Fakultas Ekonomi (2024 - 2025) · Mengelola seminar 350 peserta & 12 sponsor.",
+      },
+      {
+        labelId: "Prestasi",
+        labelEn: "Awards",
+        sample: "1. Juara 2 | Business Case Competition | Universitas Indonesia | Okt 2025",
+      },
+    ],
+  },
+  5: {
+    titleId: "Contoh isian Keahlian & Sertifikasi",
+    titleEn: "Example of Skills & Certifications",
+    rows: [
+      {
+        labelId: "Hard skills & tools",
+        labelEn: "Hard skills & tools",
+        sample: "Administrasi perkantoran, rekap laporan · Excel (Pivot, VLOOKUP), Google Workspace, Canva",
+      },
+      {
+        labelId: "Sertifikasi",
+        labelEn: "Certifications",
+        sample: "1. Microsoft Excel for Business | Coursera | 2025",
+      },
+    ],
+  },
+};
 
 type SubmitResult = {
   trackingCode: string;
@@ -135,6 +224,11 @@ export function OrderFormClient({
     null,
   );
   const [result, setResult] = useState<SubmitResult | null>(null);
+  const [openExampleStep, setOpenExampleStep] = useState<number | null>(null);
+  const [activeExpExample, setActiveExpExample] = useState<string>(
+    EXPERIENCE_POINT_EXAMPLES[0].id,
+  );
+  const [showOptionalPoint, setShowOptionalPoint] = useState<Record<number, boolean>>({});
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileLoaded, setTurnstileLoaded] = useState(false);
   const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
@@ -307,7 +401,22 @@ export function OrderFormClient({
         serviceProduct: initialProduct,
         voucherCode: initialVoucher,
       });
-      setForm(saved);
+      const normalizedExperiences = (saved.experiences?.length
+        ? saved.experiences
+        : [{ ...EMPTY_EXPERIENCE }]
+      ).map((exp) => ({
+        ...EMPTY_EXPERIENCE,
+        ...exp,
+        point1: exp.point1 || exp.duties || "",
+        point2: exp.point2 || exp.metrics || "",
+        pointOptional: exp.pointOptional || "",
+      }));
+      const optMap: Record<number, boolean> = {};
+      normalizedExperiences.forEach((exp, idx) => {
+        if (exp.pointOptional.trim()) optMap[idx] = true;
+      });
+      setShowOptionalPoint(optMap);
+      setForm({ ...saved, experiences: normalizedExperiences });
       if (initialVoucher) {
         setVoucherInput(initialVoucher);
       } else if (saved.voucherCode) {
@@ -557,11 +666,76 @@ export function OrderFormClient({
       mode: form.mode,
       serviceProduct: form.serviceProduct,
     });
+    setShowOptionalPoint({});
     setAppliedVoucher(null);
     setVoucherInput("");
     setVoucherError("");
     setStep(1);
     setErrorMsg("");
+  };
+
+  const applyExperienceExample = (expIdx: number, exampleId: string) => {
+    const sample =
+      EXPERIENCE_POINT_EXAMPLES.find((ex) => ex.id === exampleId) ??
+      EXPERIENCE_POINT_EXAMPLES[0];
+    const next = [...form.experiences];
+    const current = next[expIdx] ?? { ...EMPTY_EXPERIENCE };
+    next[expIdx] = {
+      ...current,
+      role: current.role.trim() ? current.role : sample.role,
+      company: current.company.trim() ? current.company : sample.company,
+      period: current.period.trim() ? current.period : sample.period,
+      point1: sample.point1,
+      point2: sample.point2,
+      pointOptional: sample.pointOptional,
+      duties: sample.point1,
+      metrics: sample.point2,
+      tools: current.tools.trim() ? current.tools : sample.tools,
+    };
+    setShowOptionalPoint((prev) => ({ ...prev, [expIdx]: true }));
+    patch("experiences", next);
+  };
+
+  const renderStepExampleToggle = (stepNum: number) => {
+    const sample = STEP_EXAMPLES[stepNum];
+    if (!sample) return null;
+    const isOpen = openExampleStep === stepNum;
+    return (
+      <div className="intake-example-wrap">
+        <button
+          type="button"
+          className={`intake-example-toggle${isOpen ? " is-open" : ""}`}
+          aria-expanded={isOpen}
+          onClick={() => setOpenExampleStep(isOpen ? null : stepNum)}
+        >
+          <Lightbulb size={14} strokeWidth={2.2} aria-hidden="true" />
+          <span>
+            {isOpen
+              ? t("Sembunyikan contoh pengisian", "Hide fill-in example")
+              : t("Bingung? Lihat contoh pengisian", "Not sure? View fill-in example")}
+          </span>
+          <ChevronDown
+            size={14}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="intake-example-chevron"
+          />
+        </button>
+        {isOpen && (
+          <div className="intake-example-panel">
+            <strong>{t(sample.titleId, sample.titleEn)}</strong>
+            <dl className="intake-example-list">
+              {sample.rows.map((row) => (
+                <div key={row.labelId}>
+                  <dt>{t(row.labelId, row.labelEn)}</dt>
+                  <dd>{row.sample}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -783,33 +957,54 @@ export function OrderFormClient({
 
               <div className="intake-main-col">
                 {form.mode === "full" && (
-                  <nav
-                    className="intake-step-bar"
-                    aria-label={t("Langkah pengisian", "Form steps")}
-                  >
-                    {FULL_STEPS.map((st) => (
-                      <button
-                        key={st.num}
-                        type="button"
-                        className={`intake-step-tab${step === st.num ? " is-active" : ""}${st.num < step ? " is-done" : ""}`}
-                        aria-current={step === st.num ? "step" : undefined}
-                        onClick={() => {
-                          if (st.num > 1 && step === 1) {
-                            const err = validateCoreFields();
-                            if (err) {
-                              setErrorMsg(err);
-                              return;
+                  <div className="intake-progress-shell">
+                    <nav
+                      className="intake-step-bar"
+                      aria-label={t("Langkah pengisian", "Form steps")}
+                    >
+                      {FULL_STEPS.map((st) => (
+                        <button
+                          key={st.num}
+                          type="button"
+                          className={`intake-step-tab${step === st.num ? " is-active" : ""}${st.num < step ? " is-done" : ""}`}
+                          aria-current={step === st.num ? "step" : undefined}
+                          onClick={() => {
+                            if (st.num > 1 && step === 1) {
+                              const err = validateCoreFields();
+                              if (err) {
+                                setErrorMsg(err);
+                                return;
+                              }
                             }
-                          }
-                          setErrorMsg("");
-                          setStep(st.num);
-                        }}
-                      >
-                        <span className="intake-step-idx">{st.num}</span>
-                        <span>{t(st.id, st.en)}</span>
-                      </button>
-                    ))}
-                  </nav>
+                            setErrorMsg("");
+                            setStep(st.num);
+                          }}
+                        >
+                          <span className="intake-step-idx">
+                            {st.num < step ? "✓" : st.num}
+                          </span>
+                          <span>{t(st.id, st.en)}</span>
+                        </button>
+                      ))}
+                    </nav>
+                    <div className="intake-progress-track" aria-hidden="true">
+                      <div
+                        className="intake-progress-fill"
+                        style={{ width: `${(step / FULL_STEPS.length) * 100}%` }}
+                      />
+                    </div>
+                    <div className="intake-progress-caption">
+                      <span>
+                        {t(
+                          `Langkah ${step} dari 5 · Estimasi isi ${FULL_STEPS[step - 1].mins}`,
+                          `Step ${step} of 5 · Est. ${FULL_STEPS[step - 1].mins}`,
+                        )}
+                      </span>
+                      <span className="intake-autosave-chip">
+                        {t("Draf otomatis tersimpan", "Auto-saved locally")}
+                      </span>
+                    </div>
+                  </div>
                 )}
 
                 {errorMsg && (
@@ -831,6 +1026,7 @@ export function OrderFormClient({
                           )}
                         </p>
                       </div>
+                      {renderStepExampleToggle(1)}
 
                       <div className="intake-grid">
                         <label className="intake-field">
@@ -1036,6 +1232,7 @@ export function OrderFormClient({
                           )}
                         </p>
                       </div>
+                      {renderStepExampleToggle(2)}
                       <div className="intake-grid">
                         <label className="intake-field is-full">
                           <span>{t("Status saat ini & latar belakang", "Current status & background")}</span>
@@ -1192,6 +1389,7 @@ export function OrderFormClient({
                                   next[idx] = { ...edu, focus: e.target.value };
                                   patch("educations", next);
                                 }}
+                                placeholder={t("Misal: Analisis Laporan Keuangan, Manajemen Proyek", "e.g. Financial Analysis, Project Management")}
                               />
                             </label>
                             <label className="intake-field">
@@ -1222,8 +1420,8 @@ export function OrderFormClient({
                           <h2>{t("Pengalaman Kerja & Magang", "Work & Internship Experience")}</h2>
                           <p>
                             {t(
-                              "Sertakan angka kalau ingat (jumlah klien, persen kenaikan, ukuran tim). Kalau tidak, ceritakan saja tugas utamamu.",
-                              "Include numbers if you remember them (clients, % growth, team size). Otherwise just describe what you did.",
+                              "Tulis penjelasan dalam bentuk poin singkat (maksimal 2 poin utama + 1 opsional) agar enak dibaca HRD.",
+                              "Write concise bullet points (max 2 main points + 1 optional) so recruiters can scan quickly.",
                             )}
                           </p>
                         </div>
@@ -1244,119 +1442,335 @@ export function OrderFormClient({
                         )}
                       </div>
 
-                      {form.experiences.map((exp, idx) => (
-                        <div key={idx} className="intake-repeat-item">
-                          <div className="intake-repeat-head">
-                            <strong>{t(`Pengalaman ${idx + 1}`, `Experience ${idx + 1}`)}</strong>
-                            {form.experiences.length > 1 && (
-                              <button
-                                type="button"
-                                className="quiet intake-del-btn"
-                                onClick={() =>
-                                  patch(
-                                    "experiences",
-                                    form.experiences.filter((_, i) => i !== idx),
-                                  )
-                                }
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                                <span>{t("Hapus", "Remove")}</span>
-                              </button>
-                            )}
+                      <div className="intake-example-wrap">
+                        <button
+                          type="button"
+                          className={`intake-example-toggle${openExampleStep === 3 ? " is-open" : ""}`}
+                          aria-expanded={openExampleStep === 3}
+                          onClick={() =>
+                            setOpenExampleStep(openExampleStep === 3 ? null : 3)
+                          }
+                        >
+                          <Lightbulb size={14} strokeWidth={2.2} aria-hidden="true" />
+                          <span>
+                            {openExampleStep === 3
+                              ? t("Sembunyikan contoh poin pengalaman", "Hide experience bullet examples")
+                              : t("Lihat contoh penulisan poin pengalaman", "View experience bullet examples")}
+                          </span>
+                          <ChevronDown
+                            size={14}
+                            strokeWidth={2.2}
+                            aria-hidden="true"
+                            className="intake-example-chevron"
+                          />
+                        </button>
+                        {openExampleStep === 3 && (() => {
+                          const currentSample =
+                            EXPERIENCE_POINT_EXAMPLES.find(
+                              (ex) => ex.id === activeExpExample,
+                            ) ?? EXPERIENCE_POINT_EXAMPLES[0];
+                          return (
+                            <div className="intake-example-panel">
+                              <div className="intake-example-head">
+                                <strong>
+                                  {t(
+                                    "Contoh poin pengalaman (Rumus: Tugas + Hasil/Angka)",
+                                    "Experience bullet examples (Formula: Action + Result)",
+                                  )}
+                                </strong>
+                                <div className="intake-example-tabs" role="group">
+                                  {EXPERIENCE_POINT_EXAMPLES.map((ex) => (
+                                    <button
+                                      key={ex.id}
+                                      type="button"
+                                      className={`intake-example-tab${activeExpExample === ex.id ? " is-active" : ""}`}
+                                      onClick={() => setActiveExpExample(ex.id)}
+                                    >
+                                      {t(ex.labelId, ex.labelEn)}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <p className="intake-example-role">
+                                <strong>{currentSample.role}</strong> · {currentSample.company} ({currentSample.period})
+                              </p>
+                              <ul className="intake-example-bullets">
+                                <li>
+                                  <span className="intake-pt-tag">Poin 1</span>
+                                  <span>{currentSample.point1}</span>
+                                </li>
+                                <li>
+                                  <span className="intake-pt-tag">Poin 2</span>
+                                  <span>{currentSample.point2}</span>
+                                </li>
+                                <li>
+                                  <span className="intake-pt-tag is-opt">Opsional</span>
+                                  <span>{currentSample.pointOptional}</span>
+                                </li>
+                              </ul>
+                              <div className="intake-example-foot">
+                                <button
+                                  type="button"
+                                  className="quiet intake-apply-sample-btn"
+                                  onClick={() =>
+                                    applyExperienceExample(0, currentSample.id)
+                                  }
+                                >
+                                  <Check size={14} strokeWidth={2.3} aria-hidden="true" />
+                                  <span>
+                                    {t(
+                                      "Salin contoh ini ke Pengalaman 1 (bisa kamu edit)",
+                                      "Copy this sample to Experience 1 (editable)",
+                                    )}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {form.experiences.map((exp, idx) => {
+                        const optionalVisible = Boolean(
+                          showOptionalPoint[idx] || exp.pointOptional.trim(),
+                        );
+                        return (
+                          <div key={idx} className="intake-repeat-item">
+                            <div className="intake-repeat-head">
+                              <strong>{t(`Pengalaman ${idx + 1}`, `Experience ${idx + 1}`)}</strong>
+                              {form.experiences.length > 1 && (
+                                <button
+                                  type="button"
+                                  className="quiet intake-del-btn"
+                                  onClick={() =>
+                                    patch(
+                                      "experiences",
+                                      form.experiences.filter((_, i) => i !== idx),
+                                    )
+                                  }
+                                >
+                                  <Trash2 size={14} aria-hidden="true" />
+                                  <span>{t("Hapus", "Remove")}</span>
+                                </button>
+                              )}
+                            </div>
+                            <div className="intake-grid">
+                              <label className="intake-field">
+                                <span>{t("Jenis", "Type")}</span>
+                                <select
+                                  value={exp.kind}
+                                  onChange={(e) => {
+                                    const next = [...form.experiences];
+                                    next[idx] = { ...exp, kind: e.target.value };
+                                    patch("experiences", next);
+                                  }}
+                                >
+                                  <option value="Full-time">Full-time</option>
+                                  <option value="Part-time">Part-time</option>
+                                  <option value="Magang">Magang</option>
+                                  <option value="Freelance">Freelance</option>
+                                  <option value="Usaha Sendiri">Usaha Sendiri</option>
+                                </select>
+                              </label>
+                              <label className="intake-field">
+                                <span>{t("Jabatan / posisi", "Job title")}</span>
+                                <input
+                                  value={exp.role}
+                                  onChange={(e) => {
+                                    const next = [...form.experiences];
+                                    next[idx] = { ...exp, role: e.target.value };
+                                    patch("experiences", next);
+                                  }}
+                                  placeholder="Social Media Specialist Intern"
+                                />
+                              </label>
+                              <label className="intake-field">
+                                <span>{t("Perusahaan / instansi", "Company / organization")}</span>
+                                <input
+                                  value={exp.company}
+                                  onChange={(e) => {
+                                    const next = [...form.experiences];
+                                    next[idx] = { ...exp, company: e.target.value };
+                                    patch("experiences", next);
+                                  }}
+                                  placeholder={t("Contoh: PT Karya Nusantara / Studio Reka", "e.g. Acme Studio")}
+                                />
+                              </label>
+                              <label className="intake-field">
+                                <span>{t("Lokasi & periode", "Location & dates")}</span>
+                                <input
+                                  value={exp.period}
+                                  onChange={(e) => {
+                                    const next = [...form.experiences];
+                                    next[idx] = { ...exp, period: e.target.value };
+                                    patch("experiences", next);
+                                  }}
+                                  placeholder="Jakarta (Remote), Jan 2025 - Des 2025"
+                                />
+                              </label>
+
+                              <div className="intake-field is-full intake-points-block">
+                                <div className="intake-points-head">
+                                  <span>
+                                    {t(
+                                      "Penjelasan pengalaman (maks. 2 poin utama + 1 opsional)",
+                                      "Experience explanation (max 2 main points + 1 optional)",
+                                    )}
+                                  </span>
+                                  <span className="intake-points-hint">
+                                    {t(
+                                      "1 poin = 1-2 kalimat singkat + angka bila ada",
+                                      "1 bullet = 1-2 concise sentences + numbers if any",
+                                    )}
+                                  </span>
+                                </div>
+
+                                <div className="intake-point-row">
+                                  <span className="intake-pt-badge">1</span>
+                                  <label className="intake-point-input-wrap">
+                                    <span className="intake-point-label">
+                                      {t("Poin 1: Tugas & peran utama", "Point 1: Main duty & role")}
+                                    </span>
+                                    <textarea
+                                      rows={2}
+                                      maxLength={500}
+                                      value={exp.point1}
+                                      onChange={(e) => {
+                                        const next = [...form.experiences];
+                                        next[idx] = {
+                                          ...exp,
+                                          point1: e.target.value,
+                                          duties: e.target.value,
+                                        };
+                                        patch("experiences", next);
+                                      }}
+                                      placeholder={t(
+                                        "Contoh: Mengelola 35+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Excel.",
+                                        "e.g. Managed 35+ monthly invoices, client archives, and daily cash recaps in Excel.",
+                                      )}
+                                    />
+                                  </label>
+                                </div>
+
+                                <div className="intake-point-row">
+                                  <span className="intake-pt-badge">2</span>
+                                  <label className="intake-point-input-wrap">
+                                    <span className="intake-point-label">
+                                      {t(
+                                        "Poin 2: Pencapaian atau dampak nyata",
+                                        "Point 2: Key achievement or measurable impact",
+                                      )}
+                                    </span>
+                                    <textarea
+                                      rows={2}
+                                      maxLength={500}
+                                      value={exp.point2}
+                                      onChange={(e) => {
+                                        const next = [...form.experiences];
+                                        next[idx] = {
+                                          ...exp,
+                                          point2: e.target.value,
+                                          metrics: e.target.value,
+                                        };
+                                        patch("experiences", next);
+                                      }}
+                                      placeholder={t(
+                                        "Contoh: Mempercepat rekonsiliasi laporan 30% atau menaikkan engagement Instagram 40% dalam 3 bulan.",
+                                        "e.g. Cut monthly reporting time by 30% or grew Instagram engagement 40% in 3 months.",
+                                      )}
+                                    />
+                                  </label>
+                                </div>
+
+                                {optionalVisible ? (
+                                  <div className="intake-point-row is-optional">
+                                    <span className="intake-pt-badge is-opt">+1</span>
+                                    <div className="intake-point-input-wrap">
+                                      <div className="intake-point-label-row">
+                                        <label
+                                          htmlFor={`exp-opt-${idx}`}
+                                          className="intake-point-label"
+                                        >
+                                          {t(
+                                            "Poin Tambahan (Opsional, maks. 1)",
+                                            "Extra Point (Optional, max 1)",
+                                          )}
+                                        </label>
+                                        <button
+                                          type="button"
+                                          className="quiet intake-del-btn"
+                                          onClick={() => {
+                                            const next = [...form.experiences];
+                                            next[idx] = { ...exp, pointOptional: "" };
+                                            patch("experiences", next);
+                                            setShowOptionalPoint((prev) => ({
+                                              ...prev,
+                                              [idx]: false,
+                                            }));
+                                          }}
+                                        >
+                                          <X size={13} aria-hidden="true" />
+                                          <span>{t("Hapus opsional", "Remove optional")}</span>
+                                        </button>
+                                      </div>
+                                      <textarea
+                                        id={`exp-opt-${idx}`}
+                                        rows={2}
+                                        maxLength={500}
+                                        value={exp.pointOptional}
+                                        onChange={(e) => {
+                                          const next = [...form.experiences];
+                                          next[idx] = {
+                                            ...exp,
+                                            pointOptional: e.target.value,
+                                          };
+                                          patch("experiences", next);
+                                        }}
+                                        placeholder={t(
+                                          "Contoh: Berkoordinasi dengan 4 divisi operasional agar jadwal kirim dokumen selalu tepat waktu.",
+                                          "e.g. Coordinated across 4 operations teams to keep document delivery on schedule.",
+                                        )}
+                                      />
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="intake-add-opt-btn"
+                                    onClick={() =>
+                                      setShowOptionalPoint((prev) => ({
+                                        ...prev,
+                                        [idx]: true,
+                                      }))
+                                    }
+                                  >
+                                    <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
+                                    <span>
+                                      {t(
+                                        "Tambah 1 poin opsional (maks. 1 tambahan)",
+                                        "Add 1 optional point (max 1 extra)",
+                                      )}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+
+                              <label className="intake-field is-full">
+                                <span>{t("Tools / software yang dipakai", "Tools used")}</span>
+                                <input
+                                  value={exp.tools}
+                                  onChange={(e) => {
+                                    const next = [...form.experiences];
+                                    next[idx] = { ...exp, tools: e.target.value };
+                                    patch("experiences", next);
+                                  }}
+                                  placeholder="Figma, Excel, Notion, Meta Business Suite"
+                                />
+                              </label>
+                            </div>
                           </div>
-                          <div className="intake-grid">
-                            <label className="intake-field">
-                              <span>{t("Jenis", "Type")}</span>
-                              <select
-                                value={exp.kind}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, kind: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                              >
-                                <option value="Full-time">Full-time</option>
-                                <option value="Part-time">Part-time</option>
-                                <option value="Magang">Magang</option>
-                                <option value="Freelance">Freelance</option>
-                                <option value="Usaha Sendiri">Usaha Sendiri</option>
-                              </select>
-                            </label>
-                            <label className="intake-field">
-                              <span>{t("Jabatan / posisi", "Job title")}</span>
-                              <input
-                                value={exp.role}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, role: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                                placeholder="Social Media Specialist Intern"
-                              />
-                            </label>
-                            <label className="intake-field">
-                              <span>{t("Perusahaan / instansi", "Company / organization")}</span>
-                              <input
-                                value={exp.company}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, company: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                              />
-                            </label>
-                            <label className="intake-field">
-                              <span>{t("Lokasi & periode", "Location & dates")}</span>
-                              <input
-                                value={exp.period}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, period: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                                placeholder="Jakarta (Remote), Jan 2025 - Des 2025"
-                              />
-                            </label>
-                            <label className="intake-field is-full">
-                              <span>{t("Tugas sehari-hari", "Daily responsibilities")}</span>
-                              <textarea
-                                rows={2}
-                                value={exp.duties}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, duties: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                              />
-                            </label>
-                            <label className="intake-field is-full">
-                              <span>{t("Hasil atau angka yang dicapai", "Measurable results")}</span>
-                              <textarea
-                                rows={2}
-                                value={exp.metrics}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, metrics: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                                placeholder="Tangani 12 klien/bulan, naikkan engagement Instagram 35% dalam 3 bulan"
-                              />
-                            </label>
-                            <label className="intake-field is-full">
-                              <span>{t("Tools / software yang dipakai", "Tools used")}</span>
-                              <input
-                                value={exp.tools}
-                                onChange={(e) => {
-                                  const next = [...form.experiences];
-                                  next[idx] = { ...exp, tools: e.target.value };
-                                  patch("experiences", next);
-                                }}
-                                placeholder="Figma, Excel, Notion, Meta Business Suite"
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </section>
 
                     <section className="intake-group">
@@ -1412,6 +1826,7 @@ export function OrderFormClient({
                                   next[idx] = { ...proj, name: e.target.value };
                                   patch("projects", next);
                                 }}
+                                placeholder={t("Contoh: Aplikasi Kasir UMKM / Riset Pasar Kopi", "e.g. Cafe POS App / Market Research")}
                               />
                             </label>
                             <label className="intake-field">
@@ -1435,6 +1850,7 @@ export function OrderFormClient({
                                   next[idx] = { ...proj, link: e.target.value };
                                   patch("projects", next);
                                 }}
+                                placeholder="https://github.com/... atau https://behance.net/..."
                               />
                             </label>
                             <label className="intake-field">
@@ -1446,6 +1862,7 @@ export function OrderFormClient({
                                   next[idx] = { ...proj, tools: e.target.value };
                                   patch("projects", next);
                                 }}
+                                placeholder="Figma, Next.js, Excel, Canva"
                               />
                             </label>
                             <label className="intake-field is-full">
@@ -1493,6 +1910,7 @@ export function OrderFormClient({
                           </button>
                         )}
                       </div>
+                      {renderStepExampleToggle(4)}
 
                       {form.organizations.map((org, idx) => (
                         <div key={idx} className="intake-repeat-item">
@@ -1524,6 +1942,7 @@ export function OrderFormClient({
                                   next[idx] = { ...org, role: e.target.value };
                                   patch("organizations", next);
                                 }}
+                                placeholder={t("Contoh: Koordinator Acara / Sekretaris", "e.g. Event Coordinator / Secretary")}
                               />
                             </label>
                             <label className="intake-field">
@@ -1535,6 +1954,7 @@ export function OrderFormClient({
                                   next[idx] = { ...org, organization: e.target.value };
                                   patch("organizations", next);
                                 }}
+                                placeholder="BEM Fakultas Ekonomi, 2024 - 2025"
                               />
                             </label>
                             <label className="intake-field is-full">
@@ -1547,6 +1967,7 @@ export function OrderFormClient({
                                   next[idx] = { ...org, duties: e.target.value };
                                   patch("organizations", next);
                                 }}
+                                placeholder={t("Contoh: Mengelola seminar nasional 350 peserta bersama 15 panitia dan 8 mitra sponsor.", "e.g. Organized a 350-attendee seminar with 15 crew members and 8 sponsors.")}
                               />
                             </label>
                           </div>
@@ -1645,6 +2066,7 @@ export function OrderFormClient({
                       <div className="intake-group-head">
                         <h2>{t("Keahlian & Bahasa", "Skills & Languages")}</h2>
                       </div>
+                      {renderStepExampleToggle(5)}
                       <div className="intake-grid">
                         <label className="intake-field">
                           <span>{t("Keahlian inti (hard skills)", "Core hard skills")}</span>

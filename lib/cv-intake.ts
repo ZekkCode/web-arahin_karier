@@ -16,6 +16,9 @@ export const intakeExperienceSchema = z.object({
   company: z.string().trim().max(180).default(""),
   location: z.string().trim().max(120).default(""),
   period: z.string().trim().max(80).default(""),
+  point1: z.string().trim().max(500).default(""),
+  point2: z.string().trim().max(500).default(""),
+  pointOptional: z.string().trim().max(500).default(""),
   duties: z.string().trim().max(1200).default(""),
   metrics: z.string().trim().max(1000).default(""),
   tools: z.string().trim().max(300).default(""),
@@ -145,10 +148,73 @@ export const EMPTY_EXPERIENCE: z.infer<typeof intakeExperienceSchema> = {
   company: "",
   location: "",
   period: "",
+  point1: "",
+  point2: "",
+  pointOptional: "",
   duties: "",
   metrics: "",
   tools: "",
 };
+
+export type IntakeExperience = z.infer<typeof intakeExperienceSchema>;
+
+export function collectExperiencePoints(exp: IntakeExperience): string[] {
+  const structured = [exp.point1, exp.point2, exp.pointOptional]
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (structured.length > 0) return structured;
+  return [exp.duties, exp.metrics]
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export const EXPERIENCE_POINT_EXAMPLES = [
+  {
+    id: "admin",
+    labelId: "Admin / Operasional",
+    labelEn: "Admin / Operations",
+    role: "Staff Administrasi & Keuangan",
+    company: "PT Karya Mandiri Sejahtera",
+    period: "Surabaya, Jan 2025 - Sekarang",
+    point1:
+      "Mengelola pencatatan 40+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Microsoft Excel.",
+    point2:
+      "Mempercepat proses rekonsiliasi laporan bulanan 30% lebih cepat dengan template rumus otomatis.",
+    pointOptional:
+      "Berkoordinasi dengan 4 divisi operasional untuk memastikan ketepatan jadwal pengiriman dokumen.",
+    tools: "Microsoft Excel (Pivot, VLOOKUP), Google Sheets, Accurate",
+  },
+  {
+    id: "marketing",
+    labelId: "Marketing / Konten",
+    labelEn: "Marketing / Content",
+    role: "Social Media Specialist Intern",
+    company: "Studio Rasa Digital",
+    period: "Jakarta (Remote), Jul 2025 - Des 2025",
+    point1:
+      "Menyusun kalender konten dan memproduksi 20+ konten Reels & carousel per bulan untuk Instagram dan TikTok.",
+    point2:
+      "Meningkatkan jangkauan organik 42% dan menambah 1.800+ pengikut baru dalam 3 bulan kampanye.",
+    pointOptional:
+      "Membuat laporan evaluasi performa mingguan dari Meta Business Suite untuk tim brand.",
+    tools: "Canva, CapCut, Meta Business Suite, Notion",
+  },
+  {
+    id: "tech",
+    labelId: "IT / Desain",
+    labelEn: "Tech / Design",
+    role: "Frontend Developer Intern",
+    company: "Nusantara Cloud Labs",
+    period: "Bandung (Hybrid), Feb 2025 - Jul 2025",
+    point1:
+      "Membangun 12 halaman dashboard responsif memakai React, TypeScript, dan REST API bersama tim produk.",
+    point2:
+      "Mengurangi waktu muat halaman utama sebesar 35% lewat optimasi gambar dan lazy loading komponen.",
+    pointOptional:
+      "Menulis dokumentasi komponen UI agar mempermudah serah terima ke tim QA.",
+    tools: "React, Next.js, TypeScript, Figma, Git",
+  },
+] as const;
 
 export const EMPTY_PROJECT: z.infer<typeof intakeProjectSchema> = {
   name: "",
@@ -320,11 +386,20 @@ export function formatCvIntakeAsWhatsApp(
     }
 
     lines.push("", "*E. PENGALAMAN KERJA / MAGANG / FREELANCE*");
-    const exps = data.experiences.filter((e) => e.role || e.company || e.duties);
+    const exps = data.experiences.filter(
+      (e) =>
+        e.role ||
+        e.company ||
+        e.duties ||
+        e.point1 ||
+        e.point2 ||
+        e.pointOptional,
+    );
     if (exps.length === 0) {
       lines.push("- -");
     } else {
       exps.forEach((e, idx) => {
+        const points = collectExperiencePoints(e);
         lines.push(
           `*Pengalaman ${idx + 1}*`,
           `- Jenis: ${dash(e.kind)}`,
@@ -332,10 +407,17 @@ export function formatCvIntakeAsWhatsApp(
           `- Perusahaan / Brand: ${dash(e.company)}`,
           `- Lokasi: ${dash(e.location)}`,
           `- Periode: ${dash(e.period)}`,
-          `- Tugas utama: ${dash(e.duties)}`,
-          `- Hasil / angka terukur: ${dash(e.metrics)}`,
-          `- Software / tools: ${dash(e.tools)}`,
         );
+        if (points.length > 0) {
+          lines.push("- Poin penjelasan:");
+          points.forEach((pt, pIdx) => {
+            lines.push(`  ${pIdx + 1}. ${pt}`);
+          });
+        } else {
+          lines.push(`- Tugas utama: ${dash(e.duties)}`);
+          lines.push(`- Hasil / angka terukur: ${dash(e.metrics)}`);
+        }
+        lines.push(`- Software / tools: ${dash(e.tools)}`);
       });
     }
 
@@ -465,11 +547,23 @@ export function formatCvIntakeAsSheetPayload(
     )
     .join("\n");
   const expText = data.experiences
-    .filter((e) => e.role || e.company || e.duties)
-    .map(
-      (e, i) =>
-        `${i + 1}. [${e.kind}] ${e.role} @ ${e.company} (${e.location}, ${e.period})\nTugas: ${dash(e.duties)}\nHasil: ${dash(e.metrics)}\nTools: ${dash(e.tools)}`,
+    .filter(
+      (e) =>
+        e.role ||
+        e.company ||
+        e.duties ||
+        e.point1 ||
+        e.point2 ||
+        e.pointOptional,
     )
+    .map((e, i) => {
+      const points = collectExperiencePoints(e);
+      const bulletBlock =
+        points.length > 0
+          ? points.map((pt, pIdx) => `Poin ${pIdx + 1}: ${pt}`).join("\n")
+          : `Tugas: ${dash(e.duties)}\nHasil: ${dash(e.metrics)}`;
+      return `${i + 1}. [${e.kind}] ${e.role} @ ${e.company} (${e.location}, ${e.period})\n${bulletBlock}\nTools: ${dash(e.tools)}`;
+    })
     .join("\n\n");
   const projText = data.projects
     .filter((p) => p.name || p.description)

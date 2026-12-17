@@ -2,7 +2,7 @@
 
 import "@/app/workspace.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Compass, Lightbulb, Plus, Sparkles, X } from "lucide-react";
 import { evaluateAtsScore } from "@/lib/ats-score";
 import { openLocalA4Print } from "@/lib/local-demo-store";
 import {
@@ -37,7 +37,6 @@ import {
 } from "./common";
 import { AtsScorePanel } from "./ats-score-panel";
 import { GuidedTour, type TourStep } from "./guided-tour";
-import { Compass } from "lucide-react";
 
 const EDITOR_TOUR_STEPS: readonly TourStep[] = [
   {
@@ -89,6 +88,312 @@ function swap<T>(items: T[], index: number, step: number) {
   const next = [...items];
   [next[index], next[target]] = [next[target], next[index]];
   return next;
+}
+
+function splitExperienceBullets(body: string): {
+  lines: string[];
+  point1: string;
+  point2: string;
+  pointOptional: string;
+  exceedsThree: boolean;
+} {
+  const cleaned = body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim())
+    .filter(Boolean);
+  return {
+    lines: cleaned,
+    point1: cleaned[0] ?? "",
+    point2: cleaned[1] ?? "",
+    pointOptional: cleaned[2] ?? "",
+    exceedsThree: cleaned.length > 3,
+  };
+}
+
+function joinExperienceBullets(p1: string, p2: string, pOpt: string): string {
+  return [p1, p2, pOpt]
+    .map((line) => line.replace(/\r?\n/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+function sectionPlaceholders(
+  key: (typeof entries)[number],
+  lang: Locale,
+): { title: string; detail: string; body: string } {
+  const t = (id: string, en: string) => tr(lang, id, en);
+  switch (key) {
+    case "summary":
+      return {
+        title: "",
+        detail: "",
+        body: t(
+          "Contoh: Fresh graduate S1 Manajemen dengan 2 pengalaman magang administrasi & Excel. Terbiasa mengelola laporan bulanan secara teliti dan tepat waktu.",
+          "e.g. Business Management graduate with 2 admin & Excel internships, skilled in accurate monthly reporting.",
+        ),
+      };
+    case "experience":
+      return {
+        title: t("Contoh: Staff Administrasi - PT Karya Mandiri", "e.g. Admin Staff - Acme Co."),
+        detail: t("Contoh: Surabaya · Jan 2025 - Sekarang", "e.g. Jakarta · Jan 2025 - Present"),
+        body: t(
+          "Tulis 1 poin per baris (maks. 2 poin utama + 1 opsional).",
+          "Write 1 bullet per line (max 2 main points + 1 optional).",
+        ),
+      };
+    case "education":
+      return {
+        title: t("Contoh: S1 Manajemen - Universitas Airlangga", "e.g. B.A. Management - State University"),
+        detail: t("Contoh: 2022 - 2026 · IPK 3.74/4.00", "e.g. 2022 - 2026 · GPA 3.74/4.00"),
+        body: t(
+          "Contoh: Fokus Manajemen Keuangan · Penerima Beasiswa Unggulan 2024",
+          "e.g. Focus in Corporate Finance · Merit Scholarship 2024",
+        ),
+      };
+    case "projects":
+      return {
+        title: t("Contoh: Aplikasi Kasir UMKM", "e.g. Small Business POS App"),
+        detail: t("Contoh: Lead Designer · Okt 2025", "e.g. Lead Designer · Oct 2025"),
+        body: t(
+          "Contoh: Merancang 20 layar antarmuka kasir di Figma dan mengujinya ke 12 pemilik toko.",
+          "e.g. Designed 20 POS screens in Figma and validated workflows with 12 store owners.",
+        ),
+      };
+    case "skills":
+      return {
+        title: t("Contoh: Tools & Software / Hard Skills", "e.g. Tools & Software / Core Skills"),
+        detail: t("Opsional, misal: Tingkat mahir", "Optional, e.g. Advanced"),
+        body: t(
+          "Contoh: Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Canva, Analisis Data",
+          "e.g. Microsoft Excel (Pivot, VLOOKUP), Google Workspace, SQL, Figma",
+        ),
+      };
+    case "links":
+      return {
+        title: t("Contoh: LinkedIn / Portofolio", "e.g. LinkedIn / Portfolio"),
+        detail: "",
+        body: "https://linkedin.com/in/nama-kamu",
+      };
+    default:
+      return {
+        title: t("Contoh: Google UX Design Certificate", "e.g. Google UX Design Certificate"),
+        detail: t("Contoh: Coursera · 2025", "e.g. Coursera · 2025"),
+        body: t("Tambahkan penjelasan singkat bila perlu.", "Add brief context if needed."),
+      };
+  }
+}
+
+function ExperienceBulletEditor({
+  body,
+  onChange,
+  lang,
+}: {
+  body: string;
+  onChange: (nextBody: string) => void;
+  lang: Locale;
+}) {
+  const t = (id: string, en: string) => tr(lang, id, en);
+  const initial = splitExperienceBullets(body);
+  const [rawMode, setRawMode] = useState(initial.exceedsThree);
+  const [slots, setSlots] = useState<[string, string, string]>([
+    initial.point1,
+    initial.point2,
+    initial.pointOptional,
+  ]);
+  const [showOptional, setShowOptional] = useState(Boolean(initial.pointOptional));
+  const [showSample, setShowSample] = useState(false);
+  const [syncedBody, setSyncedBody] = useState(body);
+
+  if (body !== syncedBody) {
+    setSyncedBody(body);
+    const synced = splitExperienceBullets(body);
+    setSlots([synced.point1, synced.point2, synced.pointOptional]);
+    if (synced.pointOptional) setShowOptional(true);
+    if (synced.exceedsThree) setRawMode(true);
+  }
+
+  const updateSlots = (next: [string, string, string]) => {
+    setSlots(next);
+    const joined = joinExperienceBullets(next[0], next[1], next[2]);
+    setSyncedBody(joined);
+    onChange(joined);
+  };
+
+  const effectiveOptional = showOptional || Boolean(slots[2]);
+
+  if (rawMode) {
+    return (
+      <div className="ed-points-wrap">
+        <div className="ed-points-head">
+          <span className="ed-points-title">
+            {t("Deskripsi pengalaman (1 baris = 1 poin)", "Experience description (1 line = 1 bullet)")}
+          </span>
+          <button
+            type="button"
+            className="quiet ed-mini-link"
+            onClick={() => {
+              const synced = splitExperienceBullets(body);
+              setSlots([synced.point1, synced.point2, synced.pointOptional]);
+              if (synced.pointOptional) setShowOptional(true);
+              setRawMode(false);
+            }}
+          >
+            {t("Pakai mode poin (2 + 1)", "Use 2 + 1 bullet mode")}
+          </button>
+        </div>
+        <textarea
+          value={body}
+          maxLength={5000}
+          onChange={(e) => {
+            setSyncedBody(e.target.value);
+            onChange(e.target.value);
+          }}
+          placeholder={t(
+            "Tulis 1 poin per baris...",
+            "Write 1 bullet per line...",
+          )}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="ed-points-wrap">
+      <div className="ed-points-head">
+        <span className="ed-points-title">
+          {t(
+            "Penjelasan pengalaman (maks. 2 poin utama + 1 opsional)",
+            "Experience bullets (max 2 main + 1 optional)",
+          )}
+        </span>
+        <div className="ed-points-actions">
+          <button
+            type="button"
+            className="quiet ed-mini-link"
+            onClick={() => setShowSample((prev) => !prev)}
+          >
+            <Lightbulb size={12} strokeWidth={2.2} aria-hidden="true" />
+            <span>{showSample ? t("Tutup contoh", "Hide example") : t("Lihat contoh", "Example")}</span>
+          </button>
+          <button
+            type="button"
+            className="quiet ed-mini-link"
+            onClick={() => setRawMode(true)}
+          >
+            {t("Teks bebas", "Free text")}
+          </button>
+        </div>
+      </div>
+
+      {showSample && (
+        <div className="ed-sample-strip">
+          <p>
+            <strong>1.</strong>{" "}
+            {t(
+              "Mengelola 40+ invoice bulanan & rekap kas harian memakai Microsoft Excel.",
+              "Managed 40+ monthly invoices and daily cash recaps in Microsoft Excel.",
+            )}
+          </p>
+          <p>
+            <strong>2.</strong>{" "}
+            {t(
+              "Mempercepat penyusunan laporan bulanan 30% dengan template rumus otomatis.",
+              "Reduced monthly reporting turnaround by 30% using automated spreadsheet templates.",
+            )}
+          </p>
+          <button
+            type="button"
+            className="quiet ed-mini-link"
+            onClick={() => {
+              updateSlots([
+                t(
+                  "Mengelola 40+ invoice bulanan & rekap kas harian memakai Microsoft Excel.",
+                  "Managed 40+ monthly invoices and daily cash recaps in Microsoft Excel.",
+                ),
+                t(
+                  "Mempercepat penyusunan laporan bulanan 30% dengan template rumus otomatis.",
+                  "Reduced monthly reporting turnaround by 30% using automated spreadsheet templates.",
+                ),
+                "",
+              ]);
+              setShowSample(false);
+            }}
+          >
+            {t("Pakai contoh ini (bisa diedit)", "Use this example (editable)")}
+          </button>
+        </div>
+      )}
+
+      <div className="ed-point-row">
+        <span className="ed-pt-badge">1</span>
+        <textarea
+          rows={2}
+          maxLength={600}
+          aria-label={t("Poin 1 tugas utama", "Point 1 main duty")}
+          value={slots[0]}
+          onChange={(e) => updateSlots([e.target.value, slots[1], slots[2]])}
+          placeholder={t(
+            "Poin 1 (Tugas utama): Apa yang kamu kerjakan sehari-hari?",
+            "Point 1 (Main duty): What were your core responsibilities?",
+          )}
+        />
+      </div>
+
+      <div className="ed-point-row">
+        <span className="ed-pt-badge">2</span>
+        <textarea
+          rows={2}
+          maxLength={600}
+          aria-label={t("Poin 2 pencapaian", "Point 2 achievement")}
+          value={slots[1]}
+          onChange={(e) => updateSlots([slots[0], e.target.value, slots[2]])}
+          placeholder={t(
+            "Poin 2 (Hasil/dampak): Sertakan angka, persen, atau jumlah proyek bila ada.",
+            "Point 2 (Impact/result): Include numbers, percentages, or scale if any.",
+          )}
+        />
+      </div>
+
+      {effectiveOptional ? (
+        <div className="ed-point-row">
+          <span className="ed-pt-badge is-opt">+1</span>
+          <div className="ed-opt-wrap">
+            <textarea
+              rows={2}
+              maxLength={600}
+              aria-label={t("Poin opsional tambahan", "Optional extra point")}
+              value={slots[2]}
+              onChange={(e) => updateSlots([slots[0], slots[1], e.target.value])}
+              placeholder={t(
+                "Poin opsional (maks. 1): Tambahan pencapaian penting lainnya.",
+                "Optional point (max 1): One extra key achievement.",
+              )}
+            />
+            <button
+              type="button"
+              className="quiet danger ed-mini-link"
+              onClick={() => {
+                setShowOptional(false);
+                updateSlots([slots[0], slots[1], ""]);
+              }}
+            >
+              <X size={12} aria-hidden="true" />
+              <span>{t("Hapus poin opsional", "Remove optional point")}</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="ed-add-opt-btn"
+          onClick={() => setShowOptional(true)}
+        >
+          <Plus size={12} strokeWidth={2.3} aria-hidden="true" />
+          <span>{t("Tambah 1 poin opsional (maks. 1)", "Add 1 optional point (max 1)")}</span>
+        </button>
+      )}
+    </div>
+  );
 }
 export function ProfileFields({
   value,
@@ -157,6 +462,7 @@ export function ProfileFields({
                       entryIndex === index ? { ...entry, ...patch } : entry,
                     ),
                   );
+                const hints = sectionPlaceholders(key, lang);
                 return (
                   <div className="entry-edit" key={index}>
                     {key !== "summary" && (
@@ -165,6 +471,7 @@ export function ProfileFields({
                           <input
                             value={item.title}
                             maxLength={250}
+                            placeholder={hints.title}
                             onChange={(e) => update({ title: e.target.value })}
                           />
                         </Field>
@@ -175,6 +482,7 @@ export function ProfileFields({
                             <input
                               value={item.detail}
                               maxLength={250}
+                              placeholder={hints.detail}
                               onChange={(e) =>
                                 update({ detail: e.target.value })
                               }
@@ -183,17 +491,26 @@ export function ProfileFields({
                         )}
                       </div>
                     )}
-                    <Field
-                      label={
-                        key === "links" ? "URL" : t("Deskripsi", "Description")
-                      }
-                    >
-                      <textarea
-                        value={item.body}
-                        maxLength={5000}
-                        onChange={(e) => update({ body: e.target.value })}
+                    {key === "experience" ? (
+                      <ExperienceBulletEditor
+                        body={item.body}
+                        onChange={(nextBody) => update({ body: nextBody })}
+                        lang={lang}
                       />
-                    </Field>
+                    ) : (
+                      <Field
+                        label={
+                          key === "links" ? "URL" : t("Deskripsi", "Description")
+                        }
+                      >
+                        <textarea
+                          value={item.body}
+                          maxLength={5000}
+                          placeholder={hints.body}
+                          onChange={(e) => update({ body: e.target.value })}
+                        />
+                      </Field>
+                    )}
                     <div className="action-row">
                       {!bank && (
                         <label className="check">

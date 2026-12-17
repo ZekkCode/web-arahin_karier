@@ -178,6 +178,9 @@
   - **Workspace Member (Dokumen, Bank Profil, Pelacak Lamaran):** Sidebar diperamping menjadi `196px`, padding konten turun dari `48px` menjadi `0.95rem 1.25rem`, strip ledger & statistik lamaran dibuat tipis dan padat, serta Bank Profil kini memiliki tombol Simpan langsung di header.
   - **Pemesanan Member & `/billing`:** Tab kategori Jasa CV vs Langganan menggunakan segmented pill ringkas, stepper 4-tahap + kartu paket + kartu riwayat order dipadatkan, dan halaman `/billing` memakai strip kuota 4-kolom compact serta panel checkout/riwayat yang muat nyaman dalam 1 layar laptop.
   - **Editor Rangkai CV:** Header sticky 1 baris menggabungkan judul, pill status simpan (`Tersimpan`/`Menyimpan...`), Skor ATS, dan tombol `Panduan`/`Simpan`/`Ekspor PDF`; kontrol `Template`, `Font`, `Ukuran`, dan `Bahasa` digabung dalam 1 baris 4-kolom rapi sehingga formulir Biodata & Pengalaman langsung terlihat di atas lipatan berdampingan dengan Pratinjau A4 dan Skor ATS yang lebih proporsional.
+- **Friendly Form UX, Contoh Pengisian Interaktif, & Poin Pengalaman 2+1 Opsional (`lib/cv-intake.ts`, `components/order-form-client.tsx`, `components/editor.tsx`, `app/globals.css`, `app/workspace.css`):**
+  - **Progress Strip & Contoh Pengisian per Langkah (`/order-form`):** Menambahkan progress bar 3px + estimasi waktu isi + indikator autosave di bawah tab langkah, tombol lipat **"Bingung? Lihat contoh pengisian"** di setiap langkah (Langkah 1-5), serta placeholder nyata di seluruh kolom input.
+  - **Penjelasan Pengalaman Poin-Poin (Maks. 2 Utama + 1 Opsional):** Baik di `/order-form` (`point1`, `point2`, `pointOptional` yang tersinkron rapi ke WhatsApp & 27 kolom Google Sheet) maupun di **Editor Rangkai CV** (`ExperienceBulletEditor` yang tersinkron ke Pratinjau A4 & Skor ATS secara real-time), pengalaman kerja kini dibagi menjadi **Poin 1 (Tugas Utama)**, **Poin 2 (Hasil/Dampak)**, dan tombol **`+ Tambah 1 poin opsional (maks. 1)`**, dilengkapi 3 contoh siap salin (*Admin/Operasional*, *Marketing/Konten*, *IT/Desain*) agar pengguna pemula tidak bingung merangkai kalimat.
 
 ---
 
@@ -196,6 +199,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 33/33 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 12 migrasi SQL + Zero-Trust 100% RLS 22 tabel + Feature Flags/Canary + SLO/Error Budget + atomic voucher CAS/Saga/TTL sweeper + FSM + load shedder + backoff jitter + Turnstile terpadu + 6 contoh CV SEO A4)
+3. `npm test` -> 34/34 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 12 migrasi SQL + Zero-Trust 100% RLS 22 tabel + Feature Flags/Canary + SLO/Error Budget + atomic voucher CAS/Saga/TTL sweeper + FSM + load shedder + backoff jitter + Turnstile terpadu + 6 contoh CV SEO A4 + poin pengalaman 2+1 opsional)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

@@ -5,8 +5,10 @@ import assert from "node:assert/strict";
 import {
   ATTACHMENT_OPTIONS,
   buildTrackingRecordFromIntake,
+  collectExperiencePoints,
   cvIntakeSchema,
   DEFAULT_CV_INTAKE,
+  EXPERIENCE_POINT_EXAMPLES,
   formatCvIntakeAsSheetPayload,
   formatCvIntakeAsWhatsApp,
   SHEET_COLUMN_HEADERS,
@@ -91,4 +93,49 @@ test("Order intake pipeline persists to Supabase before non-blocking Sheet sync 
     serverSrc.includes("error instanceof SyntaxError"),
     "answer() must map malformed JSON SyntaxError to HTTP 400 INVALID_INPUT",
   );
+});
+
+test("Structured experience points (max 2 main + 1 optional) format cleanly for WhatsApp and 27-col Sheet", () => {
+  const sample = EXPERIENCE_POINT_EXAMPLES[0];
+  const parsed = cvIntakeSchema.parse({
+    ...DEFAULT_CV_INTAKE,
+    mode: "full",
+    serviceProduct: "cv",
+    purpose: "Kerja Full-time",
+    targetRole: "Staff Administrasi",
+    fullName: "Nadia Putri",
+    phone: "081234567891",
+    email: "nadia@example.com",
+    domicile: "Surabaya, Jawa Timur",
+    experiences: [
+      {
+        kind: "Full-time",
+        role: sample.role,
+        company: sample.company,
+        location: "Surabaya",
+        period: sample.period,
+        point1: sample.point1,
+        point2: sample.point2,
+        pointOptional: sample.pointOptional,
+        tools: sample.tools,
+      },
+    ],
+  });
+
+  const pts = collectExperiencePoints(parsed.experiences[0]);
+  assert.equal(pts.length, 3, "Must collect 2 main points + 1 optional point");
+  assert.equal(pts[0], sample.point1);
+  assert.equal(pts[2], sample.pointOptional);
+
+  const wa = formatCvIntakeAsWhatsApp(parsed, "AK-2026-5566");
+  assert.ok(wa.includes("- Poin penjelasan:"));
+  assert.ok(wa.includes(`  1. ${sample.point1}`));
+  assert.ok(wa.includes(`  2. ${sample.point2}`));
+  assert.ok(wa.includes(`  3. ${sample.pointOptional}`));
+  assert.equal(wa.includes("\u2014"), false);
+
+  const sheet = formatCvIntakeAsSheetPayload(parsed, "AK-2026-5566", "web");
+  assert.equal(sheet.rowValues.length, SHEET_COLUMN_HEADERS.length);
+  assert.ok(sheet.rowValues[15].includes(`Poin 1: ${sample.point1}`));
+  assert.ok(sheet.rowValues[15].includes(`Poin 3: ${sample.pointOptional}`));
 });

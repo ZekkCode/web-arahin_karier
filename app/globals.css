@@ -6592,17 +6592,27 @@ button.intake-seg-btn.is-active {
   color: #064e3b;
   box-shadow: 0 1px 3px rgba(6, 78, 59, 0.12);
 }
-.intake-gform-link {
+.intake-gform-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.36rem 0.9rem;
+  border-radius: 8px;
+  border: 1.5px solid #5ea380;
+  background: #ffffff;
+  color: #064e3b;
   font-size: 0.8rem;
   font-weight: 660;
-  color: #057a55;
   text-decoration: none;
+  box-shadow: 0 1px 2px rgba(6, 78, 59, 0.08);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.intake-gform-link:hover {
-  text-decoration: underline;
+.intake-gform-btn:hover {
+  background: #eaf7f0;
+  border-color: #057a55;
+  color: #064e3b;
+  text-decoration: none;
 }
 .intake-body-section {
   background: #ffffff;
@@ -6628,7 +6638,7 @@ button.intake-seg-btn.is-active {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   gap: 0.2rem 1rem;
-  border-bottom: 1px solid #e2ebe6;
+  border-bottom: 0;
   margin-bottom: 1.4rem;
   scrollbar-width: none;
 }
@@ -6639,35 +6649,47 @@ button.intake-step-tab {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 0.1rem 0.78rem;
+  gap: 0.42rem;
+  padding: 0.45rem 0.1rem 0.55rem;
   border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
   color: #64748b;
-  font-size: 0.84rem;
-  font-weight: 620;
+  font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition: color 140ms ease;
 }
 button.intake-step-tab:hover {
   color: #064e3b;
 }
 button.intake-step-tab.is-active {
   color: #064e3b;
-  border-bottom-color: #059669;
-  font-weight: 720;
+  font-weight: 740;
 }
 button.intake-step-tab.is-done {
   color: #057a55;
 }
 .intake-step-idx {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9f2ed;
+  color: #475569;
   font-variant-numeric: tabular-nums;
-  font-size: 0.76rem;
-  font-weight: 760;
-  opacity: 0.75;
+  font-size: 0.72rem;
+  font-weight: 740;
+}
+button.intake-step-tab.is-active .intake-step-idx {
+  background: #057a55;
+  color: #ffffff;
+}
+button.intake-step-tab.is-done .intake-step-idx {
+  background: #d1fae5;
+  color: #065f46;
 }
 .intake-inline-alert {
   margin: 0 0 1.25rem;
@@ -6769,6 +6791,26 @@ button.intake-step-tab.is-done {
   outline: none;
   border-color: #057a55;
   box-shadow: 0 0 0 3px rgba(5, 122, 85, 0.14);
+}
+.intake-field.has-error input,
+.intake-field.has-error select,
+.intake-field.has-error textarea,
+.intake-point-card.has-error textarea {
+  border-color: #dc2626;
+  background: #fffafa;
+}
+.intake-field.has-error input:focus,
+.intake-field.has-error textarea:focus,
+.intake-point-card.has-error textarea:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+.intake-field-err {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #b91c1c;
 }
 .intake-repeat-item {
   padding: 0.85rem 0.92rem;
@@ -6882,6 +6924,12 @@ button.intake-step-tab.is-done {
   font-size: 1.08rem;
   font-weight: 800;
   color: #064e3b;
+}
+.intake-price-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.73rem;
+  line-height: 1.42;
+  color: #64748b;
 }
 .intake-voucher-inline {
   display: flex;

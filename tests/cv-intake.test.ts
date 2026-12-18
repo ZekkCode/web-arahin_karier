@@ -11,6 +11,11 @@ import {
   EXPERIENCE_POINT_EXAMPLES,
   formatCvIntakeAsSheetPayload,
   formatCvIntakeAsWhatsApp,
+  isValidGpaOrScore,
+  isValidOptionalUrl,
+  isValidPersonName,
+  isValidWhatsAppPhone,
+  looksLikeGibberish,
   SHEET_COLUMN_HEADERS,
 } from "../lib/cv-intake";
 
@@ -138,4 +143,38 @@ test("Structured experience points (max 2 main + 1 optional) format cleanly for 
   assert.equal(sheet.rowValues.length, SHEET_COLUMN_HEADERS.length);
   assert.ok(sheet.rowValues[15].includes(`Poin 1: ${sample.point1}`));
   assert.ok(sheet.rowValues[15].includes(`Poin 3: ${sample.pointOptional}`));
+});
+
+test("Anti-gibberish and conditional form validators block random/invalid inputs while allowing real applicants", () => {
+  assert.equal(looksLikeGibberish("asdf"), true);
+  assert.equal(looksLikeGibberish("aaaaaaa"), true);
+  assert.equal(looksLikeGibberish("Staff Administrasi"), false);
+
+  assert.equal(isValidPersonName("12345"), false);
+  assert.equal(isValidPersonName("test"), false);
+  assert.equal(isValidPersonName("Nadia Pratama, S.E."), true);
+
+  assert.equal(isValidWhatsAppPhone("08000000000"), false);
+  assert.equal(isValidWhatsAppPhone("12345678"), false);
+  assert.equal(isValidWhatsAppPhone("081234567890"), true);
+  assert.equal(isValidWhatsAppPhone("6281234567890"), true);
+
+  assert.equal(isValidOptionalUrl("bukan-link"), false);
+  assert.equal(isValidOptionalUrl("https://google.com", "linkedin.com"), false);
+  assert.equal(isValidOptionalUrl("https://linkedin.com/in/nadia", "linkedin.com"), true);
+  assert.equal(isValidOptionalUrl(""), true);
+
+  assert.equal(isValidGpaOrScore("999"), false);
+  assert.equal(isValidGpaOrScore("3.75/4.00"), true);
+
+  const badResult = cvIntakeSchema.safeParse({
+    ...DEFAULT_CV_INTAKE,
+    purpose: "Kerja Full-time",
+    targetRole: "asdf",
+    fullName: "12345",
+    phone: "08000000000",
+    email: "nadia@example.com",
+    domicile: "aaaaa",
+  });
+  assert.equal(badResult.success, false, "Garbage submission must be rejected by server schema");
 });

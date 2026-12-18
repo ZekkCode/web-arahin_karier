@@ -1,6 +1,97 @@
 import { z } from "zod";
 import { maskClientName, type PublicOrderTracking } from "./vouchers";
 
+const GIBBERISH_WORDS = new Set([
+  "asdf",
+  "asdfg",
+  "asdfgh",
+  "qwerty",
+  "zxcv",
+  "zxcvb",
+  "hjkl",
+  "test",
+  "testing",
+  "tes",
+  "tess",
+  "coba",
+  "cobaa",
+  "blabla",
+  "bla",
+  "asal",
+  "ngasal",
+  "random",
+  "apaaja",
+  "terserah",
+  "bebas",
+  "abc",
+  "abcd",
+  "abcde",
+  "xyz",
+  "xxx",
+  "yyy",
+  "zzz",
+]);
+
+export function looksLikeGibberish(raw: string): boolean {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return false;
+  // 5+ identical consecutive characters (e.g. "aaaaa", "11111", "-----")
+  if (/(.)\1{4,}/.test(clean)) return true;
+  const compact = clean.replace(/[^a-z0-9]/g, "");
+  if (!compact) return true;
+  if (GIBBERISH_WORDS.has(compact)) return true;
+  // Repeated 2-char pattern like "abababab" or "hahahaha"
+  if (compact.length >= 6 && /^(.{1,2})\1{3,}$/.test(compact)) return true;
+  return false;
+}
+
+export function isValidWhatsAppPhone(raw: string): boolean {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) return false;
+  // Reject all identical digits (e.g. 0000000000 or 8888888888) or repeated tail (08111111111)
+  if (/^(\d)\1+$/.test(digits)) return false;
+  if (/^(?:08|628)(\d)\1{6,}$/.test(digits)) return false;
+  // Indonesian mobile (08 / 628) or international E.164 with '+'
+  if (/^(08|628)\d{8,13}$/.test(digits)) return true;
+  if (raw.trim().startsWith("+") && digits.length >= 10) return true;
+  return false;
+}
+
+export function isValidOptionalUrl(raw: string, requiredHost?: string): boolean {
+  const val = raw.trim();
+  if (!val) return true;
+  const candidate = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+  try {
+    const parsed = new URL(candidate);
+    if (!parsed.hostname.includes(".")) return false;
+    if (requiredHost && !parsed.hostname.toLowerCase().includes(requiredHost)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidPersonName(raw: string): boolean {
+  const clean = raw.trim();
+  if (clean.length < 3) return false;
+  // Reject digits inside a person's name or gibberish strings
+  if (/\d/.test(clean)) return false;
+  if (!/[a-zA-Z]/.test(clean)) return false;
+  if (looksLikeGibberish(clean)) return false;
+  return true;
+}
+
+export function isValidGpaOrScore(raw: string): boolean {
+  const clean = raw.trim();
+  if (!clean) return true;
+  const match = clean.match(/(\d+(?:[.,]\d+)?)/);
+  if (!match) return false;
+  const num = Number(match[1].replace(",", "."));
+  return Number.isFinite(num) && num > 0 && num <= 100;
+}
+
 export const intakeEducationSchema = z.object({
   institution: z.string().trim().max(180).default(""),
   major: z.string().trim().max(180).default(""),
@@ -120,6 +211,64 @@ export const cvIntakeSchema = z.object({
   // Voucher Promo & Estimasi Total (diverifikasi ulang di server)
   voucherCode: z.string().trim().max(32).default(""),
   estimatedTotalIdr: z.number().int().min(0).max(10_000_000).optional(),
+}).superRefine((data, ctx) => {
+  if (!isValidPersonName(data.fullName)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["fullName"],
+      message: "Nama lengkap harus valid tanpa angka atau ketikan acak.",
+    });
+  }
+  if (
+    data.targetRole.trim().length < 3 ||
+    !/[a-zA-Z]/.test(data.targetRole) ||
+    looksLikeGibberish(data.targetRole)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["targetRole"],
+      message: "Target posisi harus jelas dan bukan ketikan acak.",
+    });
+  }
+  if (!isValidWhatsAppPhone(data.phone)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["phone"],
+      message: "Nomor WhatsApp harus valid (10-15 digit, diawali 08 atau 628).",
+    });
+  }
+  if (
+    data.domicile.trim().length < 3 ||
+    !/[a-zA-Z]/.test(data.domicile) ||
+    looksLikeGibberish(data.domicile)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["domicile"],
+      message: "Domisili harus berupa nama kota yang jelas.",
+    });
+  }
+  if (!isValidOptionalUrl(data.linkedinUrl, "linkedin.com")) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["linkedinUrl"],
+      message: "Format link LinkedIn tidak valid.",
+    });
+  }
+  if (!isValidOptionalUrl(data.portfolioUrl)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["portfolioUrl"],
+      message: "Format link portofolio tidak valid.",
+    });
+  }
+  if (!isValidOptionalUrl(data.oldCvLink)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["oldCvLink"],
+      message: "Format link CV lama / Drive tidak valid.",
+    });
+  }
 });
 
 export type CvIntakeData = z.infer<typeof cvIntakeSchema>;

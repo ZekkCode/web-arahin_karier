@@ -25,6 +25,11 @@ import {
   EMPTY_ORGANIZATION,
   EMPTY_PROJECT,
   EXPERIENCE_POINT_EXAMPLES,
+  isValidGpaOrScore,
+  isValidOptionalUrl,
+  isValidPersonName,
+  isValidWhatsAppPhone,
+  looksLikeGibberish,
   SERVICE_PRODUCT_LABELS,
   type CvIntakeData,
 } from "@/lib/cv-intake";
@@ -197,6 +202,7 @@ export function OrderFormClient({
   const [hydrated, setHydrated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hp, setHp] = useState("");
@@ -442,6 +448,25 @@ export function OrderFormClient({
   ) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrorMsg("");
+    setFieldErrors((prev) => {
+      if (!prev[String(key)] && key !== "experiences" && key !== "educations" && key !== "projects") {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[String(key)];
+      if (key === "experiences" || key === "educations" || key === "projects") {
+        for (const errKey of Object.keys(next)) {
+          if (
+            errKey.startsWith("exp-") ||
+            errKey.startsWith("edu-") ||
+            errKey.startsWith("proj-")
+          ) {
+            delete next[errKey];
+          }
+        }
+      }
+      return next;
+    });
   };
 
   function toggleAttachment(label: string) {
@@ -456,32 +481,157 @@ export function OrderFormClient({
     });
   }
 
+  function collectStep1Errors(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    const role = form.targetRole.trim();
+    if (role.length < 3 || !/[a-zA-Z]/.test(role) || looksLikeGibberish(role)) {
+      errs.targetRole = t(
+        "Tulis nama posisi kerja yang jelas, bukan ketikan acak (contoh: Staff Administrasi, Frontend Developer).",
+        "Enter a real job title (e.g. Admin Staff, Frontend Developer).",
+      );
+    }
+    if (!isValidPersonName(form.fullName)) {
+      errs.fullName = t(
+        "Isi nama lengkap asli minimal 3 huruf tanpa angka atau ketikan acak (contoh: Nadia Pratama).",
+        "Enter your real full name (min. 3 letters, no random digits).",
+      );
+    }
+    if (!isValidWhatsAppPhone(form.phone)) {
+      errs.phone = t(
+        "Masukkan nomor WhatsApp aktif yang valid (10-15 digit, diawali 08 atau 628).",
+        "Enter a valid active WhatsApp number (10-15 digits starting with 08 or 628).",
+      );
+    }
+    const cleanEmail = form.email.trim();
+    const emailLocal = cleanEmail.split("@")[0] ?? "";
+    if (
+      !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(cleanEmail) ||
+      looksLikeGibberish(emailLocal)
+    ) {
+      errs.email = t(
+        "Gunakan alamat email aktif yang benar agar hasil CV bisa dikirim (contoh: nama@gmail.com).",
+        "Use a valid active email address so we can deliver your CV.",
+      );
+    }
+    const dom = form.domicile.trim();
+    if (dom.length < 3 || !/[a-zA-Z]/.test(dom) || looksLikeGibberish(dom)) {
+      errs.domicile = t(
+        "Tulis nama kota domisili yang jelas (contoh: Surabaya, Jawa Timur).",
+        "Enter your city name clearly (e.g. Jakarta, Indonesia).",
+      );
+    }
+    if (!isValidOptionalUrl(form.linkedinUrl, "linkedin.com")) {
+      errs.linkedinUrl = t(
+        "Format link LinkedIn belum tepat (contoh: https://linkedin.com/in/namamu) atau kosongkan jika belum ada.",
+        "Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname) or leave blank.",
+      );
+    }
+    if (!isValidOptionalUrl(form.portfolioUrl)) {
+      errs.portfolioUrl = t(
+        "Periksa format link portofolio (contoh: https://github.com/namamu) atau kosongkan.",
+        "Check your portfolio URL format or leave it blank.",
+      );
+    }
+    if (!isValidOptionalUrl(form.oldCvLink)) {
+      errs.oldCvLink = t(
+        "Periksa format link CV lama / Drive (contoh: https://drive.google.com/...) atau kosongkan.",
+        "Check your old CV / Drive URL format or leave it blank.",
+      );
+    }
+    return errs;
+  }
+
+  function collectStep2Errors(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    form.educations.forEach((edu, idx) => {
+      if (edu.institution.trim() && looksLikeGibberish(edu.institution)) {
+        errs[`edu-${idx}-institution`] = t(
+          "Tulis nama kampus atau sekolah yang asli, bukan ketikan acak.",
+          "Enter a real school or university name.",
+        );
+      }
+      if (edu.gpa.trim() && !isValidGpaOrScore(edu.gpa)) {
+        errs[`edu-${idx}-gpa`] = t(
+          "Isi IPK skala 4.00 (contoh: 3.75/4.00) atau nilai rata-rata 0-100.",
+          "Enter a valid GPA (e.g. 3.75/4.00) or 0-100 score.",
+        );
+      }
+    });
+    return errs;
+  }
+
+  function collectStep3Errors(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    form.experiences.forEach((exp, idx) => {
+      const hasHeader = Boolean(exp.role.trim() || exp.company.trim());
+      const p1 = exp.point1.trim();
+      const p2 = exp.point2.trim();
+      const pOpt = exp.pointOptional.trim();
+      if (hasHeader && p1.length < 12) {
+        errs[`exp-${idx}-point1`] = t(
+          "Karena kamu mengisi jabatan/perusahaan, lengkapi Poin 1 minimal 12 karakter agar tim tahu tugas utamamu.",
+          "Since you entered a role/company, write at least 12 characters in Point 1.",
+        );
+      } else if (p1 && looksLikeGibberish(p1)) {
+        errs[`exp-${idx}-point1`] = t(
+          "Tulis penjelasan tugas nyata di Poin 1, bukan ketikan acak.",
+          "Write a real responsibility in Point 1.",
+        );
+      }
+      if (p2 && (p2.length < 8 || looksLikeGibberish(p2))) {
+        errs[`exp-${idx}-point2`] = t(
+          "Isi Poin 2 dengan hasil/pencapaian singkat yang jelas, atau kosongkan bila belum ada.",
+          "Write a clear result in Point 2, or leave it blank.",
+        );
+      }
+      if (pOpt && (pOpt.length < 8 || looksLikeGibberish(pOpt))) {
+        errs[`exp-${idx}-pointOptional`] = t(
+          "Isi poin opsional dengan kalimat jelas, atau klik Hapus opsional.",
+          "Write a clear optional point, or remove it.",
+        );
+      }
+    });
+    form.projects.forEach((proj, idx) => {
+      if (proj.link.trim() && !isValidOptionalUrl(proj.link)) {
+        errs[`proj-${idx}-link`] = t(
+          "Format link proyek tidak valid (contoh: https://github.com/...) atau kosongkan.",
+          "Invalid project URL format, or leave blank.",
+        );
+      }
+    });
+    return errs;
+  }
+
+  function validateStep(stepNum: number): string | null {
+    const errs =
+      stepNum === 1
+        ? collectStep1Errors()
+        : stepNum === 2
+          ? collectStep2Errors()
+          : stepNum === 3
+            ? collectStep3Errors()
+            : {};
+    setFieldErrors(errs);
+    const firstMsg = Object.values(errs)[0];
+    return firstMsg ?? null;
+  }
+
   function validateCoreFields(): string | null {
-    if (form.targetRole.trim().length < 2) {
-      return t(
-        "Isi posisi yang kamu lamar supaya penulis bisa menyesuaikan kata kunci CV.",
-        "Enter your target role so we can match the right keywords.",
+    const errs = collectStep1Errors();
+    if (
+      form.mode === "quick" &&
+      !form.oldCvLink.trim() &&
+      !form.linkedinUrl.trim() &&
+      !form.portfolioUrl.trim() &&
+      !form.attachments.includes(ATTACHMENT_OPTIONS[0])
+    ) {
+      errs.oldCvLink = t(
+        "Untuk mode CV Lama / LinkedIn, tempel link LinkedIn / Drive CV lama, atau centang 'File CV lama (PDF/Word)' di bawah.",
+        "For Quick Mode, paste your LinkedIn / old CV link or tick 'File CV lama (PDF/Word)' below.",
       );
     }
-    if (form.fullName.trim().length < 2) {
-      return t("Isi nama lengkapmu di bagian Kontak.", "Enter your full name in Contact.");
-    }
-    if (form.phone.replace(/\D/g, "").length < 8) {
-      return t(
-        "Masukkan nomor WhatsApp aktif minimal 8 digit untuk pengiriman draf.",
-        "Enter an active WhatsApp number (at least 8 digits) for draft delivery.",
-      );
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      return t(
-        "Periksa format emailmu, sepertinya belum lengkap.",
-        "Check your email format, it looks incomplete.",
-      );
-    }
-    if (form.domicile.trim().length < 2) {
-      return t("Isi kota domisili di bagian Kontak.", "Enter your city in Contact.");
-    }
-    return null;
+    setFieldErrors(errs);
+    return Object.values(errs)[0] ?? null;
   }
 
   const scrollToFormTop = () => {
@@ -495,31 +645,50 @@ export function OrderFormClient({
   };
 
   function goNextStep() {
-    if (step === 1) {
-      const err = validateCoreFields();
-      if (err) {
-        setErrorMsg(err);
-        requestAnimationFrame(() =>
-          alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-        );
-        return;
-      }
+    const err = validateStep(step);
+    if (err) {
+      setErrorMsg(err);
+      requestAnimationFrame(() =>
+        alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+      return;
     }
     setErrorMsg("");
+    setFieldErrors({});
     setStep((s) => Math.min(5, s + 1));
     scrollToFormTop();
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const err = validateCoreFields();
-    if (err) {
-      setErrorMsg(err);
+    const err1 = validateCoreFields();
+    if (err1) {
+      setErrorMsg(err1);
       if (form.mode === "full") setStep(1);
       requestAnimationFrame(() =>
         alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
       );
       return;
+    }
+    if (form.mode === "full") {
+      const err2 = validateStep(2);
+      if (err2) {
+        setErrorMsg(err2);
+        setStep(2);
+        requestAnimationFrame(() =>
+          alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
+        return;
+      }
+      const err3 = validateStep(3);
+      if (err3) {
+        setErrorMsg(err3);
+        setStep(3);
+        requestAnimationFrame(() =>
+          alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
+        return;
+      }
     }
     if (turnstileSiteKey && !turnstileToken) {
       setErrorMsg(
@@ -767,10 +936,9 @@ export function OrderFormClient({
                   href={googleFormUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="intake-gform-link"
+                  className="intake-gform-btn"
                 >
-                  <span>{t("Isi via Google Form", "Use Google Form instead")}</span>
-                  <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
+                  {t("Isi via Google Form", "Use Google Form")}
                 </a>
               )}
             </div>
@@ -806,8 +974,9 @@ export function OrderFormClient({
                 </div>
                 {typeof result.estimatedTotalIdr === "number" && (
                   <div>
-                    <dt>{t("Estimasi biaya", "Estimated total")}</dt>
+                    <dt>{t("Estimasi biaya", "Estimated starting from")}</dt>
                     <dd>
+                      {t("Mulai ", "From ")}
                       {fmtRp(result.estimatedTotalIdr)}
                       {result.voucherCode ? ` (${result.voucherCode})` : ""}
                     </dd>
@@ -942,21 +1111,21 @@ export function OrderFormClient({
                       }}
                     >
                       <option value="cv">
-                        {t("CV PDF ATS", "ATS CV PDF")} · {fmtRp(servicePrices.cv)}
+                        {t("CV PDF ATS · Mulai", "ATS CV PDF · From")} {fmtRp(servicePrices.cv)}
                       </option>
                       <option value="bundle">
-                        {t("CV + Surat Lamaran", "CV + Cover Letter")} · {fmtRp(servicePrices.bundle)}
+                        {t("CV + Surat Lamaran · Mulai", "CV + Cover Letter · From")} {fmtRp(servicePrices.bundle)}
                       </option>
                       <option value="review">
-                        {t("Review & Bedah CV", "CV Review & Audit")} · {fmtRp(servicePrices.review)}
+                        {t("Review & Bedah CV · Mulai", "CV Review & Audit · From")} {fmtRp(servicePrices.review)}
                       </option>
                       <option value="linkedin">
-                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} · {fmtRp(servicePrices.linkedin)}
+                        {t("Rebranding LinkedIn · Mulai", "LinkedIn Makeover · From")} {fmtRp(servicePrices.linkedin)}
                       </option>
                     </select>
                   </label>
                   <div className="intake-mobile-pkg-total">
-                    <span>{t("Total", "Total")}</span>
+                    <span>{t("Mulai dari", "Starting at")}</span>
                     <strong>{fmtRp(effectiveTotal)}</strong>
                   </div>
                 </div>
@@ -1034,10 +1203,11 @@ export function OrderFormClient({
                       {renderStepExampleToggle(1)}
 
                       <div className="intake-grid">
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.targetRole ? " has-error" : ""}`}>
                           <span>{t("Posisi yang dilamar *", "Target role *")}</span>
                           <input
                             required
+                            aria-invalid={Boolean(fieldErrors.targetRole)}
                             value={form.targetRole}
                             onChange={(e) => patch("targetRole", e.target.value)}
                             placeholder={t(
@@ -1045,6 +1215,9 @@ export function OrderFormClient({
                               "e.g. Admin Staff, Frontend Developer",
                             )}
                           />
+                          {fieldErrors.targetRole && (
+                            <small className="intake-field-err">{fieldErrors.targetRole}</small>
+                          )}
                         </label>
                         <label className="intake-field">
                           <span>{t("Keperluan CV *", "Purpose *")}</span>
@@ -1147,15 +1320,19 @@ export function OrderFormClient({
                         <h2>{t("Kontak & Tautan", "Contact & Links")}</h2>
                       </div>
                       <div className="intake-grid">
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.fullName ? " has-error" : ""}`}>
                           <span>{t("Nama lengkap *", "Full name *")}</span>
                           <input
                             required
                             autoComplete="name"
+                            aria-invalid={Boolean(fieldErrors.fullName)}
                             value={form.fullName}
                             onChange={(e) => patch("fullName", e.target.value)}
                             placeholder="Raka Pratama, S.Kom."
                           />
+                          {fieldErrors.fullName && (
+                            <small className="intake-field-err">{fieldErrors.fullName}</small>
+                          )}
                         </label>
                         <label className="intake-field">
                           <span>{t("Titel singkat di bawah nama", "Headline under name")}</span>
@@ -1165,71 +1342,95 @@ export function OrderFormClient({
                             placeholder="Frontend Developer | UI/UX Designer"
                           />
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.phone ? " has-error" : ""}`}>
                           <span>{t("Nomor WhatsApp aktif *", "Active WhatsApp *")}</span>
                           <input
                             required
                             type="tel"
                             inputMode="tel"
                             autoComplete="tel"
+                            aria-invalid={Boolean(fieldErrors.phone)}
                             value={form.phone}
                             onChange={(e) => patch("phone", e.target.value)}
                             placeholder="08xxxxxxxxxx"
                           />
+                          {fieldErrors.phone && (
+                            <small className="intake-field-err">{fieldErrors.phone}</small>
+                          )}
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.email ? " has-error" : ""}`}>
                           <span>{t("Email *", "Email *")}</span>
                           <input
                             required
                             type="email"
                             inputMode="email"
                             autoComplete="email"
+                            aria-invalid={Boolean(fieldErrors.email)}
                             value={form.email}
                             onChange={(e) => patch("email", e.target.value)}
                             placeholder="nama@email.com"
                           />
+                          {fieldErrors.email && (
+                            <small className="intake-field-err">{fieldErrors.email}</small>
+                          )}
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.domicile ? " has-error" : ""}`}>
                           <span>{t("Kota domisili *", "City *")}</span>
                           <input
                             required
                             autoComplete="address-level2"
+                            aria-invalid={Boolean(fieldErrors.domicile)}
                             value={form.domicile}
                             onChange={(e) => patch("domicile", e.target.value)}
                             placeholder="Surabaya, Jawa Timur"
                           />
+                          {fieldErrors.domicile && (
+                            <small className="intake-field-err">{fieldErrors.domicile}</small>
+                          )}
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.linkedinUrl ? " has-error" : ""}`}>
                           <span>{t("Link LinkedIn", "LinkedIn URL")}</span>
                           <input
                             type="url"
                             inputMode="url"
+                            aria-invalid={Boolean(fieldErrors.linkedinUrl)}
                             value={form.linkedinUrl}
                             onChange={(e) => patch("linkedinUrl", e.target.value)}
                             placeholder="https://linkedin.com/in/..."
                           />
+                          {fieldErrors.linkedinUrl && (
+                            <small className="intake-field-err">{fieldErrors.linkedinUrl}</small>
+                          )}
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.portfolioUrl ? " has-error" : ""}`}>
                           <span>{t("Link portofolio / GitHub", "Portfolio / GitHub URL")}</span>
                           <input
                             type="url"
                             inputMode="url"
+                            aria-invalid={Boolean(fieldErrors.portfolioUrl)}
                             value={form.portfolioUrl}
                             onChange={(e) => patch("portfolioUrl", e.target.value)}
                             placeholder="https://..."
                           />
+                          {fieldErrors.portfolioUrl && (
+                            <small className="intake-field-err">{fieldErrors.portfolioUrl}</small>
+                          )}
                         </label>
-                        <label className="intake-field">
+                        <label className={`intake-field${fieldErrors.oldCvLink ? " has-error" : ""}`}>
                           <span>
                             {t("Link CV lama / Drive berkas", "Old CV / Drive link")}
                           </span>
                           <input
                             type="url"
                             inputMode="url"
+                            aria-invalid={Boolean(fieldErrors.oldCvLink)}
                             value={form.oldCvLink}
                             onChange={(e) => patch("oldCvLink", e.target.value)}
                             placeholder="https://drive.google.com/..."
                           />
+                          {fieldErrors.oldCvLink && (
+                            <small className="intake-field-err">{fieldErrors.oldCvLink}</small>
+                          )}
                         </label>
                       </div>
                     </section>
@@ -1385,9 +1586,10 @@ export function OrderFormClient({
                                 placeholder="2022 - 2026"
                               />
                             </label>
-                            <label className="intake-field">
+                            <label className={`intake-field${fieldErrors[`edu-${idx}-gpa`] ? " has-error" : ""}`}>
                               <span>{t("IPK / nilai rata-rata", "GPA / score")}</span>
                               <input
+                                aria-invalid={Boolean(fieldErrors[`edu-${idx}-gpa`])}
                                 value={edu.gpa}
                                 onChange={(e) => {
                                   const next = [...form.educations];
@@ -1396,6 +1598,11 @@ export function OrderFormClient({
                                 }}
                                 placeholder="3.75 / 4.00"
                               />
+                              {fieldErrors[`edu-${idx}-gpa`] && (
+                                <small className="intake-field-err">
+                                  {fieldErrors[`edu-${idx}-gpa`]}
+                                </small>
+                              )}
                             </label>
                             <label className="intake-field">
                               <span>{t("Tugas akhir / mata kuliah relevan", "Thesis / coursework")}</span>
@@ -1642,7 +1849,7 @@ export function OrderFormClient({
                                   </span>
                                 </div>
 
-                                <div className="intake-point-card">
+                                <div className={`intake-point-card${fieldErrors[`exp-${idx}-point1`] ? " has-error" : ""}`}>
                                   <div className="intake-point-label-row">
                                     <label
                                       htmlFor={`exp-p1-${idx}`}
@@ -1663,6 +1870,7 @@ export function OrderFormClient({
                                     id={`exp-p1-${idx}`}
                                     rows={2}
                                     maxLength={500}
+                                    aria-invalid={Boolean(fieldErrors[`exp-${idx}-point1`])}
                                     value={exp.point1}
                                     onChange={(e) => {
                                       const next = [...form.experiences];
@@ -1678,9 +1886,14 @@ export function OrderFormClient({
                                       "e.g. Managed 35+ monthly invoices, client archives, and daily cash recaps in Excel.",
                                     )}
                                   />
+                                  {fieldErrors[`exp-${idx}-point1`] && (
+                                    <small className="intake-field-err">
+                                      {fieldErrors[`exp-${idx}-point1`]}
+                                    </small>
+                                  )}
                                 </div>
 
-                                <div className="intake-point-card">
+                                <div className={`intake-point-card${fieldErrors[`exp-${idx}-point2`] ? " has-error" : ""}`}>
                                   <div className="intake-point-label-row">
                                     <label
                                       htmlFor={`exp-p2-${idx}`}
@@ -1704,6 +1917,7 @@ export function OrderFormClient({
                                     id={`exp-p2-${idx}`}
                                     rows={2}
                                     maxLength={500}
+                                    aria-invalid={Boolean(fieldErrors[`exp-${idx}-point2`])}
                                     value={exp.point2}
                                     onChange={(e) => {
                                       const next = [...form.experiences];
@@ -1719,10 +1933,15 @@ export function OrderFormClient({
                                       "e.g. Cut monthly reporting time by 30% or grew Instagram engagement 40% in 3 months.",
                                     )}
                                   />
+                                  {fieldErrors[`exp-${idx}-point2`] && (
+                                    <small className="intake-field-err">
+                                      {fieldErrors[`exp-${idx}-point2`]}
+                                    </small>
+                                  )}
                                 </div>
 
                                 {optionalVisible ? (
-                                  <div className="intake-point-card is-optional">
+                                  <div className={`intake-point-card is-optional${fieldErrors[`exp-${idx}-pointOptional`] ? " has-error" : ""}`}>
                                     <div className="intake-point-label-row">
                                       <label
                                         htmlFor={`exp-opt-${idx}`}
@@ -1757,6 +1976,7 @@ export function OrderFormClient({
                                       id={`exp-opt-${idx}`}
                                       rows={2}
                                       maxLength={500}
+                                      aria-invalid={Boolean(fieldErrors[`exp-${idx}-pointOptional`])}
                                       value={exp.pointOptional}
                                       onChange={(e) => {
                                         const next = [...form.experiences];
@@ -1771,6 +1991,11 @@ export function OrderFormClient({
                                         "e.g. Coordinated across 4 operations teams to keep document delivery on schedule.",
                                       )}
                                     />
+                                    {fieldErrors[`exp-${idx}-pointOptional`] && (
+                                      <small className="intake-field-err">
+                                        {fieldErrors[`exp-${idx}-pointOptional`]}
+                                      </small>
+                                    )}
                                   </div>
                                 ) : (
                                   <button
@@ -2300,16 +2525,16 @@ export function OrderFormClient({
                       }}
                     >
                       <option value="cv">
-                        {t("CV PDF ATS", "ATS CV PDF")} · {fmtRp(servicePrices.cv)}
+                        {t("CV PDF ATS · Mulai", "ATS CV PDF · From")} {fmtRp(servicePrices.cv)}
                       </option>
                       <option value="bundle">
-                        {t("CV + Surat Lamaran", "CV + Cover Letter")} · {fmtRp(servicePrices.bundle)}
+                        {t("CV + Surat Lamaran · Mulai", "CV + Cover Letter · From")} {fmtRp(servicePrices.bundle)}
                       </option>
                       <option value="review">
-                        {t("Review & Bedah CV", "CV Review & Audit")} · {fmtRp(servicePrices.review)}
+                        {t("Review & Bedah CV · Mulai", "CV Review & Audit · From")} {fmtRp(servicePrices.review)}
                       </option>
                       <option value="linkedin">
-                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} · {fmtRp(servicePrices.linkedin)}
+                        {t("Rebranding LinkedIn · Mulai", "LinkedIn Makeover · From")} {fmtRp(servicePrices.linkedin)}
                       </option>
                     </select>
                   </label>
@@ -2317,7 +2542,7 @@ export function OrderFormClient({
 
                 <div className="intake-summary-block intake-price-display">
                   <div className="intake-price-line">
-                    <span>{t("Estimasi total", "Estimated total")}</span>
+                    <span>{t("Estimasi mulai dari", "Starting from")}</span>
                     <div className="intake-price-nums">
                       {appliedVoucher && appliedVoucher.discountAmount > 0 && (
                         <span className="intake-price-strike">
@@ -2327,6 +2552,12 @@ export function OrderFormClient({
                       <strong>{fmtRp(effectiveTotal)}</strong>
                     </div>
                   </div>
+                  <p className="intake-price-note">
+                    {t(
+                      "Harga final disesuaikan jumlah halaman & kebutuhan saat konfirmasi WhatsApp.",
+                      "Final quote is confirmed on WhatsApp based on page length and scope.",
+                    )}
+                  </p>
                   {appliedVoucher && appliedVoucher.discountAmount > 0 && (
                     <p className="intake-voucher-ok" role="status">
                       <Check size={14} strokeWidth={2.4} aria-hidden="true" />

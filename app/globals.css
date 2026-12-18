@@ -7585,6 +7585,91 @@ button.intake-add-opt-btn:hover {
   contain-intrinsic-size: auto 520px;
 }
 
+/* ===== Cloudflare Turnstile Entry Gate & Reusable Slots ===== */
+.turnstile-widget-slot,
+.auth-turnstile-slot {
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.track-turnstile-row {
+  margin-top: 0.85rem;
+  display: flex;
+  justify-content: flex-start;
+}
+.turnstile-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(6, 30, 20, 0.72);
+  backdrop-filter: blur(8px);
+}
+.turnstile-gate-card {
+  width: min(410px, 100%);
+  padding: 1.5rem 1.45rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid #88bda1;
+  box-shadow: 0 24px 56px rgba(4, 24, 15, 0.34);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.65rem;
+}
+.turnstile-gate-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+.turnstile-gate-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.62rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.turnstile-gate-card h2 {
+  margin: 0.1rem 0 0;
+  font-size: 1.12rem;
+  font-weight: 760;
+  color: #0b2419;
+  letter-spacing: -0.02em;
+}
+.turnstile-gate-card p {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: #475569;
+  max-width: 34ch;
+}
+.turnstile-gate-widget {
+  margin-top: 0.35rem;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.turnstile-gate-status {
+  font-size: 0.78rem !important;
+  font-weight: 640;
+  color: #057a55 !important;
+}
+.turnstile-gate-error {
+  font-size: 0.78rem !important;
+  font-weight: 640;
+  color: #b91c1c !important;
+}
+
 /* ===== Guided Tour / Interactive Onboarding Tour Gate ===== */
 .tour-trigger-pill {
   position: fixed;

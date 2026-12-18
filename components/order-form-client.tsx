@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -46,6 +45,7 @@ import {
 import type { PublicOrderTracking, VoucherEvaluation } from "@/lib/vouchers";
 import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
+import { TurnstileWidget } from "./turnstile-widget";
 
 const FULL_STEPS = [
   { num: 1, id: "Target & Kontak", en: "Target & Contact", mins: "1 mnt" },
@@ -160,23 +160,6 @@ type AppliedVoucher = {
   noteEn: string;
 };
 
-type TurnstileApi = {
-  render: (
-    element: HTMLElement,
-    options: {
-      sitekey: string;
-      callback: (token: string) => void;
-      "expired-callback": () => void;
-      "error-callback": () => void;
-    },
-  ) => string;
-  remove?: (id: string) => void;
-  reset?: (id: string) => void;
-};
-
-const getTurnstile = () =>
-  (window as unknown as { turnstile?: TurnstileApi }).turnstile;
-
 export function OrderFormClient({
   initialLang,
   initialSignedIn,
@@ -230,9 +213,7 @@ export function OrderFormClient({
   );
   const [showOptionalPoint, setShowOptionalPoint] = useState<Record<number, boolean>>({});
   const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileLoaded, setTurnstileLoaded] = useState(false);
-  const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
-  const turnstileWidgetIdRef = useRef<string>("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const idempotencyKeyRef = useRef<string>("");
   const alertRef = useRef<HTMLParagraphElement | null>(null);
   const formTopRef = useRef<HTMLDivElement | null>(null);
@@ -240,25 +221,6 @@ export function OrderFormClient({
     Boolean(turnstileSiteKey) &&
     !result &&
     (form.mode === "quick" || step === 5);
-
-  useEffect(() => {
-    if (!showTurnstile || !turnstileLoaded || !turnstileBoxRef.current) return;
-    const api = getTurnstile();
-    if (!api) return;
-    const box = turnstileBoxRef.current;
-    box.innerHTML = "";
-    const widgetId = api.render(box, {
-      sitekey: turnstileSiteKey,
-      callback: (token) => setTurnstileToken(token),
-      "expired-callback": () => setTurnstileToken(""),
-      "error-callback": () => setTurnstileToken(""),
-    });
-    turnstileWidgetIdRef.current = widgetId;
-    return () => {
-      if (widgetId) api.remove?.(widgetId);
-      turnstileWidgetIdRef.current = "";
-    };
-  }, [showTurnstile, turnstileLoaded, turnstileSiteKey]);
 
   function getOrCreateIdempotencyKey(): string {
     if (!idempotencyKeyRef.current) {
@@ -594,9 +556,7 @@ export function OrderFormClient({
       if (!res.ok || !payload.trackingCode) {
         if (payload.error === "TURNSTILE") {
           setTurnstileToken("");
-          if (turnstileWidgetIdRef.current) {
-            getTurnstile()?.reset?.(turnstileWidgetIdRef.current);
-          }
+          setTurnstileResetKey((k) => k + 1);
         }
         setErrorMsg(
           payload.error === "TURNSTILE"
@@ -763,15 +723,6 @@ export function OrderFormClient({
       activeNav="order-form"
       onLangChange={setLang}
     >
-      {turnstileSiteKey && (
-        <Script
-          id="turnstile-intake"
-          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-          strategy="afterInteractive"
-          onLoad={() => setTurnstileLoaded(true)}
-          onReady={() => setTurnstileLoaded(true)}
-        />
-      )}
       <header className="intake-header">
         <div className="landing-inner intake-header-inner">
           <div className="intake-header-copy">
@@ -2293,10 +2244,12 @@ export function OrderFormClient({
                   )}
 
                   {showTurnstile && (
-                    <div
-                      ref={turnstileBoxRef}
+                    <TurnstileWidget
+                      siteKey={turnstileSiteKey}
+                      onToken={setTurnstileToken}
+                      resetKey={turnstileResetKey}
                       className="intake-turnstile-box"
-                      aria-label={t("Verifikasi keamanan", "Security verification")}
+                      ariaLabel={t("Verifikasi keamanan", "Security verification")}
                     />
                   )}
                   {form.mode === "full" && step < 5 ? (

@@ -7,15 +7,18 @@ import { tr, type Locale } from "@/lib/model";
 import { normalizeWhatsAppNumber } from "@/lib/service-config";
 import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
+import { TurnstileWidget } from "./turnstile-widget";
 
 export function ContactPageClient({
   initialLang,
   signedIn,
   whatsappNumber,
+  turnstileSiteKey = "",
 }: {
   initialLang: Locale;
   signedIn: boolean;
   whatsappNumber: string;
+  turnstileSiteKey?: string;
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [name, setName] = useState("");
@@ -23,11 +26,14 @@ export function ContactPageClient({
   const [messageText, setMessageText] = useState("");
   const [sentUrl, setSentUrl] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [widgetKey, setWidgetKey] = useState(0);
 
   const t = (id: string, en: string) => tr(lang, id, en);
   const cleanPhone = normalizeWhatsAppNumber(whatsappNumber);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setErrorMsg("");
     if (!name.trim() || messageText.trim().length < 6) {
@@ -38,6 +44,49 @@ export function ContactPageClient({
         ),
       );
       return;
+    }
+
+    if (turnstileSiteKey) {
+      if (!turnstileToken) {
+        setErrorMsg(
+          t(
+            "Tunggu verifikasi keamanan selesai sebelum mengirim pesan.",
+            "Wait for the security verification check before sending your message.",
+          ),
+        );
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await fetch("/api/turnstile/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+        if (!res.ok) {
+          setTurnstileToken("");
+          setWidgetKey((k) => k + 1);
+          setErrorMsg(
+            t(
+              "Verifikasi keamanan kedaluwarsa. Ulangi verifikasi lalu kirim lagi.",
+              "Security check expired. Please verify again and retry.",
+            ),
+          );
+          return;
+        }
+        setTurnstileToken("");
+        setWidgetKey((k) => k + 1);
+      } catch {
+        setErrorMsg(
+          t(
+            "Koneksi terganggu saat verifikasi keamanan. Coba lagi.",
+            "Connection dropped during security check. Try again.",
+          ),
+        );
+        return;
+      } finally {
+        setBusy(false);
+      }
     }
 
     const topicLabels: Record<string, [string, string]> = {
@@ -208,9 +257,26 @@ export function ContactPageClient({
                 />
               </label>
 
-              <button type="submit" className="btn-tactile auth-submit-btn">
+              {turnstileSiteKey && (
+                <TurnstileWidget
+                  siteKey={turnstileSiteKey}
+                  onToken={setTurnstileToken}
+                  resetKey={widgetKey}
+                  className="auth-turnstile-slot"
+                />
+              )}
+
+              <button
+                type="submit"
+                className="btn-tactile auth-submit-btn"
+                disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
+              >
                 <Send size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{t("Lanjut Kirim via WhatsApp", "Send via WhatsApp")}</span>
+                <span>
+                  {busy
+                    ? t("Memverifikasi...", "Verifying...")
+                    : t("Lanjut Kirim via WhatsApp", "Send via WhatsApp")}
+                </span>
               </button>
             </form>
           </section>

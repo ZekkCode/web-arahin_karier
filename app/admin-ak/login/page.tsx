@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { AdminLoginClient } from "@/components/admin/admin-login-client";
 import { safeInternalPath } from "@/lib/intent";
-import { configured } from "@/lib/server";
+import { configured, publicTurnstileSiteKey } from "@/lib/server";
 
 export const metadata: Metadata = {
   title: "Admin Login · Arahin Karier",
@@ -26,6 +26,7 @@ export default async function AdminLoginPage({
       initialLang={lang}
       nextPath={nextPath}
       setupMode={setupMode}
+      turnstileSiteKey={publicTurnstileSiteKey()}
     />
   );
 }

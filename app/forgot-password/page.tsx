@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { AuthPageClient } from "@/components/auth-page-client";
 import { buildPageMetadata } from "@/lib/seo";
-import { configured } from "@/lib/server";
+import { configured, publicTurnstileSiteKey } from "@/lib/server";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Lupa Kata Sandi",
@@ -20,7 +20,7 @@ export default async function ForgotPasswordPage() {
       initialLang={lang}
       setupMode={!configured()}
       googleEnabled={false}
-      turnstileSiteKey=""
+      turnstileSiteKey={publicTurnstileSiteKey()}
     />
   );
 }

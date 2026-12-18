@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Script from "next/script";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { saveLocalSession } from "@/lib/local-demo-store";
 import { tr, type Locale } from "@/lib/model";
@@ -13,23 +12,9 @@ import {
   message,
   Notice,
 } from "./common";
+import { TurnstileWidget } from "./turnstile-widget";
 
 type AuthMode = "login" | "signup" | "forgot";
-
-type Turnstile = {
-  render: (
-    node: HTMLElement,
-    options: {
-      sitekey: string;
-      callback: (token: string) => void;
-      "expired-callback": () => void;
-    },
-  ) => string;
-  remove: (id: string) => void;
-};
-
-const getTurnstile = () =>
-  (window as unknown as { turnstile?: Turnstile }).turnstile;
 
 export function AuthPageClient({
   mode,
@@ -57,9 +42,8 @@ export function AuthPageClient({
   const [successMsg, setSuccessMsg] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [hp, setHp] = useState("");
-  const [turnstileLoaded, setTurnstileLoaded] = useState(false);
   const [widgetKey, setWidgetKey] = useState(0);
-  const turnstileRef = useRef<HTMLDivElement>(null);
+  const needsTurnstile = !setupMode && Boolean(turnstileSiteKey);
 
   const t = (id: string, en: string) => tr(lang, id, en);
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
@@ -69,27 +53,6 @@ export function AuthPageClient({
     document.cookie = `arahin_locale=${next}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = next;
   }
-
-  useEffect(() => {
-    const api = getTurnstile();
-    const el = turnstileRef.current;
-    if (
-      setupMode ||
-      !turnstileLoaded ||
-      !api ||
-      !el ||
-      mode !== "signup" ||
-      !turnstileSiteKey
-    ) {
-      return;
-    }
-    const id = api.render(el, {
-      sitekey: turnstileSiteKey,
-      callback: setTurnstileToken,
-      "expired-callback": () => setTurnstileToken(""),
-    });
-    return () => api.remove(id);
-  }, [setupMode, turnstileLoaded, turnstileSiteKey, mode, widgetKey]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -118,6 +81,16 @@ export function AuthPageClient({
       return;
     }
 
+    if (needsTurnstile && !turnstileToken) {
+      setErrorMsg(
+        t(
+          "Tunggu verifikasi keamanan selesai sebelum melanjutkan.",
+          "Wait for the security verification check before continuing.",
+        ),
+      );
+      return;
+    }
+
     setBusy(true);
     try {
       // Local interactive useState/localStorage flow when Supabase cloud DB is not connected
@@ -142,7 +115,9 @@ export function AuthPageClient({
       }
 
       if (mode === "forgot") {
-        await auth({ mode: "forgot", email: cleanEmail });
+        await auth({ mode: "forgot", email: cleanEmail, token: turnstileToken });
+        setTurnstileToken("");
+        setWidgetKey((k) => k + 1);
         setSuccessMsg(
           t(
             "Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk atau folder spam.",
@@ -227,13 +202,6 @@ export function AuthPageClient({
 
   return (
     <div className="auth-page-shell">
-      {!setupMode && turnstileSiteKey && mode === "signup" && (
-        <Script
-          id="turnstile-auth-page"
-          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-          onReady={() => setTurnstileLoaded(true)}
-        />
-      )}
 
       <aside className="auth-split-brand">
         <div className="auth-split-brand-inner">
@@ -451,14 +419,19 @@ export function AuthPageClient({
               </label>
             )}
 
-            {mode === "signup" && !setupMode && turnstileSiteKey && (
-              <div ref={turnstileRef} className="auth-turnstile-slot" />
+            {needsTurnstile && (
+              <TurnstileWidget
+                siteKey={turnstileSiteKey}
+                onToken={setTurnstileToken}
+                resetKey={widgetKey}
+                className="auth-turnstile-slot"
+              />
             )}
 
             <button
               type="submit"
               className="btn-tactile auth-submit-btn"
-              disabled={busy}
+              disabled={busy || (needsTurnstile && !turnstileToken)}
             >
               {busy
                 ? t("Memproses...", "Processing...")

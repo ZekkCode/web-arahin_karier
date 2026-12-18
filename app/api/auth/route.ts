@@ -74,6 +74,7 @@ export async function POST(request: Request) {
 
     if (input.mode === "forgot") {
       if (!input.email) throw new Problem(400, "INVALID_INPUT");
+      await verifyTurnstile(input.token ?? "");
       await db.auth.resetPasswordForEmail(input.email, {
         redirectTo: `${base}/auth/callback?next=%2Freset-password`,
       });
@@ -168,6 +169,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ verify: !data.session });
     }
 
+    await verifyTurnstile(input.token ?? "");
     const { data: loginData, error } = await db.auth.signInWithPassword({
       email: input.email,
       password: input.password,

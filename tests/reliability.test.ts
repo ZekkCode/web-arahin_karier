@@ -156,3 +156,36 @@ test("Programmatic SEO /contoh-cv examples render valid A4 previews with zero em
     assert.equal(serialized.includes("\u2013"), false, `En-dash found in ${ex.slug}`);
   }
 });
+
+test("Cloudflare Turnstile protects initial entry gate and every public form submit", () => {
+  const read = (...parts: string[]) =>
+    readFileSync(join(process.cwd(), ...parts), "utf8");
+
+  const layout = read("app", "layout.tsx");
+  assert.ok(layout.includes("TurnstileEntryGate"), "Root layout must mount TurnstileEntryGate");
+  assert.ok(layout.includes("arahin_human_ok"), "Root layout must check human verified cookie");
+
+  const verifyApi = read("app", "api", "turnstile", "verify", "route.ts");
+  assert.ok(verifyApi.includes("verifyTurnstile("), "Verify route must call verifyTurnstile");
+  assert.ok(verifyApi.includes("HUMAN_VERIFIED_COOKIE"), "Verify route must set human cookie");
+
+  const authApi = read("app", "api", "auth", "route.ts");
+  const verifyCalls = (authApi.match(/await verifyTurnstile\(/g) || []).length;
+  assert.ok(verifyCalls >= 3, "Auth API must verify Turnstile on forgot, signup, login, and admin-login");
+
+  const formComponents = [
+    ["components", "order-form-client.tsx"],
+    ["components", "auth-page-client.tsx"],
+    ["components", "admin", "admin-login-client.tsx"],
+    ["components", "contact-page-client.tsx"],
+    ["components", "track-page-client.tsx"],
+    ["components", "app.tsx"],
+  ];
+  for (const parts of formComponents) {
+    const src = read(...parts);
+    assert.ok(
+      src.includes("TurnstileWidget"),
+      `${parts.join("/")} must render TurnstileWidget`,
+    );
+  }
+});

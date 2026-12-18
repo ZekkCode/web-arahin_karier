@@ -6,15 +6,18 @@ import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from "lucid
 import { saveLocalSession } from "@/lib/local-demo-store";
 import { tr, type Locale } from "@/lib/model";
 import { auth, LanguageToggle, message, Notice } from "../common";
+import { TurnstileWidget } from "../turnstile-widget";
 
 export function AdminLoginClient({
   initialLang,
   nextPath,
   setupMode,
+  turnstileSiteKey = "",
 }: {
   initialLang: Locale;
   nextPath: string;
   setupMode: boolean;
+  turnstileSiteKey?: string;
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [step, setStep] = useState<"credentials" | "mfa">("credentials");
@@ -26,6 +29,9 @@ export function AdminLoginClient({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [widgetKey, setWidgetKey] = useState(0);
+  const needsTurnstile = !setupMode && Boolean(turnstileSiteKey);
 
   const t = (id: string, en: string) => tr(lang, id, en);
 
@@ -45,6 +51,15 @@ export function AdminLoginClient({
     }
     if (password.length < 8) {
       setErrorMsg(t("Kata sandi minimal 8 karakter.", "Password must be at least 8 characters."));
+      return;
+    }
+    if (needsTurnstile && !turnstileToken) {
+      setErrorMsg(
+        t(
+          "Tunggu verifikasi keamanan selesai sebelum masuk.",
+          "Wait for the security verification check before signing in.",
+        ),
+      );
       return;
     }
 
@@ -67,6 +82,7 @@ export function AdminLoginClient({
         mode: "admin-login",
         email: cleanEmail,
         password,
+        token: turnstileToken,
       });
 
       if (res.mfaRequired) {
@@ -87,6 +103,8 @@ export function AdminLoginClient({
       window.location.assign(nextPath || "/admin-ak");
     } catch (error) {
       setErrorMsg(message(error, lang));
+      setTurnstileToken("");
+      setWidgetKey((k) => k + 1);
     } finally {
       setBusy(false);
     }
@@ -133,6 +151,8 @@ export function AdminLoginClient({
       window.location.assign(nextPath || "/admin-ak");
     } catch (error) {
       setErrorMsg(message(error, lang));
+      setTurnstileToken("");
+      setWidgetKey((k) => k + 1);
     } finally {
       setBusy(false);
     }
@@ -245,10 +265,19 @@ export function AdminLoginClient({
                 </div>
               </label>
 
+              {needsTurnstile && (
+                <TurnstileWidget
+                  siteKey={turnstileSiteKey}
+                  onToken={setTurnstileToken}
+                  resetKey={widgetKey}
+                  className="auth-turnstile-slot"
+                />
+              )}
+
               <button
                 type="submit"
                 className="btn-tactile auth-submit-btn"
-                disabled={busy}
+                disabled={busy || (needsTurnstile && !turnstileToken)}
               >
                 {busy
                   ? t("Memverifikasi...", "Verifying...")
@@ -302,6 +331,8 @@ export function AdminLoginClient({
                   setStep("credentials");
                   setCode("");
                   setErrorMsg("");
+                  setTurnstileToken("");
+                  setWidgetKey((k) => k + 1);
                 }}
               >
                 {t("Ganti Akun Admin", "Switch Admin Account")}

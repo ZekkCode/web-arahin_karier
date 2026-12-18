@@ -187,6 +187,9 @@
   - **Skala Zoom-Out, Stroke Tegas Paket Layanan, & Redesign Footer Halaman Dalam (`components/public-page-shell.tsx`, `app/globals.css`):**
     - Mempertegas border kartu **Paket Layanan** (`.intake-summary-rail` & `.intake-mobile-pkg-bar` memakai `border: 1.5px solid #5ea380`), border input/select (`1.5px solid #9db4a8`), serta tombol `Pakai` voucher; mengecualikan `.intake-example-toggle`, `.intake-example-tab`, `.intake-add-opt-btn`, dan `.ed-add-opt-btn` dari global solid-green `button` agar pil contoh tampil ringan dan skala desktop `/order-form` terasa zoom-out proporsional.
     - Merombak `.subpage-footer` di `components/public-page-shell.tsx` dari 12 tautan acak 1 baris menjadi footer 4-kolom terstruktur (`Brand`, `Produk`, `Layanan`, `Informasi` + baris hak cipta bawah) yang simetris di desktop dan 2-kolom rapi di mobile.
+  - **Cloudflare Turnstile Gate Awal + Perlindungan 100% Form Submit (`components/turnstile-widget.tsx`, `components/turnstile-entry-gate.tsx`, `app/api/turnstile/verify/route.ts`, `app/layout.tsx`, `app/api/auth/route.ts`):**
+    - **Gate Awal Pengunjung (`TurnstileEntryGate`):** Saat `NEXT_PUBLIC_TURNSTILE_SITE_KEY` aktif di production dan pengunjung belum memiliki cookie `HttpOnly` `arahin_human_ok=1` (berlaku 6 jam), tampil modal verifikasi singkat Cloudflare Turnstile sebelum berinteraksi (HTML SSR tetap utuh untuk SEO crawler, otomatis nonaktif di localhost).
+    - **Setiap Form Submit Dilindungi Turnstile:** Komponen reusable `TurnstileWidget` kini aktif di seluruh form submit publik & autentikasi: `/order-form`, `/login`, `/register`, `/forgot-password`, `AuthModal` Beranda (`login`, `signup`, `forgot`), `/admin-ak/login`, `/contact`, dan `/track`, dengan verifikasi server-side `verifyTurnstile()` di `POST /api/orders/intake`, `POST /api/auth`, dan `POST /api/turnstile/verify`.
 
 ---
 
@@ -205,6 +208,6 @@
 Setiap rilis ke `main` wajib memenuhi 5 gerbang berikut:
 1. `npm run typecheck` -> 0 error
 2. `npm run lint` -> 0 error, 0 warning
-3. `npm test` -> 34/34 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 12 migrasi SQL + Zero-Trust 100% RLS 22 tabel + Feature Flags/Canary + SLO/Error Budget + atomic voucher CAS/Saga/TTL sweeper + FSM + load shedder + backoff jitter + Turnstile terpadu + 6 contoh CV SEO A4 + poin pengalaman 2+1 opsional)
+3. `npm test` -> 35/35 PASS (termasuk guard 0 em-dash/en-dash, proteksi PII, PGlite 12 migrasi SQL + Zero-Trust 100% RLS 22 tabel + Feature Flags/Canary + SLO/Error Budget + atomic voucher CAS/Saga/TTL sweeper + FSM + load shedder + backoff jitter + Turnstile gate awal & 100% form submit + 6 contoh CV SEO A4 + poin pengalaman 2+1 opsional)
 4. `npm run build` -> seluruh route statis, dinamis, & SEO (`/opengraph-image`, `/twitter-image`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) kompilasi sukses
 5. Live Visual QA/QC & Audit Keamanan di `https://arahin-karier.zakariamp.id/` -> 0 console error, 0 overflow mobile `390px`, dan verifikasi visual langsung di browser

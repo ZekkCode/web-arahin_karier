@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import Script from "next/script";
 import { useForm } from "react-hook-form";
 import "@/app/workspace.css";
 import {
@@ -73,6 +72,7 @@ import {
   workspace,
 } from "./common";
 import { Landing } from "./landing";
+import { TurnstileWidget } from "./turnstile-widget";
 
 const Bank = dynamic(
   () => import("./editor").then((mod) => ({ default: mod.Bank })),
@@ -117,18 +117,6 @@ const views = {
   impact: ["Catatan bantuan", "Service impact"],
   settings: ["Pengaturan", "Settings"],
 } as const;
-type Turnstile = {
-  render: (
-    node: HTMLElement,
-    options: {
-      sitekey: string;
-      callback: (token: string) => void;
-      "expired-callback": () => void;
-    },
-  ) => string;
-  remove: (id: string) => void;
-};
-const widget = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
 
 function describeIntent(intent: PendingIntent | null, lang: Locale): string {
   if (!intent) return "";
@@ -189,10 +177,9 @@ function AuthModal({
   const [verifyNotice, setVerifyNotice] = useState(false);
   const [token, setToken] = useState("");
   const [widgetVersion, setWidgetVersion] = useState(0);
-  const [loaded, setLoaded] = useState(false);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
-  const target = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const needsTurnstile = !setupMode && Boolean(turnstile);
   const {
     register,
     handleSubmit,
@@ -238,23 +225,12 @@ function AuthModal({
     return undefined;
   };
 
-  useEffect(() => {
-    const api = widget(),
-      element = target.current;
-    if (!loaded || !api || !element || mode !== "signup" || !turnstile) return;
-    const id = api.render(element, {
-      sitekey: turnstile,
-      callback: setToken,
-      "expired-callback": () => setToken(""),
-    });
-    return () => api.remove(id);
-  }, [loaded, turnstile, mode, widgetVersion]);
-
   function switchTab(nextMode: "login" | "signup") {
     setMode(nextMode);
     setForgotMode(false);
     setForgotSent(false);
     setToken("");
+    setWidgetVersion((v) => v + 1);
     setStatus("");
     setVerifyNotice(false);
     clearErrors();
@@ -269,12 +245,25 @@ function AuthModal({
       );
       return;
     }
+    if (needsTurnstile && !token) {
+      setStatus(
+        t(
+          "Tunggu verifikasi keamanan selesai sebelum mengirim.",
+          "Wait for security verification before submitting.",
+        ),
+      );
+      return;
+    }
     setForgotBusy(true);
     try {
-      await auth({ mode: "forgot", email: forgotEmail.trim() });
+      await auth({ mode: "forgot", email: forgotEmail.trim(), token });
       setForgotSent(true);
+      setToken("");
+      setWidgetVersion((v) => v + 1);
     } catch (error) {
       setStatus(message(error, lang));
+      setToken("");
+      setWidgetVersion((v) => v + 1);
     } finally {
       setForgotBusy(false);
     }
@@ -347,14 +336,6 @@ function AuthModal({
         aria-modal="true"
         aria-labelledby="auth-modal-title"
       >
-        {turnstile && (
-          <Script
-            id="turnstile"
-            src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-            onReady={() => setLoaded(true)}
-          />
-        )}
-
         <div className="modal-head auth-modal-head">
           <h2 id="auth-modal-title">
             {mode === "login"
@@ -445,6 +426,14 @@ function AuthModal({
                       onChange={(e) => setForgotEmail(e.target.value)}
                     />
                   </Field>
+                  {needsTurnstile && (
+                    <TurnstileWidget
+                      siteKey={turnstile}
+                      onToken={setToken}
+                      resetKey={widgetVersion}
+                      className="auth-turnstile-slot"
+                    />
+                  )}
                   {status && (
                     <p className="field-error" role="alert">
                       {status}
@@ -453,7 +442,7 @@ function AuthModal({
                   <button
                     type="submit"
                     className="btn-tactile auth-submit-btn"
-                    disabled={forgotBusy}
+                    disabled={forgotBusy || (needsTurnstile && !token)}
                   >
                     {forgotBusy
                       ? t("Mengirim…", "Sending…")
@@ -569,7 +558,14 @@ function AuthModal({
                     {...register("password", { required: true, minLength: 8 })}
                   />
                 </Field>
-                {mode === "signup" && turnstile && <div ref={target} />}
+                {needsTurnstile && (
+                  <TurnstileWidget
+                    siteKey={turnstile}
+                    onToken={setToken}
+                    resetKey={widgetVersion}
+                    className="auth-turnstile-slot"
+                  />
+                )}
                 {status && (
                   <p className="field-error" role="alert">
                     {status}
@@ -581,7 +577,7 @@ function AuthModal({
                   disabled={
                     googleBusy ||
                     isSubmitting ||
-                    Boolean(turnstile && mode === "signup" && !token)
+                    Boolean(needsTurnstile && !token)
                   }
                 >
                   {isSubmitting

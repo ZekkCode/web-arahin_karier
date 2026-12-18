@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CustomCursor } from "@/components/custom-cursor";
+import { TurnstileEntryGate } from "@/components/turnstile-entry-gate";
+import { publicTurnstileSiteKey } from "@/lib/server";
 import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -85,13 +87,22 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const lang =
-    (await cookies()).get("arahin_locale")?.value === "en" ? "en" : "id";
+  const cookieStore = await cookies();
+  const lang = cookieStore.get("arahin_locale")?.value === "en" ? "en" : "id";
+  const turnstileSiteKey = publicTurnstileSiteKey();
+  const humanVerified = cookieStore.get("arahin_human_ok")?.value === "1";
   return (
     <html lang={lang}>
       <body>
         <CustomCursor />
         {children}
+        {turnstileSiteKey && !humanVerified && (
+          <TurnstileEntryGate
+            siteKey={turnstileSiteKey}
+            initialVerified={humanVerified}
+            lang={lang}
+          />
+        )}
         <Analytics />
         <SpeedInsights />
       </body>

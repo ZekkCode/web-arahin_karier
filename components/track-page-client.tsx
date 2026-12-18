@@ -19,6 +19,7 @@ import {
 } from "@/lib/vouchers";
 import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
+import { TurnstileWidget } from "./turnstile-widget";
 
 export function TrackPageClient({
   initialLang,
@@ -26,12 +27,14 @@ export function TrackPageClient({
   setupMode,
   initialCode,
   whatsappNumber,
+  turnstileSiteKey = "",
 }: {
   initialLang: Locale;
   initialSignedIn: boolean;
   setupMode: boolean;
   initialCode: string;
   whatsappNumber: string;
+  turnstileSiteKey?: string;
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [signedIn, setSignedIn] = useState(initialSignedIn);
@@ -39,6 +42,8 @@ export function TrackPageClient({
   const [order, setOrder] = useState<PublicOrderTracking | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [widgetKey, setWidgetKey] = useState(0);
   const [demoCodes, setDemoCodes] = useState<string[]>([
     "AK-2026-001",
     "AK-2026-002",
@@ -142,8 +147,48 @@ export function TrackPageClient({
     return () => window.cancelAnimationFrame(raf);
   }, [setupMode, initialCode, lookupCode]);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!setupMode && turnstileSiteKey) {
+      if (!turnstileToken) {
+        setErrorMsg(
+          t(
+            "Tunggu verifikasi keamanan selesai sebelum mengecek pesanan.",
+            "Wait for the security verification check before searching.",
+          ),
+        );
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await fetch("/api/turnstile/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+        setTurnstileToken("");
+        setWidgetKey((k) => k + 1);
+        if (!res.ok) {
+          setBusy(false);
+          setErrorMsg(
+            t(
+              "Verifikasi keamanan kedaluwarsa. Ulangi verifikasi lalu cek lagi.",
+              "Security check expired. Please verify again and retry.",
+            ),
+          );
+          return;
+        }
+      } catch {
+        setBusy(false);
+        setErrorMsg(
+          t(
+            "Koneksi terganggu saat verifikasi keamanan. Coba lagi.",
+            "Connection dropped during security check. Try again.",
+          ),
+        );
+        return;
+      }
+    }
     void lookupCode(code);
   }
 
@@ -197,7 +242,7 @@ export function TrackPageClient({
             <button
               type="submit"
               className="btn-tactile track-submit-btn"
-              disabled={busy}
+              disabled={busy || (!setupMode && Boolean(turnstileSiteKey) && !turnstileToken)}
             >
               <FileSearch size={17} strokeWidth={2} aria-hidden="true" />
               <span>
@@ -207,6 +252,17 @@ export function TrackPageClient({
               </span>
             </button>
           </form>
+
+          {!setupMode && turnstileSiteKey && (
+            <div className="track-turnstile-row">
+              <TurnstileWidget
+                siteKey={turnstileSiteKey}
+                onToken={setTurnstileToken}
+                resetKey={widgetKey}
+                size="normal"
+              />
+            </div>
+          )}
 
           {setupMode && demoCodes.length > 0 && (
             <div className="track-demo-chips">

@@ -6,6 +6,7 @@ import {
   configured,
   getPublicCmsData,
   publicServiceConfig,
+  publicTurnstileSiteKey,
   sessionClient,
 } from "@/lib/server";
 import { buildPageMetadata } from "@/lib/seo";
@@ -50,6 +51,7 @@ export default async function TrackPage({
       setupMode={setupMode}
       initialCode={(params.code || "").trim().toUpperCase().slice(0, 24)}
       whatsappNumber={svcCfg.whatsappNumber}
+      turnstileSiteKey={publicTurnstileSiteKey()}
     />
   );
 }

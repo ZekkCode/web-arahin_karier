@@ -6,6 +6,7 @@ import {
   configured,
   getPublicCmsData,
   publicServiceConfig,
+  publicTurnstileSiteKey,
   sessionClient,
 } from "@/lib/server";
 import { buildPageMetadata } from "@/lib/seo";
@@ -37,6 +38,7 @@ export default async function ContactPage() {
       initialLang={lang}
       signedIn={signedIn}
       whatsappNumber={serviceConfig.whatsappNumber}
+      turnstileSiteKey={publicTurnstileSiteKey()}
     />
   );
 }

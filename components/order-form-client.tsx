@@ -234,6 +234,8 @@ export function OrderFormClient({
   const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetIdRef = useRef<string>("");
   const idempotencyKeyRef = useRef<string>("");
+  const alertRef = useRef<HTMLParagraphElement | null>(null);
+  const formTopRef = useRef<HTMLDivElement | null>(null);
   const showTurnstile =
     Boolean(turnstileSiteKey) &&
     !result &&
@@ -520,17 +522,30 @@ export function OrderFormClient({
     return null;
   }
 
+  const scrollToFormTop = () => {
+    const target = formTopRef.current;
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 96, behavior: "smooth" });
+    }
+  };
+
   function goNextStep() {
     if (step === 1) {
       const err = validateCoreFields();
       if (err) {
         setErrorMsg(err);
+        requestAnimationFrame(() =>
+          alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
         return;
       }
     }
     setErrorMsg("");
     setStep((s) => Math.min(5, s + 1));
-    window.scrollTo({ top: 120, behavior: "smooth" });
+    scrollToFormTop();
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -539,6 +554,9 @@ export function OrderFormClient({
     if (err) {
       setErrorMsg(err);
       if (form.mode === "full") setStep(1);
+      requestAnimationFrame(() =>
+        alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
       return;
     }
     if (turnstileSiteKey && !turnstileToken) {
@@ -955,7 +973,43 @@ export function OrderFormClient({
                 />
               </div>
 
-              <div className="intake-main-col">
+              <div className="intake-main-col" ref={formTopRef}>
+                {/* Compact Mobile Package & Price Bar (keeps mobile form immediately visible above the fold) */}
+                <div className="intake-mobile-pkg-bar">
+                  <label className="intake-mobile-pkg-select">
+                    <span>{t("Paket", "Package")}</span>
+                    <select
+                      aria-label={t("Pilih paket layanan", "Select service package")}
+                      value={form.serviceProduct}
+                      onChange={(e) => {
+                        const nextProd = e.target
+                          .value as CvIntakeData["serviceProduct"];
+                        patch("serviceProduct", nextProd);
+                        if (appliedVoucher) {
+                          void applyVoucherCode(appliedVoucher.code, nextProd);
+                        }
+                      }}
+                    >
+                      <option value="cv">
+                        {t("CV PDF ATS", "ATS CV PDF")} · {fmtRp(servicePrices.cv)}
+                      </option>
+                      <option value="bundle">
+                        {t("CV + Surat Lamaran", "CV + Cover Letter")} · {fmtRp(servicePrices.bundle)}
+                      </option>
+                      <option value="review">
+                        {t("Review & Bedah CV", "CV Review & Audit")} · {fmtRp(servicePrices.review)}
+                      </option>
+                      <option value="linkedin">
+                        {t("Rebranding LinkedIn", "LinkedIn Makeover")} · {fmtRp(servicePrices.linkedin)}
+                      </option>
+                    </select>
+                  </label>
+                  <div className="intake-mobile-pkg-total">
+                    <span>{t("Total", "Total")}</span>
+                    <strong>{fmtRp(effectiveTotal)}</strong>
+                  </div>
+                </div>
+
                 {form.mode === "full" && (
                   <div className="intake-progress-shell">
                     <nav
@@ -1008,7 +1062,7 @@ export function OrderFormClient({
                 )}
 
                 {errorMsg && (
-                  <p className="intake-inline-alert" role="alert">
+                  <p className="intake-inline-alert" role="alert" ref={alertRef}>
                     {errorMsg}
                   </p>
                 )}
@@ -1146,6 +1200,7 @@ export function OrderFormClient({
                           <span>{t("Nama lengkap *", "Full name *")}</span>
                           <input
                             required
+                            autoComplete="name"
                             value={form.fullName}
                             onChange={(e) => patch("fullName", e.target.value)}
                             placeholder="Raka Pratama, S.Kom."
@@ -1164,6 +1219,8 @@ export function OrderFormClient({
                           <input
                             required
                             type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
                             value={form.phone}
                             onChange={(e) => patch("phone", e.target.value)}
                             placeholder="08xxxxxxxxxx"
@@ -1174,6 +1231,8 @@ export function OrderFormClient({
                           <input
                             required
                             type="email"
+                            inputMode="email"
+                            autoComplete="email"
                             value={form.email}
                             onChange={(e) => patch("email", e.target.value)}
                             placeholder="nama@email.com"
@@ -1183,6 +1242,7 @@ export function OrderFormClient({
                           <span>{t("Kota domisili *", "City *")}</span>
                           <input
                             required
+                            autoComplete="address-level2"
                             value={form.domicile}
                             onChange={(e) => patch("domicile", e.target.value)}
                             placeholder="Surabaya, Jawa Timur"
@@ -1191,6 +1251,8 @@ export function OrderFormClient({
                         <label className="intake-field">
                           <span>{t("Link LinkedIn", "LinkedIn URL")}</span>
                           <input
+                            type="url"
+                            inputMode="url"
                             value={form.linkedinUrl}
                             onChange={(e) => patch("linkedinUrl", e.target.value)}
                             placeholder="https://linkedin.com/in/..."
@@ -1199,6 +1261,8 @@ export function OrderFormClient({
                         <label className="intake-field">
                           <span>{t("Link portofolio / GitHub", "Portfolio / GitHub URL")}</span>
                           <input
+                            type="url"
+                            inputMode="url"
                             value={form.portfolioUrl}
                             onChange={(e) => patch("portfolioUrl", e.target.value)}
                             placeholder="https://..."
@@ -1209,6 +1273,8 @@ export function OrderFormClient({
                             {t("Link CV lama / Drive berkas", "Old CV / Drive link")}
                           </span>
                           <input
+                            type="url"
+                            inputMode="url"
                             value={form.oldCvLink}
                             onChange={(e) => patch("oldCvLink", e.target.value)}
                             placeholder="https://drive.google.com/..."
@@ -1625,113 +1691,135 @@ export function OrderFormClient({
                                   </span>
                                 </div>
 
-                                <div className="intake-point-row">
-                                  <span className="intake-pt-badge">1</span>
-                                  <label className="intake-point-input-wrap">
-                                    <span className="intake-point-label">
-                                      {t("Poin 1: Tugas & peran utama", "Point 1: Main duty & role")}
-                                    </span>
-                                    <textarea
-                                      rows={2}
-                                      maxLength={500}
-                                      value={exp.point1}
-                                      onChange={(e) => {
-                                        const next = [...form.experiences];
-                                        next[idx] = {
-                                          ...exp,
-                                          point1: e.target.value,
-                                          duties: e.target.value,
-                                        };
-                                        patch("experiences", next);
-                                      }}
-                                      placeholder={t(
-                                        "Contoh: Mengelola 35+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Excel.",
-                                        "e.g. Managed 35+ monthly invoices, client archives, and daily cash recaps in Excel.",
-                                      )}
-                                    />
-                                  </label>
+                                <div className="intake-point-card">
+                                  <div className="intake-point-label-row">
+                                    <label
+                                      htmlFor={`exp-p1-${idx}`}
+                                      className="intake-point-label"
+                                    >
+                                      <span className="intake-pt-badge">1</span>
+                                      <span>
+                                        {t("Poin 1: Tugas & peran utama", "Point 1: Main duty & role")}
+                                      </span>
+                                    </label>
+                                    {exp.point1.length > 0 && (
+                                      <span className="intake-char-count">
+                                        {exp.point1.length}/500
+                                      </span>
+                                    )}
+                                  </div>
+                                  <textarea
+                                    id={`exp-p1-${idx}`}
+                                    rows={2}
+                                    maxLength={500}
+                                    value={exp.point1}
+                                    onChange={(e) => {
+                                      const next = [...form.experiences];
+                                      next[idx] = {
+                                        ...exp,
+                                        point1: e.target.value,
+                                        duties: e.target.value,
+                                      };
+                                      patch("experiences", next);
+                                    }}
+                                    placeholder={t(
+                                      "Contoh: Mengelola 35+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Excel.",
+                                      "e.g. Managed 35+ monthly invoices, client archives, and daily cash recaps in Excel.",
+                                    )}
+                                  />
                                 </div>
 
-                                <div className="intake-point-row">
-                                  <span className="intake-pt-badge">2</span>
-                                  <label className="intake-point-input-wrap">
-                                    <span className="intake-point-label">
-                                      {t(
-                                        "Poin 2: Pencapaian atau dampak nyata",
-                                        "Point 2: Key achievement or measurable impact",
-                                      )}
-                                    </span>
-                                    <textarea
-                                      rows={2}
-                                      maxLength={500}
-                                      value={exp.point2}
-                                      onChange={(e) => {
-                                        const next = [...form.experiences];
-                                        next[idx] = {
-                                          ...exp,
-                                          point2: e.target.value,
-                                          metrics: e.target.value,
-                                        };
-                                        patch("experiences", next);
-                                      }}
-                                      placeholder={t(
-                                        "Contoh: Mempercepat rekonsiliasi laporan 30% atau menaikkan engagement Instagram 40% dalam 3 bulan.",
-                                        "e.g. Cut monthly reporting time by 30% or grew Instagram engagement 40% in 3 months.",
-                                      )}
-                                    />
-                                  </label>
+                                <div className="intake-point-card">
+                                  <div className="intake-point-label-row">
+                                    <label
+                                      htmlFor={`exp-p2-${idx}`}
+                                      className="intake-point-label"
+                                    >
+                                      <span className="intake-pt-badge">2</span>
+                                      <span>
+                                        {t(
+                                          "Poin 2: Pencapaian atau dampak nyata",
+                                          "Point 2: Key achievement or measurable impact",
+                                        )}
+                                      </span>
+                                    </label>
+                                    {exp.point2.length > 0 && (
+                                      <span className="intake-char-count">
+                                        {exp.point2.length}/500
+                                      </span>
+                                    )}
+                                  </div>
+                                  <textarea
+                                    id={`exp-p2-${idx}`}
+                                    rows={2}
+                                    maxLength={500}
+                                    value={exp.point2}
+                                    onChange={(e) => {
+                                      const next = [...form.experiences];
+                                      next[idx] = {
+                                        ...exp,
+                                        point2: e.target.value,
+                                        metrics: e.target.value,
+                                      };
+                                      patch("experiences", next);
+                                    }}
+                                    placeholder={t(
+                                      "Contoh: Mempercepat rekonsiliasi laporan 30% atau menaikkan engagement Instagram 40% dalam 3 bulan.",
+                                      "e.g. Cut monthly reporting time by 30% or grew Instagram engagement 40% in 3 months.",
+                                    )}
+                                  />
                                 </div>
 
                                 {optionalVisible ? (
-                                  <div className="intake-point-row is-optional">
-                                    <span className="intake-pt-badge is-opt">+1</span>
-                                    <div className="intake-point-input-wrap">
-                                      <div className="intake-point-label-row">
-                                        <label
-                                          htmlFor={`exp-opt-${idx}`}
-                                          className="intake-point-label"
-                                        >
+                                  <div className="intake-point-card is-optional">
+                                    <div className="intake-point-label-row">
+                                      <label
+                                        htmlFor={`exp-opt-${idx}`}
+                                        className="intake-point-label"
+                                      >
+                                        <span className="intake-pt-badge is-opt">+1</span>
+                                        <span>
                                           {t(
                                             "Poin Tambahan (Opsional, maks. 1)",
                                             "Extra Point (Optional, max 1)",
                                           )}
-                                        </label>
-                                        <button
-                                          type="button"
-                                          className="quiet intake-del-btn"
-                                          onClick={() => {
-                                            const next = [...form.experiences];
-                                            next[idx] = { ...exp, pointOptional: "" };
-                                            patch("experiences", next);
-                                            setShowOptionalPoint((prev) => ({
-                                              ...prev,
-                                              [idx]: false,
-                                            }));
-                                          }}
-                                        >
-                                          <X size={13} aria-hidden="true" />
-                                          <span>{t("Hapus opsional", "Remove optional")}</span>
-                                        </button>
-                                      </div>
-                                      <textarea
-                                        id={`exp-opt-${idx}`}
-                                        rows={2}
-                                        maxLength={500}
-                                        value={exp.pointOptional}
-                                        onChange={(e) => {
+                                        </span>
+                                      </label>
+                                      <button
+                                        type="button"
+                                        className="quiet intake-del-btn"
+                                        onClick={() => {
                                           const next = [...form.experiences];
-                                          next[idx] = {
-                                            ...exp,
-                                            pointOptional: e.target.value,
-                                          };
+                                          next[idx] = { ...exp, pointOptional: "" };
                                           patch("experiences", next);
+                                          setShowOptionalPoint((prev) => ({
+                                            ...prev,
+                                            [idx]: false,
+                                          }));
                                         }}
-                                        placeholder={t(
-                                          "Contoh: Berkoordinasi dengan 4 divisi operasional agar jadwal kirim dokumen selalu tepat waktu.",
-                                          "e.g. Coordinated across 4 operations teams to keep document delivery on schedule.",
-                                        )}
-                                      />
+                                      >
+                                        <X size={13} aria-hidden="true" />
+                                        <span>{t("Hapus opsional", "Remove optional")}</span>
+                                      </button>
                                     </div>
+                                    <textarea
+                                      id={`exp-opt-${idx}`}
+                                      rows={2}
+                                      maxLength={500}
+                                      value={exp.pointOptional}
+                                      onChange={(e) => {
+                                        const next = [...form.experiences];
+                                        next[idx] = {
+                                          ...exp,
+                                          pointOptional: e.target.value,
+                                        };
+                                        patch("experiences", next);
+                                      }}
+                                      placeholder={t(
+                                        "Contoh: Berkoordinasi dengan 4 divisi operasional agar jadwal kirim dokumen selalu tepat waktu.",
+                                        "e.g. Coordinated across 4 operations teams to keep document delivery on schedule.",
+                                      )}
+                                    />
                                   </div>
                                 ) : (
                                   <button
@@ -2186,11 +2274,11 @@ export function OrderFormClient({
                   {form.mode === "full" && step > 1 ? (
                     <button
                       type="button"
-                      className="outline"
+                      className="outline intake-back-btn"
                       onClick={() => {
                         setErrorMsg("");
                         setStep((s) => Math.max(1, s - 1));
-                        window.scrollTo({ top: 120, behavior: "smooth" });
+                        scrollToFormTop();
                       }}
                     >
                       <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />

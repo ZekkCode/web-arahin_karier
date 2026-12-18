@@ -1420,3 +1420,82 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+@media (max-width: 640px) {
+  .workspace-main .content,
+  .workspace-main .editor.content {
+    padding: 0.72rem 0.78rem 2rem;
+  }
+  .workspace-main .fields-grid {
+    grid-template-columns: 1fr;
+    gap: 0.68rem;
+  }
+  .workspace-main .editor-config-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .workspace-main input:not([type="checkbox"]):not([type="radio"]),
+  .workspace-main select,
+  .workspace-main textarea {
+    font-size: 16px;
+    min-height: 42px;
+    padding: 0.48rem 0.68rem;
+  }
+  .workspace-main textarea {
+    min-height: 76px;
+  }
+  .workspace-main .form-panel,
+  .workspace-main .editor-form {
+    padding: 0.8rem 0.78rem;
+  }
+  .entry-edit {
+    padding: 0.7rem 0.72rem;
+  }
+  .ed-point-row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .ed-pt-badge {
+    margin-top: 0;
+    width: fit-content;
+    padding: 0 0.48rem;
+    height: 20px;
+  }
+  .orders-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .orders-mode-tab {
+    text-align: center;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.76rem;
+    min-height: 36px;
+  }
+  .checkout-panel {
+    padding: 0.85rem 0.8rem !important;
+  }
+  .checkout-sticky-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .checkout-sticky-bar button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+  .editor-sticky-bar {
+    padding: 0.58rem 0.68rem;
+  }
+  .editor-sticky-bar .action-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .editor-sticky-bar .action-row button,
+  .editor-sticky-bar .action-row a.button {
+    width: 100%;
+    justify-content: center;
+    min-height: 36px;
+  }
+}

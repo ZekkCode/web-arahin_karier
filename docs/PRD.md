@@ -184,6 +184,9 @@
   - **Mobile & Responsive Form Ergonomics (`components/order-form-client.tsx`, `app/globals.css`, `app/workspace.css`):**
     - Di layar mobile (`<= 960px`), ringkasan paket & estimasi total `/order-form` ditampilkan dalam strip 1-baris ringkas di atas form (`.intake-mobile-pkg-bar`) sementara panel voucher/alur dipindah ke bawah form (`order: 2`) sehingga pengguna HP langsung masuk ke isian Langkah 1 tanpa scroll panjang.
     - Seluruh input/select/textarea pada mobile memakai `font-size: 16px` dan `min-height: 44px` (`42px` di workspace) untuk mencegah auto-zoom iOS Safari, dilengkapi `inputMode`/`autoComplete` (`tel`, `email`, `url`, `name`), auto-scroll ke pesan validasi, blok entri berulang berbingkai lega (`.intake-repeat-item`), badge poin inline agar textarea penuh 100% lebar HP, dan bar navigasi `Kembali`/`Lanjut` sticky sejajar di bawah layar (`safe-area-inset-bottom`).
+  - **Skala Zoom-Out, Stroke Tegas Paket Layanan, & Redesign Footer Halaman Dalam (`components/public-page-shell.tsx`, `app/globals.css`):**
+    - Mempertegas border kartu **Paket Layanan** (`.intake-summary-rail` & `.intake-mobile-pkg-bar` memakai `border: 1.5px solid #5ea380`), border input/select (`1.5px solid #9db4a8`), serta tombol `Pakai` voucher; mengecualikan `.intake-example-toggle`, `.intake-example-tab`, `.intake-add-opt-btn`, dan `.ed-add-opt-btn` dari global solid-green `button` agar pil contoh tampil ringan dan skala desktop `/order-form` terasa zoom-out proporsional.
+    - Merombak `.subpage-footer` di `components/public-page-shell.tsx` dari 12 tautan acak 1 baris menjadi footer 4-kolom terstruktur (`Brand`, `Produk`, `Layanan`, `Informasi` + baris hak cipta bawah) yang simetris di desktop dan 2-kolom rapi di mobile.
 
 ---
 

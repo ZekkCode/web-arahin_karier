@@ -185,43 +185,73 @@ export function PublicPageShell({
 
       <footer className="subpage-footer">
         <div className="subpage-footer-inner">
-          <div className="subpage-footer-brand">
-            <Link href="/" className="wordmark has-logo" aria-label="Arahin Karier">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/branding/logo-main.webp"
-                alt="Arahin Karier"
-                width={132}
-                height={34}
-                loading="lazy"
-                decoding="async"
-                className="brand-wordmark-img"
-              />
-            </Link>
-            <p className="muted">
-              {t(
-                "Career Guidance & Personal Branding. Editor CV ATS, surat lamaran, dan jasa penulisan karier siap kirim. ZekkTech, Mojokerto.",
-                "Career Guidance & Personal Branding. ATS CV editor, cover letters, and ready-to-send career writing services. ZekkTech, Mojokerto.",
-              )}
-            </p>
+          <div className="subpage-footer-grid">
+            <div className="subpage-footer-brand">
+              <Link href="/" className="wordmark has-logo" aria-label="Arahin Karier">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/branding/logo-main.webp"
+                  alt="Arahin Karier"
+                  width={122}
+                  height={31}
+                  loading="lazy"
+                  decoding="async"
+                  className="brand-wordmark-img"
+                />
+              </Link>
+              <p>
+                {t(
+                  "Editor CV ATS, surat lamaran, dan jasa penulisan karier siap kirim untuk pencari kerja Indonesia.",
+                  "ATS CV editor, cover letters, and ready-to-send career writing services.",
+                )}
+              </p>
+            </div>
+
+            <nav
+              className="subpage-footer-col"
+              aria-label={t("Navigasi produk", "Product navigation")}
+            >
+              <h3>{t("Produk", "Product")}</h3>
+              <Link href="/templates" prefetch={false}>{t("Template ATS", "ATS Templates")}</Link>
+              <Link href="/contoh-cv" prefetch={false}>{t("Contoh CV ATS", "CV Examples")}</Link>
+              <Link href="/pricing" prefetch={false}>{t("Harga & Paket", "Pricing & Plans")}</Link>
+              <Link href="/billing" prefetch={false}>{t("Tagihan & Kuota", "Billing & Quota")}</Link>
+            </nav>
+
+            <nav
+              className="subpage-footer-col"
+              aria-label={t("Navigasi layanan", "Services navigation")}
+            >
+              <h3>{t("Layanan", "Services")}</h3>
+              <Link href="/services" prefetch={false}>{t("Jasa CV & LinkedIn", "CV & LinkedIn Service")}</Link>
+              <Link href="/order-form" prefetch={false}>{t("Form Data CV", "CV Intake Form")}</Link>
+              <Link href="/track" prefetch={false}>{t("Lacak Pesanan", "Track Order")}</Link>
+            </nav>
+
+            <nav
+              className="subpage-footer-col"
+              aria-label={t("Informasi & legal", "Company & legal")}
+            >
+              <h3>{t("Informasi", "Company")}</h3>
+              <Link href="/about" prefetch={false}>{t("Tentang Kami", "About Us")}</Link>
+              <Link href="/contact" prefetch={false}>{t("Kontak", "Contact")}</Link>
+              <Link href="/refund" prefetch={false}>{t("Kebijakan Refund", "Refund Policy")}</Link>
+              <div className="subpage-footer-legal-pair">
+                <Link href="/privacy" prefetch={false}>{t("Privasi", "Privacy")}</Link>
+                <span aria-hidden="true">·</span>
+                <Link href="/terms" prefetch={false}>{t("Ketentuan", "Terms")}</Link>
+              </div>
+            </nav>
           </div>
-          <nav
-            className="subpage-footer-links"
-            aria-label={t("Tautan bawah", "Footer links")}
-          >
-            <Link href="/pricing" prefetch={false}>{t("Harga", "Pricing")}</Link>
-            <Link href="/templates" prefetch={false}>{t("Template", "Templates")}</Link>
-            <Link href="/contoh-cv" prefetch={false}>{t("Contoh CV ATS", "CV Examples")}</Link>
-            <Link href="/services" prefetch={false}>{t("Jasa CV", "CV Service")}</Link>
-            <Link href="/order-form" prefetch={false}>{t("Form Data CV", "CV Intake Form")}</Link>
-            <Link href="/track" prefetch={false}>{t("Lacak Pesanan", "Track Order")}</Link>
-            <Link href="/billing" prefetch={false}>{t("Billing", "Billing")}</Link>
-            <Link href="/about" prefetch={false}>{t("Tentang", "About")}</Link>
-            <Link href="/contact" prefetch={false}>{t("Kontak", "Contact")}</Link>
-            <Link href="/refund" prefetch={false}>{t("Kebijakan Refund", "Refund Policy")}</Link>
-            <Link href="/privacy" prefetch={false}>{t("Privasi", "Privacy")}</Link>
-            <Link href="/terms" prefetch={false}>{t("Ketentuan", "Terms")}</Link>
-          </nav>
+
+          <div className="subpage-footer-bottom">
+            <span>
+              © {new Date().getFullYear()} Arahin Karier · ZekkTech, Mojokerto.
+            </span>
+            <span>
+              {t("Career Guidance & Personal Branding", "Career Guidance & Personal Branding")}
+            </span>
+          </div>
         </div>
       </footer>
     </div>

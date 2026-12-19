@@ -2,7 +2,7 @@
 
 import "@/app/workspace.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Lightbulb, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Check, Compass, Lightbulb, Plus, Sparkles, X } from "lucide-react";
 import { evaluateAtsScore } from "@/lib/ats-score";
 import { openLocalA4Print } from "@/lib/local-demo-store";
 import {
@@ -395,6 +395,131 @@ function ExperienceBulletEditor({
     </div>
   );
 }
+function sectionHint(key: (typeof entries)[number], lang: Locale): string {
+  const t = (id: string, en: string) => tr(lang, id, en);
+  switch (key) {
+    case "summary":
+      return t(
+        "2-3 kalimat singkat tentang statusmu, keahlian utama, dan kontribusi yang kamu tawarkan.",
+        "2-3 crisp sentences about your background, core strengths, and target impact.",
+      );
+    case "experience":
+      return t(
+        "Urutkan dari yang terbaru. Cukup isi 2 poin utama + 1 opsional per posisi agar enak dibaca HRD.",
+        "List newest first. Stick to 2 main bullets + 1 optional per role for fast scanning.",
+      );
+    case "education":
+      return t(
+        "Cantumkan kampus/sekolah terakhir, jurusan, tahun, dan IPK bila di atas 3.00.",
+        "Add your latest university/school, major, years, and GPA if strong.",
+      );
+    case "projects":
+      return t(
+        "Cocok untuk tugas akhir, portofolio pribadi, atau proyek magang bila pengalaman kerja masih sedikit.",
+        "Great for capstone projects, freelance work, or portfolio pieces.",
+      );
+    case "skills":
+      return t(
+        "Kelompokkan berdasarkan kategori (mis. Hard Skills, Software/Tools, Bahasa) dan pisahkan dengan koma.",
+        "Group by category (e.g. Hard Skills, Tools, Languages) separated by commas.",
+      );
+    case "certificates":
+      return t(
+        "Tambahkan sertifikat pelatihan, kursus, atau lisensi yang relevan dengan posisi incaran.",
+        "Include relevant courses, licenses, or training certificates.",
+      );
+    case "organizations":
+      return t(
+        "Cantumkan peran organisasi, kepanitiaan, atau relawan beserta skala acaranya.",
+        "Include campus clubs, committees, or volunteer roles with event scale.",
+      );
+    case "awards":
+      return t(
+        "Tulis juara lomba, beasiswa, atau penghargaan beserta penyelenggara dan tahun.",
+        "List competitions, scholarships, or honors with organizer and year.",
+      );
+    case "languages":
+      return t(
+        "Sebutkan bahasa yang dikuasai dan skor tes bila ada (mis. TOEFL, IELTS, JLPT).",
+        "List languages spoken and test scores if available (e.g. TOEFL, IELTS).",
+      );
+    case "links":
+      return t(
+        "Sertakan link aktif LinkedIn, portofolio, GitHub, atau Behance.",
+        "Add active LinkedIn, portfolio, GitHub, or Behance links.",
+      );
+    default:
+      return "";
+  }
+}
+
+function buildStarterProfile(lang: Locale): Profile {
+  const isEn = lang === "en";
+  return {
+    name: isEn ? "Nadia Pratama" : "Nadia Pratama, S.E.",
+    email: "nadia.pratama@email.com",
+    phone: "0812-3456-7890",
+    location: isEn ? "Surabaya, Indonesia" : "Surabaya, Jawa Timur",
+    order: [...entries],
+    items: {
+      summary: [
+        {
+          title: "",
+          detail: "",
+          body: isEn
+            ? "Detail-oriented Management graduate with hands-on internship experience in operations administration and financial recap. Skilled in Microsoft Excel, document coordination, and meeting weekly reporting deadlines."
+            : "Lulusan S1 Manajemen yang teliti dengan pengalaman magang di bidang administrasi operasional dan rekap laporan keuangan. Terbiasa menggunakan Microsoft Excel, koordinasi lintas divisi, dan menjaga ketepatan tenggat laporan mingguan.",
+          visible: true,
+        },
+      ],
+      experience: [
+        {
+          title: isEn
+            ? "Operations Admin Intern - PT Karya Mandiri"
+            : "Staff Administrasi Magang - PT Karya Mandiri",
+          detail: isEn ? "Surabaya · Jan 2025 - Jun 2025" : "Surabaya · Jan 2025 - Jun 2025",
+          body: isEn
+            ? "Managed 40+ monthly client invoices, purchase records, and daily cash recaps in Microsoft Excel.\nReduced monthly reconciliation turnaround by 30% using automated pivot table templates."
+            : "Mengelola 40+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Microsoft Excel.\nMempercepat proses rekonsiliasi laporan bulanan 30% dengan template pivot otomatis.",
+          visible: true,
+        },
+      ],
+      education: [
+        {
+          title: isEn
+            ? "B.A. in Management - Universitas Airlangga"
+            : "S1 Manajemen - Universitas Airlangga",
+          detail: isEn ? "2021 - 2025 · GPA 3.74/4.00" : "2021 - 2025 · IPK 3.74/4.00",
+          body: isEn
+            ? "Focus: Corporate Finance & Operations · Merit Scholarship Recipient 2024"
+            : "Fokus: Manajemen Keuangan & Operasional · Penerima Beasiswa Unggulan 2024",
+          visible: true,
+        },
+      ],
+      projects: [],
+      skills: [
+        {
+          title: isEn ? "Tools & Core Skills" : "Keahlian & Software",
+          detail: "",
+          body: isEn
+            ? "Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Administrative Reporting, Data Entry, Team Coordination"
+            : "Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Administrasi Perkantoran, Rekap Laporan, Koordinasi Tim",
+          visible: true,
+        },
+      ],
+      certificates: [],
+      links: [
+        {
+          title: "LinkedIn",
+          detail: "",
+          body: "https://linkedin.com/in/nadiapratama",
+          visible: true,
+        },
+      ],
+    },
+  };
+}
+
 export function ProfileFields({
   value,
   onChange,
@@ -411,14 +536,98 @@ export function ProfileFields({
   const setItems = (key: (typeof entries)[number], items: Item[]) =>
     onChange({ ...value, items: { ...value.items, [key]: items } });
   const order = [...new Set([...value.order, ...entries])];
+  const sectionRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
+
+  const hasBiodata = Boolean(value.name.trim() && (value.email.trim() || value.phone.trim()));
+  const hasSummary = (value.items.summary ?? []).some((i) => i.body.trim().length > 10);
+  const hasExp = (value.items.experience ?? []).some((i) => i.title.trim() || i.body.trim());
+  const hasEdu = (value.items.education ?? []).some((i) => i.title.trim() || i.body.trim());
+  const hasSkills = (value.items.skills ?? []).some((i) => i.title.trim() || i.body.trim());
+
+  const milestones = [
+    { key: "biodata", label: t("Biodata", "Biodata"), done: hasBiodata },
+    { key: "summary", label: t("Ringkasan", "Summary"), done: hasSummary },
+    { key: "experience", label: t("Pengalaman", "Experience"), done: hasExp },
+    { key: "education", label: t("Pendidikan", "Education"), done: hasEdu },
+    { key: "skills", label: t("Keahlian", "Skills"), done: hasSkills },
+  ];
+  const doneCount = milestones.filter((m) => m.done).length;
+  const isBlankDraft = !bank && doneCount <= 1;
+
+  const biodataPlaceholders: Record<"name" | "email" | "phone" | "location", string> = {
+    name: t("Contoh: Nadia Pratama, S.E.", "e.g. Nadia Pratama"),
+    email: "nama@email.com",
+    phone: "0812-3456-7890",
+    location: t("Contoh: Surabaya, Jawa Timur", "e.g. Jakarta, Indonesia"),
+  };
+
+  const jumpToSection = (sectionKey: string) => {
+    const el = sectionRefs.current[sectionKey];
+    if (el) {
+      el.open = true;
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
   return (
     <>
+      {!bank && (
+        <div className="ed-checklist-bar" aria-label={t("Kelengkapan CV", "CV completeness")}>
+          <div className="ed-checklist-head">
+            <strong>
+              {t(`Kelengkapan CV (${doneCount}/5 bagian inti)`, `CV completeness (${doneCount}/5 core sections)`)}
+            </strong>
+            <span className="muted">
+              {t("Klik bagian untuk langsung melompat", "Click any section to jump")}
+            </span>
+          </div>
+          <div className="ed-checklist-pills">
+            {milestones.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className={`ed-check-pill${m.done ? " is-done" : ""}`}
+                onClick={() => {
+                  if (m.key !== "biodata") jumpToSection(m.key);
+                }}
+              >
+                {m.done ? (
+                  <Check size={11} strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <span className="ed-check-dot" aria-hidden="true" />
+                )}
+                <span>{m.label}</span>
+              </button>
+            ))}
+          </div>
+          {isBlankDraft && (
+            <div className="ed-starter-banner">
+              <span>
+                {t(
+                  "Bingung mulai dari halaman kosong? Muat contoh CV siap edit agar langsung kelihatan di Pratinjau A4.",
+                  "Stuck on a blank page? Load an editable sample CV to see the live A4 layout immediately.",
+                )}
+              </span>
+              <button
+                type="button"
+                className="outline ed-starter-btn"
+                onClick={() => onChange(buildStarterProfile(lang))}
+              >
+                <Lightbulb size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t("Isi contoh CV dulu", "Load sample CV")}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="fields-grid">
         {(["name", "email", "phone", "location"] as const).map((key) => (
           <Field key={key} label={localized(key)}>
             <input
               value={value[key]}
               maxLength={250}
+              placeholder={biodataPlaceholders[key]}
               onChange={(event) =>
                 onChange({ ...value, [key]: event.target.value })
               }
@@ -428,12 +637,23 @@ export function ProfileFields({
       </div>
       {order.map((key, sectionIndex) => {
         const items = value.items[key] ?? [];
+        const defaultOpen =
+          !bank && (key === "summary" || key === "experience") && doneCount < 4;
+        const hint = sectionHint(key, lang);
         return (
-          <details className="section-edit" key={key}>
+          <details
+            className="section-edit"
+            key={key}
+            open={defaultOpen || undefined}
+            ref={(el) => {
+              sectionRefs.current[key] = el;
+            }}
+          >
             <summary>
               {localized(key)} <span>{items.length}</span>
             </summary>
             <div className="section-edit-body">
+              {hint && <p className="ed-section-hint">{hint}</p>}
               <div className="action-row">
                 {[-1, 1].map((step) => (
                   <button
@@ -561,7 +781,10 @@ export function ProfileFields({
                 disabled={items.length >= 40}
                 onClick={() => setItems(key, [...items, { ...emptyItem }])}
               >
-                {t("Tambah entri", "Add entry")}
+                <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>
+                  {t(`Tambah ${localized(key)}`, `Add ${localized(key)}`)}
+                </span>
               </button>
             </div>
           </details>
@@ -899,6 +1122,7 @@ export function Editor({
   apiPath = "/api/workspace",
   refresh,
   onDraft,
+  onBack,
   registerFlush,
 }: {
   initial: Draft;
@@ -910,6 +1134,7 @@ export function Editor({
   apiPath?: string;
   refresh: () => Promise<void>;
   onDraft: (draft: Draft) => void;
+  onBack?: () => void;
   registerFlush: (callback: (() => Promise<unknown>) | null) => void;
 }) {
   const [data, setData] = useState(initial.data);
@@ -1118,6 +1343,17 @@ export function Editor({
       <div className="page-heading editor-sticky-bar">
         <div className="editor-head-meta">
           <div className="editor-title-row">
+            {onBack && (
+              <button
+                type="button"
+                className="quiet ed-back-btn"
+                onClick={onBack}
+                aria-label={t("Kembali ke daftar dokumen", "Back to documents")}
+              >
+                <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t("Dokumen", "Docs")}</span>
+              </button>
+            )}
             <h1>
               {data.kind === "cv"
                 ? t("Edit CV", "Edit CV")

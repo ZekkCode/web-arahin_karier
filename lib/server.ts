@@ -260,12 +260,18 @@ export async function sessionClient() {
   const key = supabaseAnonKey();
   if (!url || !key) throw new Problem(503, "SETUP");
   const jar = await cookies();
+  const isSecure = !loopback();
   return createServerClient(url, key, {
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (items) => {
         for (const { name, value, options } of items)
-          jar.set(name, value, options);
+          jar.set(name, value, {
+            ...options,
+            httpOnly: true,
+            sameSite: "lax",
+            secure: isSecure,
+          });
       },
     },
   });

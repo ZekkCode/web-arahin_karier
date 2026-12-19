@@ -898,9 +898,13 @@ export function OrderFormClient({
             <h1>{t("Kirim Data CV", "Send CV Details")}</h1>
             <p>
               {t(
-                "Isi bagian yang kamu punya, lalu bayar di WhatsApp. Draf tersimpan otomatis.",
-                "Fill in what you have, then pay on WhatsApp. Your draft saves automatically.",
+                "Form ini khusus Jasa CV dibuatkan tim (mulai Rp10.000). Isi bagian yang kamu punya, lalu konfirmasi di WhatsApp. Mau bikin sendiri gratis? ",
+                "This form is for our Done-For-You CV Service (from Rp10,000). Fill in what you have, then confirm on WhatsApp. Prefer DIY for free? ",
               )}
+              <Link href={signedIn ? "/?view=docs" : "/register"} className="intake-diy-link">
+                {t("Buka Editor CV Gratis", "Open Free CV Editor")}
+              </Link>
+              .
             </p>
           </div>
 

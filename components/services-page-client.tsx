@@ -137,11 +137,11 @@ export function ServicesPageClient({
         <div className="landing-inner">
           <div className="subpage-section-head">
             <div>
-              <h2>{t("Pilih paket", "Choose a package")}</h2>
+              <h2>{t("Pilih paket jasa dibuatkan tim", "Choose a done-for-you package")}</h2>
               <p className="muted">
                 {t(
-                  "Satu kali pengerjaan tanpa revisi. Format PDF A4 standar ATS.",
-                  "One-time pass, no revisions. Clean A4 ATS PDF.",
+                  "Harga di bawah adalah tarif mulai dari (disesuaikan halaman & kebutuhan saat chat WhatsApp). Mau bikin sendiri gratis (2 ekspor A4)? Masuk ke Editor CV.",
+                  "Prices below are starting rates (final quote confirmed on WhatsApp). Prefer building it yourself for free (2 A4 exports)? Use the CV Editor.",
                 )}
               </p>
             </div>
@@ -190,7 +190,7 @@ export function ServicesPageClient({
                   )}
                   <p className="pricing-price-line">
                     <strong className="pricing-amount">
-                      {svc.is_starting_price ? t("mulai ", "from ") : ""}
+                      {t("Mulai ", "From ")}
                       {formatRupiahCompact(svc.price, lang)}
                     </strong>
                   </p>

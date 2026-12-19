@@ -192,6 +192,10 @@
     - **Setiap Form Submit Dilindungi Turnstile:** Komponen reusable `TurnstileWidget` kini aktif di seluruh form submit publik & autentikasi: `/order-form`, `/login`, `/register`, `/forgot-password`, `AuthModal` Beranda (`login`, `signup`, `forgot`), `/admin-ak/login`, `/contact`, dan `/track`, dengan verifikasi server-side `verifyTurnstile()` di `POST /api/orders/intake`, `POST /api/auth`, dan `POST /api/turnstile/verify`.
   - **Validasi Kondisional Anti-Asal Client + Server (`lib/cv-intake.ts`, `components/order-form-client.tsx`):**
     - Menolak ketikan acak/gibberish (`asdf`, `test`, `aaaaa`), angka di nama lengkap, nomor WA tidak valid (`08000000000`, `< 10` digit), URL LinkedIn/portofolio salah format, IPK di luar skala 0-100, mode CV Lama tanpa link/lampiran, serta pengalaman berjabatan yang Poin 1-nya kosong (<12 karakter), dengan sorotan merah dan pesan bantuan langsung di bawah tiap kolom.
+  - **Hardening Cookie JWT `HttpOnly + Secure` & Onboarding Bikin CV Sendiri (`lib/server.ts`, `utils/supabase/server.ts`, `utils/supabase/middleware.ts`, `components/app.tsx`, `components/editor.tsx`, `components/services-page-client.tsx`):**
+    - Seluruh cookie JWT Supabase Auth kini dipaksa `httpOnly: true`, `sameSite: "lax"`, dan `secure: true` (di HTTPS production) agar token tidak dapat diakses `document.cookie` oleh JavaScript/XSS.
+    - **Dashboard User Bikin CV Sendiri:** Empty state `Dokumen saya` menampilkan panduan **3 Langkah Bikin CV Sendiri** + pilihan langsung `Buat CV Gratis Sekarang` vs `Atau Minta Dibuatkan Tim (Mulai Rp10rb)`; Editor Rangkai CV kini memiliki tombol `← Dokumen`, **Checklist Kelengkapan CV (5 bagian inti)** dengan 1-klik lompat ke bagian, auto-buka bagian Ringkasan & Pengalaman pada draf baru, tombol 1-klik **"Isi contoh CV dulu"** saat draf masih kosong, micro-hint di setiap bagian, dan tombol spesifik (`+ Tambah Pengalaman`, `+ Tambah Pendidikan`, dll.).
+    - **Kejelasan Layanan vs DIY:** `/order-form` dan `/services` memperjelas perbedaan **Jasa CV dibuatkan tim (Mulai Rp10.000)** vs **Editor CV gratis (2 ekspor A4)** sehingga pengguna tidak pernah bingung memilih alur.
 
 ---
 

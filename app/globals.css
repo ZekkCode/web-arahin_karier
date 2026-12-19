@@ -236,6 +236,7 @@ button:not(
     .intake-example-tab,
     .intake-add-opt-btn,
     .ed-add-opt-btn,
+    .ed-check-pill,
     .tour-trigger-pill,
     .tour-close-btn,
     .tour-nav-btn
@@ -298,6 +299,7 @@ button:not(
     .intake-example-tab,
     .intake-add-opt-btn,
     .ed-add-opt-btn,
+    .ed-check-pill,
     .tour-trigger-pill,
     .tour-close-btn,
     .tour-nav-btn
@@ -340,6 +342,7 @@ button:not(
     .intake-example-tab,
     .intake-add-opt-btn,
     .ed-add-opt-btn,
+    .ed-check-pill,
     .tour-trigger-pill,
     .tour-close-btn,
     .tour-nav-btn
@@ -6550,10 +6553,16 @@ button.services-cta-primary:hover,
 }
 .intake-header-copy p {
   margin: 0;
-  max-width: 60ch;
+  max-width: 64ch;
   font-size: 0.84rem;
   line-height: 1.5;
   color: #475569;
+}
+.intake-diy-link {
+  color: #057a55;
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .intake-header-controls {
   display: flex;

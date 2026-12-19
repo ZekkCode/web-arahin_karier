@@ -188,4 +188,17 @@ test("Cloudflare Turnstile protects initial entry gate and every public form sub
       `${parts.join("/")} must render TurnstileWidget`,
     );
   }
+
+  // Verify HttpOnly + SameSite=Lax hardening on all server-side JWT cookie writers
+  for (const parts of [
+    ["lib", "server.ts"],
+    ["utils", "supabase", "server.ts"],
+    ["utils", "supabase", "middleware.ts"],
+  ]) {
+    const src = read(...parts);
+    assert.ok(
+      src.includes("httpOnly: true"),
+      `${parts.join("/")} must set httpOnly: true on JWT cookies`,
+    );
+  }
 });

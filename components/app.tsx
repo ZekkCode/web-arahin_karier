@@ -880,12 +880,62 @@ function Documents({
           )}
         </div>
         {data.documents.length === 0 && (
-          <p className="empty">
-            {t(
-              "Belum ada draf. Buat CV atau surat lamaran untuk mulai.",
-              "No drafts yet. Create a CV or cover letter to get started.",
-            )}
-          </p>
+          <div className="ws-onboard-box">
+            <div className="ws-onboard-head">
+              <strong>
+                {t(
+                  "Baru pertama bikin CV sendiri? Ikuti 3 langkah singkat ini:",
+                  "First time building your own CV? Follow these 3 quick steps:",
+                )}
+              </strong>
+              <p className="muted">
+                {t(
+                  "Akunmu sudah dapat 2 ekspor PDF A4 gratis tanpa watermark.",
+                  "Your account includes 2 free watermark-free A4 PDF exports.",
+                )}
+              </p>
+            </div>
+            <ol className="ws-onboard-steps">
+              <li>
+                <strong>{t("1. Buat draf CV", "1. Create a CV draft")}</strong>
+                <span>
+                  {t(
+                    "Klik Buat CV di bawah, lalu isi Biodata, Pengalaman (mode poin 2+1), Pendidikan, dan Keahlian.",
+                    "Click New CV below, then fill Biodata, Experience (2+1 bullets), Education, and Skills.",
+                  )}
+                </span>
+              </li>
+              <li>
+                <strong>{t("2. Cek Pratinjau A4 & Skor ATS", "2. Check A4 Preview & ATS Score")}</strong>
+                <span>
+                  {t(
+                    "Tampilan kertas A4 dan Skor ATS di kanan otomatis terbarui setiap kamu mengetik.",
+                    "Your A4 layout and ATS Score on the right update live as you type.",
+                  )}
+                </span>
+              </li>
+              <li>
+                <strong>{t("3. Unduh PDF Siap Kirim HRD", "3. Export Ready-to-Send PDF")}</strong>
+                <span>
+                  {t(
+                    "Klik Ekspor PDF di pojok kanan atas editor untuk menyimpan file A4 ramah mesin ATS.",
+                    "Click Export PDF at the top right of the editor to save a clean ATS-friendly A4 file.",
+                  )}
+                </span>
+              </li>
+            </ol>
+            <div className="action-row ws-onboard-actions">
+              <button type="button" onClick={() => create("cv")}>
+                {t("Buat CV Gratis Sekarang", "Create Free CV Now")}
+              </button>
+              <Link href="/order-form" className="button outline">
+                {t(
+                  "Atau Minta Dibuatkan Tim (Mulai Rp10rb)",
+                  "Or Let Our Team Write It (From Rp10k)",
+                )}
+              </Link>
+            </div>
+          </div>
         )}
         {data.documents.length > 0 && visibleDrafts.length === 0 && (
           <p className="empty">
@@ -1890,6 +1940,7 @@ export function App({
                 fonts={data.fonts}
                 refresh={refreshVoid}
                 onDraft={open}
+                onBack={() => void navigate("docs")}
                 registerFlush={registerFlush}
               />
             )}

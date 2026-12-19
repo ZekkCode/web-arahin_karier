@@ -1037,6 +1037,141 @@
 .ws-sheet-section .row:first-of-type {
   margin-top: 0.45rem;
 }
+/* Beginner-friendly Workspace Onboarding & Editor Checklist */
+.ws-onboard-box {
+  margin-top: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 9px;
+  background: #f5fbf7;
+  border: 1.5px solid #96c7ae;
+  display: grid;
+  gap: 0.75rem;
+}
+.ws-onboard-head strong {
+  display: block;
+  font-size: 0.88rem;
+  color: #064e3b;
+}
+.ws-onboard-head p {
+  margin: 0.18rem 0 0;
+}
+.ws-onboard-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.ws-onboard-steps li {
+  padding: 0.62rem 0.72rem;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #d7e7df;
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+.ws-onboard-steps li strong {
+  font-size: 0.8rem;
+  color: #0f172a;
+}
+.ws-onboard-steps li span {
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: #475569;
+}
+.ws-onboard-actions {
+  padding-top: 0.1rem;
+}
+.ed-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.45rem !important;
+  min-height: 28px !important;
+  font-size: 0.76rem !important;
+  color: #475569 !important;
+}
+.ed-checklist-bar {
+  padding: 0.62rem 0.75rem;
+  border-radius: 8px;
+  background: #f4faf6;
+  border: 1px solid #cce3d6;
+  display: grid;
+  gap: 0.45rem;
+}
+.ed-checklist-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem 0.7rem;
+}
+.ed-checklist-head strong {
+  font-size: 0.78rem;
+  color: #064e3b;
+}
+.ed-checklist-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+.workspace-main button.ed-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 25px;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid #cbd9d2;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+.workspace-main button.ed-check-pill.is-done {
+  border-color: #7cc4a0;
+  background: #dcfce7;
+  color: #14532d;
+}
+.ed-check-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+.ed-starter-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid #d8ebe0;
+  font-size: 0.76rem;
+  color: #334155;
+}
+.workspace-main button.ed-starter-btn {
+  min-height: 28px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.ed-section-hint {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: #64748b;
+}
+@media (max-width: 780px) {
+  .ws-onboard-steps {
+    grid-template-columns: 1fr;
+  }
+}
 .workspace-mobile-nav {
   display: none;
 }

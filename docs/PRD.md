@@ -196,6 +196,7 @@
     - Seluruh cookie JWT Supabase Auth kini dipaksa `httpOnly: true`, `sameSite: "lax"`, dan `secure: true` (di HTTPS production) agar token tidak dapat diakses `document.cookie` oleh JavaScript/XSS.
     - **Dashboard User Bikin CV Sendiri:** Empty state `Dokumen saya` menampilkan panduan **3 Langkah Bikin CV Sendiri** + pilihan langsung `Buat CV Gratis Sekarang` vs `Atau Minta Dibuatkan Tim (Mulai Rp10rb)`; Editor Rangkai CV kini memiliki tombol `← Dokumen`, **Checklist Kelengkapan CV (5 bagian inti)** dengan 1-klik lompat ke bagian, auto-buka bagian Ringkasan & Pengalaman pada draf baru, tombol 1-klik **"Isi contoh CV dulu"** saat draf masih kosong, micro-hint di setiap bagian, dan tombol spesifik (`+ Tambah Pengalaman`, `+ Tambah Pendidikan`, dll.).
     - **Kejelasan Layanan vs DIY:** `/order-form` dan `/services` memperjelas perbedaan **Jasa CV dibuatkan tim (Mulai Rp10.000)** vs **Editor CV gratis (2 ekspor A4)** sehingga pengguna tidak pernah bingung memilih alur.
+- **Blueprint Porting Pembayaran, Owner, JWT, Turnstile, & Load Balancer (`docs/RINGKASAN-PAYMENT-OWNER-INFRA-AKV.md`):** Dokumentasi ringkas siap pakai untuk mem-porting seluruh sistem pembayaran, portal Owner/RBAC/MFA, JWT `HttpOnly`, Cloudflare Turnstile, dan infrastruktur Load Balancer/Redis/SRE ke `akv.zakariamp.id`.
 
 ---
 

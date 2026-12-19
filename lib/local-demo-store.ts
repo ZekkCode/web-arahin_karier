@@ -26,7 +26,7 @@ import {
   type Template,
   type WorkspaceData,
 } from "./model";
-import { paperCss, renderPaper } from "./paper";
+import { paperCss, paperPageFooterCss, renderPaper } from "./paper";
 import {
   DEFAULT_PROMO_VOUCHERS,
   DEFAULT_PUBLIC_TRACKING_ORDERS,
@@ -645,7 +645,7 @@ export function openLocalA4Print(
     .slice(0, 120);
   popup.document.open();
   popup.document.write(
-    `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;background:#fff}${paperCss}</style></head><body>${renderPaper(data, fonts)}<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},180);});</script></body></html>`,
+    `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;background:#fff}${paperCss}${paperPageFooterCss(data)}</style></head><body>${renderPaper(data, fonts)}<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},180);});</script></body></html>`,
   );
   popup.document.close();
 }

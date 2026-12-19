@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { cvFonts, type CvFontId, type FontAvailability } from "./model";
 
 const FILE_PATTERNS: Record<CvFontId, RegExp> = {
+  inter: /^inter/i,
   arial: /^arial(\.ttf|\.ttc|bd\.ttf)?$/i,
   calibri: /^calibri(\.ttf|\.ttc|b\.ttf)?$/i,
   helvetica: /^helv(etica)?(\.ttf|\.ttc|\.otf|\.dfont)?$/i,
@@ -81,6 +82,10 @@ export function getSystemFontAvailability(): FontAvailability {
       result[font.id] = false;
       continue;
     }
+    if (font.bundled) {
+      result[font.id] = true;
+      continue;
+    }
     const pattern = FILE_PATTERNS[font.id];
     result[font.id] = cachedFiles.some((name) => pattern.test(name));
   }
@@ -91,8 +96,12 @@ const fontDataCache = new Map<string, string>();
 
 export function embeddedFallbackFontCss(fallbackSlug: string, familyName: string): string {
   const rules: string[] = [];
-  for (const weight of [400, 700] as const) {
-    const fileName = `${fallbackSlug}-latin-${weight}-normal.woff2`;
+  const isInter = fallbackSlug === "inter";
+  const weights: readonly number[] = isInter ? [400, 500, 600, 700] : [400, 700];
+  const ext = isInter ? "woff" : "woff2";
+  const mime = isInter ? "font/woff" : "font/woff2";
+  for (const weight of weights) {
+    const fileName = `${fallbackSlug}-latin-${weight}-normal.${ext}`;
     let b64 = fontDataCache.get(fileName);
     if (b64 === undefined) {
       const fullPath = resolve(process.cwd(), "public", "fonts", fileName);
@@ -105,7 +114,7 @@ export function embeddedFallbackFontCss(fallbackSlug: string, familyName: string
     }
     if (b64) {
       rules.push(
-        `@font-face{font-family:"${familyName}";font-style:normal;font-weight:${weight};src:url("data:font/woff2;base64,${b64}") format("woff2");}`,
+        `@font-face{font-family:"${familyName}";font-style:normal;font-weight:${weight};src:url("data:${mime};base64,${b64}") format("${ext}");}`,
       );
     }
   }

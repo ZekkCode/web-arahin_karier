@@ -14,7 +14,7 @@ import {
   emptyItem,
   type DocumentData,
 } from "../lib/model";
-import { paperCss, renderPaper } from "../lib/paper";
+import { paperCss, paperPageFooterCss, renderPaper } from "../lib/paper";
 import { generatePdf } from "../lib/pdf";
 
 function findPopplerTool(tool: "pdfinfo" | "pdftotext" | "pdffonts"): string | null {
@@ -37,17 +37,21 @@ function findPopplerTool(tool: "pdfinfo" | "pdftotext" | "pdffonts"): string | n
 
 test("one reading column, distinct headings, safe links with labels, bilingual letters, and page-break rules", () => {
   assert.match(paperCss, /\.paper-doc \.entry\{[^}]*break-inside:avoid/);
-  assert.match(paperCss, /\.paper-doc \.detail\{[^}]*break-after:avoid/);
+  assert.match(paperCss, /\.paper-doc \.detail,\.paper-doc \.entry-right\{[^}]*break-after:avoid/);
 
   const starter = renderPaper({ ...sample, template: defaultTemplates[1] });
-  assert.ok(starter.indexOf("Pendidikan") < starter.indexOf("Pengalaman"));
+  assert.ok(starter.indexOf("Pendidikan") < starter.indexOf("Pengalaman Kerja"));
   const modern = renderPaper({
     ...sample,
     template: defaultTemplates[2],
     language: "en",
+    density: "tight",
     profile: {
       ...sample.profile,
       name: "<script>unsafe</script>",
+      headline: "PRODUCT DESIGNER",
+      photo: "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+      showPhoto: true,
       items: {
         ...sample.profile.items,
         links: [
@@ -58,13 +62,45 @@ test("one reading column, distinct headings, safe links with labels, bilingual l
             title: "Portfolio",
             body: "https://portfolio.example.com",
           },
+          {
+            ...emptyItem,
+            title: "Website",
+            body: "https://work.example.com",
+          },
+          {
+            ...emptyItem,
+            title: "SIM B1 Aktif",
+            body: "",
+          },
         ],
         projects: [
           {
             ...emptyItem,
             title: "Web App",
-            detail: "https://app.example.com",
-            body: "Built UI and API.",
+            organization: "Healthi",
+            detail: "May 2026",
+            linkLabel: "GitHub",
+            linkUrl: "https://app.example.com",
+            body: "Built **3 modules** and API.",
+          },
+        ],
+        ambassador: [
+          {
+            ...emptyItem,
+            title: "Campus Ambassador",
+            organization: "Tech Academy",
+            detail: "2025",
+          },
+        ],
+        publications: [
+          {
+            ...emptyItem,
+            title: "First Author",
+            organization: "Journal of Web Systems",
+            detail: "2025",
+            linkLabel: "DOI",
+            linkUrl: "https://doi.org/10.1000/test",
+            body: "Design Systems for Career Tools.",
           },
         ],
       },
@@ -72,16 +108,36 @@ test("one reading column, distinct headings, safe links with labels, bilingual l
   });
   assert.match(modern, /&lt;script&gt;/);
   assert.doesNotMatch(modern, /href="javascript/);
-  assert.match(modern, /href="https:\/\/example\.com\//);
+  assert.match(modern, /href="https:\/\/example\.com\/"/);
   assert.match(
     modern,
-    /<a href="https:\/\/portfolio\.example\.com\/">Portfolio: https:\/\/portfolio\.example\.com<\/a>/,
+    /<a href="https:\/\/portfolio\.example\.com\/" class="link-u">portfolio\.example\.com<\/a>/,
   );
   assert.match(
     modern,
-    /<p class="detail"><a href="https:\/\/app\.example\.com\/">https:\/\/app\.example\.com<\/a><\/p>/,
+    /<a href="https:\/\/work\.example\.com\/" class="link-u">Website: work\.example\.com<\/a>/,
   );
-  assert.match(modern, /Experience/);
+  assert.match(modern, /SIM B1 Aktif/);
+  assert.match(modern, /class="cv-photo"/);
+  assert.match(modern, /class="paper-doc modern density-tight"/);
+  assert.match(modern, /<a href="https:\/\/app\.example\.com\/">GitHub<\/a>/);
+  assert.match(modern, /<strong>3 modules<\/strong>/);
+  assert.match(modern, /<ul class="entry-bullets">/);
+  assert.match(modern, /class="skills-grid"/);
+  assert.match(modern, /Campus Ambassador/);
+  assert.match(modern, /Journal of Web Systems/);
+  assert.match(modern, /Work Experience/);
+
+  // SVG / non-raster photo payloads are stripped by schema validation
+  const svgRejected = documentData.parse({
+    ...sample,
+    profile: {
+      ...sample.profile,
+      photo: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+      showPhoto: true,
+    },
+  });
+  assert.equal(svgRejected.profile.photo, "");
 
   for (const tpl of defaultTemplates) {
     const html = renderPaper({ ...sample, template: tpl });
@@ -90,26 +146,41 @@ test("one reading column, distinct headings, safe links with labels, bilingual l
     assert.match(html, /Kelas Sore/);
   }
 
+  const footerCss = paperPageFooterCss(sample);
+  assert.match(footerCss, /@bottom-left/);
+  assert.match(footerCss, /NADIA PRATAMA/);
+  assert.match(footerCss, /counter\(page\)/);
+
   const letterId = newDraft("letter", "id", sample.profile);
+  letterId.letter.subject = "Lamaran Pekerjaan Product Designer";
+  letterId.letter.attachmentCount = "1 berkas";
+  letterId.letter.cityDate = "Surabaya, 19 Desember 2026";
+  letterId.letter.biodata = "Nama Lengkap: Nadia Pratama\nDomisili: Surabaya";
   letterId.letter.opening = "Dengan hormat,";
   letterId.letter.body = "Saya melamar posisi Product Designer.";
-  assert.match(renderPaper(letterId), /Dengan hormat,/);
-  assert.match(renderPaper(letterId), /Saya melamar posisi Product Designer\./);
+  letterId.letter.highlights = "**Desain Produk:** Merancang **8 layar** utama.";
+  letterId.letter.attachments = "CV terbaru\nPortofolio";
+  const letterIdHtml = renderPaper(letterId);
+  assert.match(letterIdHtml, /letter-header/);
+  assert.match(letterIdHtml, /Lamaran Pekerjaan Product Designer/);
+  assert.match(letterIdHtml, /letter-biodata/);
+  assert.match(letterIdHtml, /<strong>8 layar<\/strong>/);
+  assert.match(letterIdHtml, /Saya melamar posisi Product Designer\./);
 
   const letter = newDraft("letter", "en", sample.profile);
   letter.letter.body = "I am applying for this position.";
   assert.match(renderPaper(letter), /applying for this position/);
 });
 
-test("CV font model maps all 8 IDs, preserves legacy sans/serif, ignores raw CSS, and synchronizes fallback", () => {
-  // Default Classic ATS and Modern ATS drafts use Arial
-  assert.equal(resolveDocumentFontId(newDraft("cv", "id")), "arial");
+test("CV font model maps all 9 IDs (Inter default), preserves legacy sans/serif, ignores raw CSS, and synchronizes fallback", () => {
+  // Default Arahin Signature and Modern ATS drafts use bundled Inter
+  assert.equal(resolveDocumentFontId(newDraft("cv", "id")), "inter");
   assert.equal(
     resolveDocumentFontId({ ...newDraft("cv", "id"), template: defaultTemplates[2] }),
-    "arial",
+    "inter",
   );
 
-  // Legacy sans -> Arial, legacy serif -> Georgia
+  // Legacy sans -> Inter, legacy serif -> Georgia
   const legacySans = documentData.parse({
     ...sample,
     template: { ...defaultTemplates[0], settings: { font: "sans" } },
@@ -118,7 +189,7 @@ test("CV font model maps all 8 IDs, preserves legacy sans/serif, ignores raw CSS
     ...sample,
     template: { ...defaultTemplates[0], settings: { font: "serif" } },
   });
-  assert.equal(resolveDocumentFontId(legacySans), "arial");
+  assert.equal(resolveDocumentFontId(legacySans), "inter");
   assert.equal(resolveDocumentFontId(legacySerif), "georgia");
   assert.match(renderPaper(legacySerif), /data-font="georgia"/);
 
@@ -129,13 +200,13 @@ test("CV font model maps all 8 IDs, preserves legacy sans/serif, ignores raw CSS
     fontFamily: "Papyrus",
   });
   assert.equal(untrusted.font, undefined);
-  assert.equal(resolveDocumentFontId(untrusted), "arial");
+  assert.equal(resolveDocumentFontId(untrusted), "inter");
   const untrustedHtml = renderPaper({
     ...sample,
     font: "Comic Sans; color:red" as never,
   });
   assert.doesNotMatch(untrustedHtml, /Comic Sans/);
-  assert.match(untrustedHtml, /data-font="arial"/);
+  assert.match(untrustedHtml, /data-font="inter"/);
 
   // Every allowed font ID renders cleanly and switches cleanly on fallback
   for (const font of cvFonts) {
@@ -158,10 +229,12 @@ test("CV font model maps all 8 IDs, preserves legacy sans/serif, ignores raw CSS
       htmlFallback,
       new RegExp(`data-active-font="${font.fallbackName}"`),
     );
-    assert.doesNotMatch(
-      htmlFallback,
-      new RegExp(`font-family:${font.label}\\b`),
-    );
+    if (!font.bundled) {
+      assert.doesNotMatch(
+        htmlFallback,
+        new RegExp(`font-family:${font.label}\\b`),
+      );
+    }
   }
 });
 

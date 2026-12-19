@@ -165,7 +165,12 @@ export function evaluateAtsScore(
   const { profile } = data;
   const visibleItems = (key: keyof typeof profile.items) =>
     (profile.items[key] ?? []).filter(
-      (item) => item.visible && (item.title.trim() || item.body.trim() || item.detail.trim()),
+      (item) =>
+        item.visible &&
+        (item.title.trim() ||
+          (item.organization ?? "").trim() ||
+          item.body.trim() ||
+          item.detail.trim()),
     );
 
   const summaries = visibleItems("summary");
@@ -177,11 +182,12 @@ export function evaluateAtsScore(
 
   const summaryText = summaries.map((s) => `${s.title} ${s.body}`).join(" ").trim();
   const expText = [...experiences, ...projects]
-    .map((e) => `${e.title} ${e.detail} ${e.body}`)
+    .map((e) => `${e.title} ${e.organization ?? ""} ${e.detail} ${e.body}`)
     .join(" ")
     .trim();
   const allText = [
     profile.name,
+    profile.headline ?? "",
     data.target,
     profile.email,
     profile.phone,
@@ -189,7 +195,7 @@ export function evaluateAtsScore(
     ...Object.values(profile.items)
       .flat()
       .filter((i) => i.visible)
-      .map((i) => `${i.title} ${i.detail} ${i.body}`),
+      .map((i) => `${i.title} ${i.organization ?? ""} ${i.detail} ${i.body}`),
   ]
     .join(" ")
     .trim();
@@ -201,7 +207,7 @@ export function evaluateAtsScore(
   const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim());
   const hasPhone = profile.phone.replace(/\D/g, "").length >= 9;
   const hasLocation = profile.location.trim().length >= 2;
-  const hasTarget = data.target.trim().length >= 3;
+  const hasTarget = (profile.headline?.trim() || data.target.trim()).length >= 3;
   const hasLink = links.length > 0;
   const contactPts =
     (hasName ? 4 : 0) +

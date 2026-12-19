@@ -1,7 +1,7 @@
 import type { Browser } from "playwright";
 import { embeddedFallbackFontCss, getSystemFontAvailability } from "./fonts";
 import { type DocumentData, type FontAvailability } from "./model";
-import { paperCss, renderPaper, resolveFontStack } from "./paper";
+import { paperCss, paperPageFooterCss, renderPaper, resolveFontStack } from "./paper";
 
 export class PdfBusyError extends Error {
   readonly status = 503;
@@ -152,7 +152,7 @@ export function buildPdfDocumentHtml(
     fontInfo.entry.fallbackSlug,
     fontInfo.entry.fallbackName,
   );
-  return `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><style>body{margin:0}${paperCss}${embeddedCss}</style></head><body>${renderPaper(data, availability)}</body></html>`;
+  return `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><style>body{margin:0}${paperCss}${paperPageFooterCss(data)}${embeddedCss}</style></head><body>${renderPaper(data, availability)}</body></html>`;
 }
 
 export async function renderHtmlToPdfLocal(html: string): Promise<Buffer> {

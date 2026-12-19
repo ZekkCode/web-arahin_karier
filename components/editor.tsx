@@ -2,7 +2,18 @@
 
 import "@/app/workspace.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Compass, Lightbulb, Plus, Sparkles, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Bold,
+  Camera,
+  Check,
+  Compass,
+  Lightbulb,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { evaluateAtsScore } from "@/lib/ats-score";
 import { openLocalA4Print } from "@/lib/local-demo-store";
 import {
@@ -17,6 +28,7 @@ import {
   letterLabels,
   resolveDocumentFontSize,
   tr,
+  type CvDensity,
   type CvFontId,
   type DocumentData,
   type Draft,
@@ -99,7 +111,7 @@ function splitExperienceBullets(body: string): {
 } {
   const cleaned = body
     .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim())
+    .map((line) => line.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim())
     .filter(Boolean);
   return {
     lines: cleaned,
@@ -117,68 +129,229 @@ function joinExperienceBullets(p1: string, p2: string, pOpt: string): string {
     .join("\n");
 }
 
-function sectionPlaceholders(
+function autoBoldMetrics(text: string): string {
+  if (!text.trim()) return text;
+  const parts = text.split(/(\*\*[^*\n]+?\*\*)/g);
+  return parts
+    .map((part) => {
+      if (part.startsWith("**") && part.endsWith("**")) return part;
+      return part.replace(
+        /\b((?:SIM\s+[A-C][12]?|IPK\s+\d[.,]\d+(?:\/\d[.,]\d+)?|GPA\s+\d[.,]\d+(?:\/\d[.,]\d+)?|Rp\s?\d[\d.,]*(?:\s?(?:juta|jt|ribu|rb|M))?|~?\d+(?:[.,]\d+)?\s*(?:%|persen|\+|x|kali|tahun|bulan|minggu|hari|jam|proyek|klien|pengguna|peserta|tim|orang|peran|alur|layar|halaman|fitur|komponen|templat|framework|sektor|divisi|users|clients|projects|screens|teams|pages|months|years)))\b/gi,
+        "**$1**",
+      );
+    })
+    .join("");
+}
+
+async function compressPortraitPhoto(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("PHOTO_LOAD_FAILED"));
+      el.src = objectUrl;
+    });
+    const targetW = 264;
+    const targetH = 330;
+    const targetRatio = targetW / targetH;
+    const srcRatio = img.width / img.height;
+    let sx = 0;
+    let sy = 0;
+    let sw = img.width;
+    let sh = img.height;
+    if (srcRatio > targetRatio) {
+      sw = Math.round(img.height * targetRatio);
+      sx = Math.round((img.width - sw) / 2);
+    } else {
+      sh = Math.round(img.width / targetRatio);
+      sy = Math.round((img.height - sh) * 0.15);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("CANVAS_UNAVAILABLE");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+    let dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+    if (dataUrl.length > 220_000) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.68);
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+const CORE_CV_SECTIONS = new Set<(typeof entries)[number]>([
+  "links",
+  "summary",
+  "experience",
+  "education",
+  "skills",
+]);
+
+const BULLET_SECTIONS = new Set<(typeof entries)[number]>([
+  "experience",
+  "projects",
+  "organizations",
+]);
+
+const COMPACT_EDIT_SECTIONS = new Set<(typeof entries)[number]>([
+  "ambassador",
+  "awards",
+  "certificates",
+]);
+
+type SectionFieldMeta = {
+  titleLabel: string;
+  titlePlaceholder: string;
+  orgLabel?: string;
+  orgPlaceholder?: string;
+  detailLabel?: string;
+  detailPlaceholder?: string;
+  bodyLabel?: string;
+  bodyPlaceholder?: string;
+  showLinkFields?: boolean;
+  linkLabelPlaceholder?: string;
+  linkUrlPlaceholder?: string;
+};
+
+function getSectionFieldMeta(
   key: (typeof entries)[number],
   lang: Locale,
-): { title: string; detail: string; body: string } {
+): SectionFieldMeta {
   const t = (id: string, en: string) => tr(lang, id, en);
   switch (key) {
+    case "links":
+      return {
+        titleLabel: t("Label / Badge (mis. GitHub, LinkedIn, SIM B1 Aktif)", "Label / Badge (e.g. GitHub, LinkedIn, License)"),
+        titlePlaceholder: t("Contoh: GitHub atau SIM B1 Aktif", "e.g. GitHub or Portfolio"),
+        bodyLabel: t("URL (kosongkan jika hanya teks badge)", "URL (leave blank for plain text badge)"),
+        bodyPlaceholder: "https://github.com/username",
+      };
     case "summary":
       return {
-        title: "",
-        detail: "",
-        body: t(
-          "Contoh: Fresh graduate S1 Manajemen dengan 2 pengalaman magang administrasi & Excel. Terbiasa mengelola laporan bulanan secara teliti dan tepat waktu.",
-          "e.g. Business Management graduate with 2 admin & Excel internships, skilled in accurate monthly reporting.",
+        titleLabel: "",
+        titlePlaceholder: "",
+        bodyLabel: t("Paragraf Tentang Saya", "About Me paragraph"),
+        bodyPlaceholder: t(
+          "Contoh: Mahasiswa S1 Teknik Informatika yang fokus pada **Software Development** dan **Data Analytics**, berpengalaman membangun aplikasi web dengan Python, SQL, dan JavaScript.",
+          "e.g. Computer Science student focused on **Software Development** and **Data Analytics**, experienced in building web apps with Python, SQL, and JavaScript.",
         ),
       };
     case "experience":
       return {
-        title: t("Contoh: Staff Administrasi - PT Karya Mandiri", "e.g. Admin Staff - Acme Co."),
-        detail: t("Contoh: Surabaya · Jan 2025 - Sekarang", "e.g. Jakarta · Jan 2025 - Present"),
-        body: t(
-          "Tulis 1 poin per baris (maks. 2 poin utama + 1 opsional).",
-          "Write 1 bullet per line (max 2 main points + 1 optional).",
-        ),
+        titleLabel: t("Jabatan / Posisi", "Role / Position"),
+        titlePlaceholder: t("Contoh: Driver Distribusi / Staff Administrasi", "e.g. Operations Admin Intern"),
+        orgLabel: t("Perusahaan / Instansi", "Company / Organization"),
+        orgPlaceholder: t("Contoh: PT Karya Mandiri", "e.g. Acme Corp"),
+        detailLabel: t("Periode / Lokasi", "Period / Location"),
+        detailPlaceholder: t("Contoh: Jan 2025 - Sekarang (atau Bekasi)", "e.g. Jan 2025 - Present"),
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Opsional: web perusahaan", "Optional: company site"),
+        linkUrlPlaceholder: "https://...",
       };
     case "education":
       return {
-        title: t("Contoh: S1 Manajemen - Universitas Airlangga", "e.g. B.A. Management - State University"),
-        detail: t("Contoh: 2022 - 2026 · IPK 3.74/4.00", "e.g. 2022 - 2026 · GPA 3.74/4.00"),
-        body: t(
-          "Contoh: Fokus Manajemen Keuangan · Penerima Beasiswa Unggulan 2024",
-          "e.g. Focus in Corporate Finance · Merit Scholarship 2024",
-        ),
+        titleLabel: t("Nama Universitas / Sekolah", "University / School Name"),
+        titlePlaceholder: t("Contoh: Universitas Trunojoyo Madura", "e.g. State University"),
+        orgLabel: t("Jenjang, Jurusan & IPK", "Degree, Major & GPA"),
+        orgPlaceholder: t("Contoh: S1 Teknik Informatika | **IPK 3.64/4.00**", "e.g. B.S. Computer Science | **GPA 3.74/4.00**"),
+        detailLabel: t("Tahun Masuk - Lulus", "Years"),
+        detailPlaceholder: t("Contoh: 2024 - Sekarang", "e.g. 2022 - 2026"),
+        bodyLabel: t("Fokus studi / pencapaian akademik (opsional, 1 baris = 1 poin)", "Focus / honors (optional, 1 line = 1 bullet)"),
+        bodyPlaceholder: t("Contoh: Fokus pengembangan web & analisis data.\nPenerima Beasiswa Unggulan 2025.", "e.g. Focus in web engineering & analytics.\nMerit Scholarship Recipient 2025."),
       };
     case "projects":
       return {
-        title: t("Contoh: Aplikasi Kasir UMKM", "e.g. Small Business POS App"),
-        detail: t("Contoh: Lead Designer · Okt 2025", "e.g. Lead Designer · Oct 2025"),
-        body: t(
-          "Contoh: Merancang 20 layar antarmuka kasir di Figma dan mengujinya ke 12 pemilik toko.",
-          "e.g. Designed 20 POS screens in Figma and validated workflows with 12 store owners.",
-        ),
+        titleLabel: t("Peran di Proyek", "Role in Project"),
+        titlePlaceholder: t("Contoh: Pengembang Web / Product Owner", "e.g. Frontend Developer"),
+        orgLabel: t("Nama Proyek / Aplikasi", "Project / Product Name"),
+        orgPlaceholder: t("Contoh: Healthi (Aplikasi Web Informasi Kesehatan)", "e.g. Healthi Web App"),
+        detailLabel: t("Bulan & Tahun", "Month & Year"),
+        detailPlaceholder: t("Contoh: Mei 2026", "e.g. May 2026"),
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Contoh: GitHub atau Live Demo", "e.g. GitHub or Live Demo"),
+        linkUrlPlaceholder: "https://github.com/...",
+      };
+    case "organizations":
+      return {
+        titleLabel: t("Jabatan / Divisi", "Role / Division"),
+        titlePlaceholder: t("Contoh: Ketua Divisi Acara / Koordinator Media", "e.g. Head of Events"),
+        orgLabel: t("Nama Organisasi / Kepanitiaan", "Organization / Event Name"),
+        orgPlaceholder: t("Contoh: Himpunan Mahasiswa Informatika", "e.g. Student Engineering Society"),
+        detailLabel: t("Periode", "Period"),
+        detailPlaceholder: t("Contoh: 2024 - 2025", "e.g. 2024 - 2025"),
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Opsional: Link bukti", "Optional: proof link"),
+        linkUrlPlaceholder: "https://...",
+      };
+    case "ambassador":
+      return {
+        titleLabel: t("Nama Program Duta / Mentoring", "Program / Ambassador Title"),
+        titlePlaceholder: t("Contoh: Campus Ambassador Batch 5", "e.g. Campus Ambassador Batch 5"),
+        orgLabel: t("Penyelenggara & Kontribusi Singkat", "Organizer & Brief Impact"),
+        orgPlaceholder: t("Contoh: Dicoding Indonesia · Terpilih dari 500 pendaftar", "e.g. Tech Academy · Selected from 500 applicants"),
+        detailLabel: t("Tahun", "Year"),
+        detailPlaceholder: "2025",
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Opsional: Bukti", "Optional: Proof"),
+        linkUrlPlaceholder: "https://...",
+      };
+    case "awards":
+      return {
+        titleLabel: t("Peringkat / Juara", "Award / Rank"),
+        titlePlaceholder: t("Contoh: Juara 1 UI/UX Design Competition", "e.g. 1st Place UI/UX Design Competition"),
+        orgLabel: t("Penyelenggara & Tingkat", "Organizer & Level"),
+        orgPlaceholder: t("Contoh: GEMASTIK Kemendikbud (Nasional)", "e.g. National Tech Festival"),
+        detailLabel: t("Bulan & Tahun", "Month & Year"),
+        detailPlaceholder: t("Contoh: Okt 2025", "e.g. Oct 2025"),
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Opsional: Sertifikat", "Optional: Certificate"),
+        linkUrlPlaceholder: "https://...",
+      };
+    case "publications":
+      return {
+        titleLabel: t("Peran Penulis", "Author Role"),
+        titlePlaceholder: t("Contoh: Penulis Utama", "e.g. First Author"),
+        orgLabel: t("Nama Jurnal / Konferensi", "Journal / Conference"),
+        orgPlaceholder: t("Contoh: Jurnal Teknologi Informasi, Vol. 8 No. 2", "e.g. Journal of Information Systems, Vol. 8"),
+        detailLabel: t("Bulan & Tahun Terbit", "Publication Date"),
+        detailPlaceholder: t("Contoh: Agu 2025", "e.g. Aug 2025"),
+        bodyLabel: t("Judul Karya Ilmiah / Artikel", "Paper / Article Title"),
+        bodyPlaceholder: t("Contoh: Implementasi Sistem Rekomendasi Karier Berbasis Web untuk Mahasiswa.", "e.g. Web-Based Career Recommendation System for University Students."),
+        showLinkFields: true,
+        linkLabelPlaceholder: "DOI / Google Scholar",
+        linkUrlPlaceholder: "https://doi.org/...",
       };
     case "skills":
       return {
-        title: t("Contoh: Tools & Software / Hard Skills", "e.g. Tools & Software / Core Skills"),
-        detail: t("Opsional, misal: Tingkat mahir", "Optional, e.g. Advanced"),
-        body: t(
-          "Contoh: Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Canva, Analisis Data",
-          "e.g. Microsoft Excel (Pivot, VLOOKUP), Google Workspace, SQL, Figma",
-        ),
+        titleLabel: t("Kategori (Kolom Kiri)", "Category (Left Column)"),
+        titlePlaceholder: t("Contoh: Bahasa Pemrograman / Lisensi Mengemudi", "e.g. Programming Languages / Tools"),
+        bodyLabel: t("Daftar Kemampuan (Kolom Kanan, pisah koma)", "Skills List (Right Column, comma-separated)"),
+        bodyPlaceholder: t("Contoh: Python, JavaScript, SQL, React.js atau **SIM B1** (Aktif)", "e.g. Python, JavaScript, SQL, React.js, Tailwind CSS"),
       };
-    case "links":
+    case "certificates":
       return {
-        title: t("Contoh: LinkedIn / Portofolio", "e.g. LinkedIn / Portfolio"),
-        detail: "",
-        body: "https://linkedin.com/in/nama-kamu",
+        titleLabel: t("Nama Sertifikat / Lisensi", "Certificate / License Name"),
+        titlePlaceholder: t("Contoh: Google Data Analytics Professional Certificate", "e.g. Google Data Analytics Certificate"),
+        orgLabel: t("Lembaga Penyelenggara", "Issuing Organization"),
+        orgPlaceholder: t("Contoh: Coursera · Kredensial Terverifikasi", "e.g. Coursera · Verified Credential"),
+        detailLabel: t("Tahun", "Year"),
+        detailPlaceholder: "2025",
+        showLinkFields: true,
+        linkLabelPlaceholder: t("Contoh: Lihat Kredensial", "e.g. View Credential"),
+        linkUrlPlaceholder: "https://...",
       };
-    default:
+    case "languages":
       return {
-        title: t("Contoh: Google UX Design Certificate", "e.g. Google UX Design Certificate"),
-        detail: t("Contoh: Coursera · 2025", "e.g. Coursera · 2025"),
-        body: t("Tambahkan penjelasan singkat bila perlu.", "Add brief context if needed."),
+        titleLabel: t("Bahasa (Kolom Kiri)", "Language (Left Column)"),
+        titlePlaceholder: t("Contoh: Bahasa Inggris", "e.g. English"),
+        bodyLabel: t("Tingkat & Skor Tes (Kolom Kanan)", "Proficiency & Test Score (Right Column)"),
+        bodyPlaceholder: t("Contoh: **EF SET 72/100 (CEFR C2)** atau Aktif Lisan & Tulisan", "e.g. **EF SET 72/100 (CEFR C2)** or Professional Working Proficiency"),
       };
   }
 }
@@ -187,10 +360,12 @@ function ExperienceBulletEditor({
   body,
   onChange,
   lang,
+  titleText,
 }: {
   body: string;
   onChange: (nextBody: string) => void;
   lang: Locale;
+  titleText?: string;
 }) {
   const t = (id: string, en: string) => tr(lang, id, en);
   const initial = splitExperienceBullets(body);
@@ -219,6 +394,20 @@ function ExperienceBulletEditor({
     onChange(joined);
   };
 
+  const applyAutoBold = () => {
+    if (rawMode) {
+      const next = autoBoldMetrics(body);
+      setSyncedBody(next);
+      onChange(next);
+      return;
+    }
+    updateSlots([
+      autoBoldMetrics(slots[0]),
+      autoBoldMetrics(slots[1]),
+      autoBoldMetrics(slots[2]),
+    ]);
+  };
+
   const effectiveOptional = showOptional || Boolean(slots[2]);
 
   if (rawMode) {
@@ -226,20 +415,32 @@ function ExperienceBulletEditor({
       <div className="ed-points-wrap">
         <div className="ed-points-head">
           <span className="ed-points-title">
-            {t("Deskripsi pengalaman (1 baris = 1 poin)", "Experience description (1 line = 1 bullet)")}
+            {titleText ??
+              t("Poin pencapaian (1 baris = 1 poin)", "Bullet points (1 line = 1 bullet)")}
           </span>
-          <button
-            type="button"
-            className="quiet ed-mini-link"
-            onClick={() => {
-              const synced = splitExperienceBullets(body);
-              setSlots([synced.point1, synced.point2, synced.pointOptional]);
-              if (synced.pointOptional) setShowOptional(true);
-              setRawMode(false);
-            }}
-          >
-            {t("Pakai mode poin (2 + 1)", "Use 2 + 1 bullet mode")}
-          </button>
+          <div className="ed-points-actions">
+            <button
+              type="button"
+              className="ed-bold-btn"
+              onClick={applyAutoBold}
+              title={t("Otomatis tebalkan angka & metrik dengan **...**", "Auto-bold metrics with **...**")}
+            >
+              <Bold size={11} strokeWidth={2.5} aria-hidden="true" />
+              <span>{t("Tebalkan angka", "Bold metrics")}</span>
+            </button>
+            <button
+              type="button"
+              className="quiet ed-mini-link"
+              onClick={() => {
+                const synced = splitExperienceBullets(body);
+                setSlots([synced.point1, synced.point2, synced.pointOptional]);
+                if (synced.pointOptional) setShowOptional(true);
+                setRawMode(false);
+              }}
+            >
+              {t("Mode poin (2 + 1)", "2 + 1 bullet mode")}
+            </button>
+          </div>
         </div>
         <textarea
           value={body}
@@ -249,10 +450,16 @@ function ExperienceBulletEditor({
             onChange(e.target.value);
           }}
           placeholder={t(
-            "Tulis 1 poin per baris...",
-            "Write 1 bullet per line...",
+            "Tulis 1 poin per baris. Bungkus angka penting dengan **teks** agar tebal.",
+            "Write 1 bullet per line. Wrap key metrics in **bold**.",
           )}
         />
+        <p className="ed-inline-tip">
+          {t(
+            "Tips: tulis **teks** untuk menebalkan angka atau kata kunci di pratinjau A4.",
+            "Tip: wrap **text** to bold key metrics in the A4 preview.",
+          )}
+        </p>
       </div>
     );
   }
@@ -261,19 +468,29 @@ function ExperienceBulletEditor({
     <div className="ed-points-wrap">
       <div className="ed-points-head">
         <span className="ed-points-title">
-          {t(
-            "Penjelasan pengalaman (maks. 2 poin utama + 1 opsional)",
-            "Experience bullets (max 2 main + 1 optional)",
-          )}
+          {titleText ??
+            t(
+              "Poin pencapaian (maks. 2 poin utama + 1 opsional)",
+              "Achievement bullets (max 2 main + 1 optional)",
+            )}
         </span>
         <div className="ed-points-actions">
+          <button
+            type="button"
+            className="ed-bold-btn"
+            onClick={applyAutoBold}
+            title={t("Otomatis tebalkan angka & metrik dengan **...**", "Auto-bold metrics with **...**")}
+          >
+            <Bold size={11} strokeWidth={2.5} aria-hidden="true" />
+            <span>{t("Tebalkan angka", "Bold metrics")}</span>
+          </button>
           <button
             type="button"
             className="quiet ed-mini-link"
             onClick={() => setShowSample((prev) => !prev)}
           >
             <Lightbulb size={12} strokeWidth={2.2} aria-hidden="true" />
-            <span>{showSample ? t("Tutup contoh", "Hide example") : t("Lihat contoh", "Example")}</span>
+            <span>{showSample ? t("Tutup contoh", "Hide example") : t("Contoh", "Example")}</span>
           </button>
           <button
             type="button"
@@ -290,15 +507,15 @@ function ExperienceBulletEditor({
           <p>
             <strong>1.</strong>{" "}
             {t(
-              "Mengelola 40+ invoice bulanan & rekap kas harian memakai Microsoft Excel.",
-              "Managed 40+ monthly invoices and daily cash recaps in Microsoft Excel.",
+              "Mengelola **40+ invoice** bulanan & rekap kas harian memakai **Microsoft Excel**.",
+              "Managed **40+ monthly invoices** and daily cash recaps in **Microsoft Excel**.",
             )}
           </p>
           <p>
             <strong>2.</strong>{" "}
             {t(
-              "Mempercepat penyusunan laporan bulanan 30% dengan template rumus otomatis.",
-              "Reduced monthly reporting turnaround by 30% using automated spreadsheet templates.",
+              "Mempercepat penyusunan laporan bulanan **30%** dengan template rumus otomatis.",
+              "Reduced monthly reporting turnaround by **30%** using automated spreadsheet templates.",
             )}
           </p>
           <button
@@ -307,12 +524,12 @@ function ExperienceBulletEditor({
             onClick={() => {
               updateSlots([
                 t(
-                  "Mengelola 40+ invoice bulanan & rekap kas harian memakai Microsoft Excel.",
-                  "Managed 40+ monthly invoices and daily cash recaps in Microsoft Excel.",
+                  "Mengelola **40+ invoice** bulanan & rekap kas harian memakai **Microsoft Excel**.",
+                  "Managed **40+ monthly invoices** and daily cash recaps in **Microsoft Excel**.",
                 ),
                 t(
-                  "Mempercepat penyusunan laporan bulanan 30% dengan template rumus otomatis.",
-                  "Reduced monthly reporting turnaround by 30% using automated spreadsheet templates.",
+                  "Mempercepat penyusunan laporan bulanan **30%** dengan template rumus otomatis.",
+                  "Reduced monthly reporting turnaround by **30%** using automated spreadsheet templates.",
                 ),
                 "",
               ]);
@@ -333,8 +550,8 @@ function ExperienceBulletEditor({
           value={slots[0]}
           onChange={(e) => updateSlots([e.target.value, slots[1], slots[2]])}
           placeholder={t(
-            "Poin 1 (Tugas utama): Apa yang kamu kerjakan sehari-hari?",
-            "Point 1 (Main duty): What were your core responsibilities?",
+            "Poin 1 (Tugas utama): Apa yang kamu kerjakan? Gunakan **teks** untuk kata penting.",
+            "Point 1 (Main duty): What did you build or handle? Wrap **text** to bold.",
           )}
         />
       </div>
@@ -348,7 +565,7 @@ function ExperienceBulletEditor({
           value={slots[1]}
           onChange={(e) => updateSlots([slots[0], e.target.value, slots[2]])}
           placeholder={t(
-            "Poin 2 (Hasil/dampak): Sertakan angka, persen, atau jumlah proyek bila ada.",
+            "Poin 2 (Hasil/dampak): Sertakan angka, persen, atau skala proyek bila ada.",
             "Point 2 (Impact/result): Include numbers, percentages, or scale if any.",
           )}
         />
@@ -433,20 +650,30 @@ function sectionHint(key: (typeof entries)[number], lang: Locale): string {
         "Cantumkan peran organisasi, kepanitiaan, atau relawan beserta skala acaranya.",
         "Include campus clubs, committees, or volunteer roles with event scale.",
       );
+    case "ambassador":
+      return t(
+        "Program duta kampus, brand ambassador, asisten praktikum, atau mentoring (tampil 1 baris ringkas).",
+        "Campus ambassador, assistantship, or mentoring programs (rendered in compact 1-line rows).",
+      );
     case "awards":
       return t(
-        "Tulis juara lomba, beasiswa, atau penghargaan beserta penyelenggara dan tahun.",
-        "List competitions, scholarships, or honors with organizer and year.",
+        "Juara lomba, beasiswa, atau penghargaan (tampil 1 baris ringkas: Peringkat | Penyelenggara | Tahun).",
+        "Competitions, scholarships, or honors (rendered in compact 1-line rows).",
+      );
+    case "publications":
+      return t(
+        "Artikel jurnal, prosiding konferensi, atau HKI lengkap dengan tautan DOI / Google Scholar.",
+        "Journal papers, conference proceedings, or IP filings with optional DOI / Scholar links.",
       );
     case "languages":
       return t(
-        "Sebutkan bahasa yang dikuasai dan skor tes bila ada (mis. TOEFL, IELTS, JLPT).",
-        "List languages spoken and test scores if available (e.g. TOEFL, IELTS).",
+        "Sebutkan bahasa dan skor tes bila ada (mis. **EF SET 72/100 (CEFR C2)**, TOEFL, IELTS).",
+        "List languages and test scores if available (e.g. **EF SET 72/100 (CEFR C2)**, IELTS).",
       );
     case "links":
       return t(
-        "Sertakan link aktif LinkedIn, portofolio, GitHub, atau Behance.",
-        "Add active LinkedIn, portfolio, GitHub, or Behance links.",
+        "Tampil di baris kontak header dipisah garis |. Bisa berupa URL (LinkedIn, GitHub, Portofolio) atau badge teks (mis. SIM B1 Aktif).",
+        "Shown in the header contact row separated by |. Supports URLs (LinkedIn, GitHub, Portfolio) or text badges.",
       );
     default:
       return "";
@@ -457,66 +684,120 @@ function buildStarterProfile(lang: Locale): Profile {
   const isEn = lang === "en";
   return {
     name: isEn ? "Nadia Pratama" : "Nadia Pratama, S.E.",
+    headline: isEn
+      ? "OPERATIONS ADMINISTRATION & FINANCIAL REPORTING"
+      : "ADMINISTRASI OPERASIONAL & PELAPORAN KEUANGAN",
     email: "nadia.pratama@email.com",
-    phone: "0812-3456-7890",
+    phone: "081234567890",
     location: isEn ? "Surabaya, Indonesia" : "Surabaya, Jawa Timur",
+    photo: "",
+    showPhoto: false,
     order: [...entries],
     items: {
       summary: [
         {
-          title: "",
-          detail: "",
+          ...emptyItem,
           body: isEn
-            ? "Detail-oriented Management graduate with hands-on internship experience in operations administration and financial recap. Skilled in Microsoft Excel, document coordination, and meeting weekly reporting deadlines."
-            : "Lulusan S1 Manajemen yang teliti dengan pengalaman magang di bidang administrasi operasional dan rekap laporan keuangan. Terbiasa menggunakan Microsoft Excel, koordinasi lintas divisi, dan menjaga ketepatan tenggat laporan mingguan.",
+            ? "Detail-oriented Management graduate with hands-on internship experience in **operations administration** and **financial reporting**. Skilled in **Microsoft Excel**, cross-team document coordination, and meeting weekly reporting deadlines accurately."
+            : "Lulusan S1 Manajemen yang teliti dengan pengalaman magang di bidang **administrasi operasional** dan **rekap laporan keuangan**. Terbiasa menggunakan **Microsoft Excel**, koordinasi lintas divisi, dan menjaga ketepatan tenggat laporan mingguan.",
           visible: true,
         },
       ],
       experience: [
         {
-          title: isEn
-            ? "Operations Admin Intern - PT Karya Mandiri"
-            : "Staff Administrasi Magang - PT Karya Mandiri",
+          ...emptyItem,
+          title: isEn ? "Operations Admin Intern" : "Staff Administrasi Magang",
+          organization: "PT Karya Mandiri",
           detail: isEn ? "Surabaya · Jan 2025 - Jun 2025" : "Surabaya · Jan 2025 - Jun 2025",
           body: isEn
-            ? "Managed 40+ monthly client invoices, purchase records, and daily cash recaps in Microsoft Excel.\nReduced monthly reconciliation turnaround by 30% using automated pivot table templates."
-            : "Mengelola 40+ invoice bulanan, arsip dokumen klien, dan rekap kas harian memakai Microsoft Excel.\nMempercepat proses rekonsiliasi laporan bulanan 30% dengan template pivot otomatis.",
+            ? "Managed **40+ monthly client invoices**, purchase records, and daily cash recaps in **Microsoft Excel**.\nReduced monthly reconciliation turnaround by **30%** using automated pivot table templates."
+            : "Mengelola **40+ invoice bulanan**, arsip dokumen klien, dan rekap kas harian memakai **Microsoft Excel**.\nMempercepat proses rekonsiliasi laporan bulanan **30%** dengan template pivot otomatis.",
           visible: true,
         },
       ],
       education: [
         {
-          title: isEn
-            ? "B.A. in Management - Universitas Airlangga"
-            : "S1 Manajemen - Universitas Airlangga",
-          detail: isEn ? "2021 - 2025 · GPA 3.74/4.00" : "2021 - 2025 · IPK 3.74/4.00",
+          ...emptyItem,
+          title: "Universitas Airlangga",
+          organization: isEn
+            ? "B.A. in Management | **GPA 3.74/4.00**"
+            : "S1 Manajemen | **IPK 3.74/4.00**",
+          detail: "2021 - 2025",
           body: isEn
-            ? "Focus: Corporate Finance & Operations · Merit Scholarship Recipient 2024"
-            : "Fokus: Manajemen Keuangan & Operasional · Penerima Beasiswa Unggulan 2024",
+            ? "Focused on Corporate Finance & Operations; Merit Scholarship Recipient 2024."
+            : "Fokus Manajemen Keuangan & Operasional; Penerima Beasiswa Unggulan 2024.",
           visible: true,
         },
       ],
       projects: [],
       skills: [
         {
-          title: isEn ? "Tools & Core Skills" : "Keahlian & Software",
-          detail: "",
+          ...emptyItem,
+          title: isEn ? "Core Skills" : "Keahlian Inti",
           body: isEn
-            ? "Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Administrative Reporting, Data Entry, Team Coordination"
-            : "Microsoft Excel (Pivot, VLOOKUP), Google Workspace, Administrasi Perkantoran, Rekap Laporan, Koordinasi Tim",
+            ? "Administrative Reporting, Invoice Reconciliation, Data Entry, SOP Documentation"
+            : "Administrasi Perkantoran, Rekap Laporan Keuangan, Rekonsiliasi Invoice, Pengarsipan Digital",
+          visible: true,
+        },
+        {
+          ...emptyItem,
+          title: isEn ? "Software & Tools" : "Software & Tools",
+          body: "Microsoft Excel (Pivot, VLOOKUP, XLOOKUP), Google Workspace, Accurate, Notion",
+          visible: true,
+        },
+        {
+          ...emptyItem,
+          title: isEn ? "Soft Skills & Languages" : "Sikap Kerja & Bahasa",
+          body: isEn
+            ? "Attention to Detail, Time Management, Team Coordination | Indonesian (Native), English (Intermediate)"
+            : "Teliti, Disiplin Tenggat, Koordinasi Tim | Bahasa Indonesia (Aktif), Bahasa Inggris (Menengah)",
           visible: true,
         },
       ],
       certificates: [],
       links: [
         {
+          ...emptyItem,
           title: "LinkedIn",
-          detail: "",
           body: "https://linkedin.com/in/nadiapratama",
           visible: true,
         },
       ],
     },
+  };
+}
+
+function buildStarterLetter(lang: Locale): DocumentData["letter"] {
+  const isEn = lang === "en";
+  return {
+    subject: isEn
+      ? "Application for Operations Admin Position"
+      : "Lamaran Pekerjaan Posisi Staff Administrasi Operasional",
+    attachmentCount: isEn ? "1 (one) set" : "1 (satu) berkas",
+    cityDate: isEn ? "Surabaya, December 19, 2026" : "Surabaya, 19 Desember 2026",
+    recipient: isEn ? "Dear Hiring Manager / HRD" : "Yth. Bapak/Ibu HRD / Tim Rekrutmen",
+    company: isEn
+      ? "PT Karya Nusantara\nJl. Raya Darmo No. 12, Surabaya"
+      : "PT Karya Nusantara\nJl. Raya Darmo No. 12, Surabaya, Jawa Timur",
+    opening: isEn
+      ? "Based on the job opening announced by **PT Karya Nusantara**, I am writing to apply for the **Operations Admin** position. Below is a brief overview of my profile for your consideration:"
+      : "Berdasarkan informasi lowongan kerja yang tersedia, saya bermaksud mengajukan lamaran pekerjaan untuk posisi **Staff Administrasi Operasional** di **PT Karya Nusantara**. Berikut data diri singkat saya sebagai bahan pertimbangan:",
+    biodata: isEn
+      ? "Full Name: Nadia Pratama\nEducation: B.A. Management, Universitas Airlangga (GPA 3.74/4.00)\nLocation: Surabaya, Indonesia\nPhone / WA: 081234567890\nEmail: nadia.pratama@email.com"
+      : "Nama Lengkap: Nadia Pratama, S.E.\nPendidikan Terakhir: S1 Manajemen, Universitas Airlangga (IPK 3.74/4.00)\nDomisili: Surabaya, Jawa Timur\nNomor HP / WA: 081234567890\nEmail: nadia.pratama@email.com",
+    body: isEn
+      ? "During my internship at PT Karya Mandiri, I handled monthly financial administration and document workflows across divisions. Key readiness I can contribute to PT Karya Nusantara includes:"
+      : "Selama pengalaman magang dan perkuliahan, saya terbiasa menangani administrasi operasional, pengolahan data Excel, serta koordinasi dokumen lintas divisi. Kesiapan utama yang dapat saya kontribusikan meliputi:",
+    highlights: isEn
+      ? "**Financial & Invoice Administration:** Managed **40+ monthly invoices** and daily cash recaps accurately in Microsoft Excel.\n**Reporting Efficiency:** Cut monthly reconciliation turnaround by **30%** through reusable pivot templates.\n**Discipline & Collaboration:** Detail-oriented, punctual on weekly deadlines, and ready to adapt quickly."
+      : "**Administrasi & Rekap Keuangan:** Berpengalaman mengelola **40+ invoice bulanan** serta laporan kas harian secara rapi di Microsoft Excel.\n**Efisiensi Pelaporan:** Berhasil mempercepat proses rekonsiliasi laporan sebesar **30%** menggunakan template pivot otomatis.\n**Ketelitian & Kerja Tim:** Disiplin terhadap tenggat mingguan, teliti memeriksa kelengkapan berkas, dan siap berkontribusi cepat.",
+    attachments: isEn
+      ? "Latest ATS Curriculum Vitae (CV)\nCopy of Diploma & Academic Transcript\nCopy of National ID (KTP)\nRecent Formal Photograph"
+      : "Curriculum Vitae (CV) terbaru\nFotokopi Ijazah terakhir dan Transkrip Nilai\nFotokopi KTP\nPas foto terbaru",
+    closing: isEn
+      ? "I would welcome the opportunity to discuss how my background aligns with your team's needs in an interview. Thank you for your time and consideration."
+      : "Besar harapan saya untuk dapat mengikuti tahap seleksi maupun wawancara serta diberikan kesempatan bergabung di PT Karya Nusantara. Atas perhatian dan kesempatan Bapak/Ibu, saya ucapkan terima kasih.",
+    signature: isEn ? "Nadia Pratama" : "Nadia Pratama, S.E.",
   };
 }
 
@@ -537,11 +818,19 @@ export function ProfileFields({
     onChange({ ...value, items: { ...value.items, [key]: items } });
   const order = [...new Set([...value.order, ...entries])];
   const sectionRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [enabledOptional, setEnabledOptional] = useState<string[]>([]);
 
   const hasBiodata = Boolean(value.name.trim() && (value.email.trim() || value.phone.trim()));
   const hasSummary = (value.items.summary ?? []).some((i) => i.body.trim().length > 10);
-  const hasExp = (value.items.experience ?? []).some((i) => i.title.trim() || i.body.trim());
-  const hasEdu = (value.items.education ?? []).some((i) => i.title.trim() || i.body.trim());
+  const hasExp = (value.items.experience ?? []).some(
+    (i) => i.title.trim() || (i.organization ?? "").trim() || i.body.trim(),
+  );
+  const hasEdu = (value.items.education ?? []).some(
+    (i) => i.title.trim() || (i.organization ?? "").trim() || i.body.trim(),
+  );
   const hasSkills = (value.items.skills ?? []).some((i) => i.title.trim() || i.body.trim());
 
   const milestones = [
@@ -557,7 +846,7 @@ export function ProfileFields({
   const biodataPlaceholders: Record<"name" | "email" | "phone" | "location", string> = {
     name: t("Contoh: Nadia Pratama, S.E.", "e.g. Nadia Pratama"),
     email: "nama@email.com",
-    phone: "0812-3456-7890",
+    phone: "081234567890",
     location: t("Contoh: Surabaya, Jawa Timur", "e.g. Jakarta, Indonesia"),
   };
 
@@ -567,6 +856,52 @@ export function ProfileFields({
       el.open = true;
       el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
+  };
+
+  const handlePhotoSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      setPhotoError(
+        t("Pilih file gambar JPG, PNG, atau WebP.", "Choose a JPG, PNG, or WebP image."),
+      );
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setPhotoError(t("Ukuran file foto maksimal 6 MB.", "Maximum photo size is 6 MB."));
+      return;
+    }
+    setPhotoError("");
+    setPhotoBusy(true);
+    try {
+      const dataUrl = await compressPortraitPhoto(file);
+      onChange({ ...value, photo: dataUrl, showPhoto: true });
+    } catch {
+      setPhotoError(
+        t("Gagal memproses foto. Coba gambar lain.", "Could not process photo. Try another image."),
+      );
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const isSectionVisible = (key: (typeof entries)[number]) => {
+    if (bank || CORE_CV_SECTIONS.has(key)) return true;
+    const count = (value.items[key] ?? []).length;
+    return count > 0 || enabledOptional.includes(key);
+  };
+
+  const visibleSections = order.filter(isSectionVisible);
+  const hiddenOptionalSections = order.filter((k) => !isSectionVisible(k));
+
+  const activateOptionalSection = (key: (typeof entries)[number]) => {
+    setEnabledOptional((prev) => (prev.includes(key) ? prev : [...prev, key]));
+    const current = value.items[key] ?? [];
+    if (current.length === 0) {
+      setItems(key, [{ ...emptyItem }]);
+    }
+    requestAnimationFrame(() => jumpToSection(key));
   };
 
   return (
@@ -621,8 +956,108 @@ export function ProfileFields({
         </div>
       )}
 
+      <div className="ed-photo-card">
+        <div className="ed-photo-thumb">
+          {value.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value.photo} alt={value.name || "Foto CV"} />
+          ) : (
+            <span>3:4</span>
+          )}
+        </div>
+        <div className="ed-photo-meta">
+          <span className="ed-photo-title">
+            {t("Foto formal (opsional, rasio 3:4)", "Formal photo (optional, 3:4 portrait)")}
+          </span>
+          <p className="ed-photo-hint">
+            {t(
+              "Otomatis dikompres rapi agar cepat diekspor. Matikan centang jika ingin CV ATS murni tanpa foto.",
+              "Auto-cropped and compressed for crisp A4 export. Uncheck for a pure text-only ATS resume.",
+            )}
+          </p>
+          <div className="ed-photo-actions">
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              style={{ display: "none" }}
+              onChange={(e) => void handlePhotoSelect(e)}
+            />
+            <button
+              type="button"
+              className="ed-photo-btn"
+              disabled={photoBusy}
+              onClick={() => photoInputRef.current?.click()}
+            >
+              <Camera size={13} strokeWidth={2.1} aria-hidden="true" />
+              <span>
+                {photoBusy
+                  ? t("Memproses…", "Processing…")
+                  : value.photo
+                    ? t("Ganti foto", "Change photo")
+                    : t("Upload foto", "Upload photo")}
+              </span>
+            </button>
+            {value.photo && (
+              <>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(value.showPhoto)}
+                    onChange={(e) =>
+                      onChange({ ...value, showPhoto: e.target.checked })
+                    }
+                  />
+                  {t("Tampilkan foto di CV", "Show photo on CV")}
+                </label>
+                <button
+                  type="button"
+                  className="ed-photo-btn is-danger"
+                  onClick={() =>
+                    onChange({ ...value, photo: "", showPhoto: false })
+                  }
+                >
+                  <Trash2 size={12} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{t("Hapus", "Remove")}</span>
+                </button>
+              </>
+            )}
+          </div>
+          {photoError && (
+            <p className="field-error" role="alert" style={{ margin: 0 }}>
+              {photoError}
+            </p>
+          )}
+        </div>
+      </div>
+
       <div className="fields-grid">
-        {(["name", "email", "phone", "location"] as const).map((key) => (
+        <Field label={localized("name")}>
+          <input
+            value={value.name}
+            maxLength={250}
+            placeholder={biodataPlaceholders.name}
+            onChange={(event) =>
+              onChange({ ...value, name: event.target.value })
+            }
+          />
+        </Field>
+        <Field
+          label={t("Headline / posisi di bawah nama", "Headline under name")}
+        >
+          <input
+            value={value.headline ?? ""}
+            maxLength={250}
+            placeholder={t(
+              "Contoh: DRIVER OPERASIONAL (SIM B1) atau FRONTEND DEVELOPER",
+              "e.g. SOFTWARE DEVELOPMENT & DATA ANALYTICS",
+            )}
+            onChange={(event) =>
+              onChange({ ...value, headline: event.target.value })
+            }
+          />
+        </Field>
+        {(["phone", "email", "location"] as const).map((key) => (
           <Field key={key} label={localized(key)}>
             <input
               value={value[key]}
@@ -635,11 +1070,21 @@ export function ProfileFields({
           </Field>
         ))}
       </div>
-      {order.map((key, sectionIndex) => {
+
+      {visibleSections.map((key) => {
+        const sectionIndex = order.indexOf(key);
         const items = value.items[key] ?? [];
         const defaultOpen =
-          !bank && (key === "summary" || key === "experience") && doneCount < 4;
+          !bank &&
+          (key === "summary" ||
+            key === "experience" ||
+            enabledOptional.includes(key)) &&
+          (doneCount < 4 || enabledOptional.includes(key));
         const hint = sectionHint(key, lang);
+        const meta = getSectionFieldMeta(key, lang);
+        const isBulletSection = BULLET_SECTIONS.has(key);
+        const isCompactSection = COMPACT_EDIT_SECTIONS.has(key);
+
         return (
           <details
             className="section-edit"
@@ -682,54 +1127,163 @@ export function ProfileFields({
                       entryIndex === index ? { ...entry, ...patch } : entry,
                     ),
                   );
-                const hints = sectionPlaceholders(key, lang);
+
                 return (
                   <div className="entry-edit" key={index}>
-                    {key !== "summary" && (
+                    {key === "summary" ? (
+                      <div>
+                        <div className="ed-field-subrow">
+                          <span className="ed-points-title">
+                            {meta.bodyLabel}
+                          </span>
+                          <button
+                            type="button"
+                            className="ed-bold-btn"
+                            onClick={() =>
+                              update({ body: autoBoldMetrics(item.body) })
+                            }
+                          >
+                            <Bold size={11} strokeWidth={2.5} aria-hidden="true" />
+                            <span>{t("Tebalkan angka", "Bold metrics")}</span>
+                          </button>
+                        </div>
+                        <textarea
+                          rows={4}
+                          value={item.body}
+                          maxLength={5000}
+                          placeholder={meta.bodyPlaceholder}
+                          onChange={(e) => update({ body: e.target.value })}
+                        />
+                        <p className="ed-inline-tip">
+                          {t(
+                            "Tips: bungkus kata kunci penting dengan **teks** agar tampil tebal (mis. **SIM B1**, **3 tahun**).",
+                            "Tip: wrap key phrases in **text** to highlight them in bold.",
+                          )}
+                        </p>
+                      </div>
+                    ) : key === "links" ? (
                       <div className="fields-grid">
-                        <Field label={t("Judul", "Title")}>
+                        <Field label={meta.titleLabel}>
                           <input
                             value={item.title}
                             maxLength={250}
-                            placeholder={hints.title}
+                            placeholder={meta.titlePlaceholder}
                             onChange={(e) => update({ title: e.target.value })}
                           />
                         </Field>
-                        {key !== "links" && (
-                          <Field
-                            label={t("Detail atau periode", "Detail or period")}
-                          >
+                        <Field label={meta.bodyLabel || "URL"}>
+                          <input
+                            value={item.body}
+                            maxLength={400}
+                            placeholder={meta.bodyPlaceholder}
+                            onChange={(e) => update({ body: e.target.value })}
+                          />
+                        </Field>
+                      </div>
+                    ) : key === "skills" || key === "languages" ? (
+                      <div className="fields-grid">
+                        <Field label={meta.titleLabel}>
+                          <input
+                            value={item.title}
+                            maxLength={250}
+                            placeholder={meta.titlePlaceholder}
+                            onChange={(e) => update({ title: e.target.value })}
+                          />
+                        </Field>
+                        <Field label={meta.bodyLabel || t("Daftar", "List")}>
+                          <textarea
+                            rows={2}
+                            value={item.body}
+                            maxLength={5000}
+                            placeholder={meta.bodyPlaceholder}
+                            onChange={(e) => update({ body: e.target.value })}
+                          />
+                        </Field>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="fields-grid">
+                          <Field label={meta.titleLabel}>
                             <input
-                              value={item.detail}
+                              value={item.title}
                               maxLength={250}
-                              placeholder={hints.detail}
+                              placeholder={meta.titlePlaceholder}
                               onChange={(e) =>
-                                update({ detail: e.target.value })
+                                update({ title: e.target.value })
                               }
                             />
                           </Field>
-                        )}
-                      </div>
-                    )}
-                    {key === "experience" ? (
-                      <ExperienceBulletEditor
-                        body={item.body}
-                        onChange={(nextBody) => update({ body: nextBody })}
-                        lang={lang}
-                      />
-                    ) : (
-                      <Field
-                        label={
-                          key === "links" ? "URL" : t("Deskripsi", "Description")
-                        }
-                      >
-                        <textarea
-                          value={item.body}
-                          maxLength={5000}
-                          placeholder={hints.body}
-                          onChange={(e) => update({ body: e.target.value })}
-                        />
-                      </Field>
+                          {meta.orgLabel && (
+                            <Field label={meta.orgLabel}>
+                              <input
+                                value={item.organization ?? ""}
+                                maxLength={250}
+                                placeholder={meta.orgPlaceholder}
+                                onChange={(e) =>
+                                  update({ organization: e.target.value })
+                                }
+                              />
+                            </Field>
+                          )}
+                          {meta.detailLabel && (
+                            <Field label={meta.detailLabel}>
+                              <input
+                                value={item.detail}
+                                maxLength={250}
+                                placeholder={meta.detailPlaceholder}
+                                onChange={(e) =>
+                                  update({ detail: e.target.value })
+                                }
+                              />
+                            </Field>
+                          )}
+                          {meta.showLinkFields && (
+                            <>
+                              <Field
+                                label={t("Label link (opsional)", "Link label (optional)")}
+                              >
+                                <input
+                                  value={item.linkLabel ?? ""}
+                                  maxLength={120}
+                                  placeholder={meta.linkLabelPlaceholder}
+                                  onChange={(e) =>
+                                    update({ linkLabel: e.target.value })
+                                  }
+                                />
+                              </Field>
+                              <Field
+                                label={t("URL link (opsional)", "Link URL (optional)")}
+                              >
+                                <input
+                                  value={item.linkUrl ?? ""}
+                                  maxLength={400}
+                                  placeholder={meta.linkUrlPlaceholder}
+                                  onChange={(e) =>
+                                    update({ linkUrl: e.target.value })
+                                  }
+                                />
+                              </Field>
+                            </>
+                          )}
+                        </div>
+                        {isBulletSection ? (
+                          <ExperienceBulletEditor
+                            body={item.body}
+                            onChange={(nextBody) => update({ body: nextBody })}
+                            lang={lang}
+                          />
+                        ) : !isCompactSection && meta.bodyLabel ? (
+                          <Field label={meta.bodyLabel}>
+                            <textarea
+                              rows={2}
+                              value={item.body}
+                              maxLength={5000}
+                              placeholder={meta.bodyPlaceholder}
+                              onChange={(e) => update({ body: e.target.value })}
+                            />
+                          </Field>
+                        ) : null}
+                      </>
                     )}
                     <div className="action-row">
                       {!bank && (
@@ -790,6 +1344,30 @@ export function ProfileFields({
           </details>
         );
       })}
+
+      {!bank && hiddenOptionalSections.length > 0 && (
+        <div className="ed-opt-sections">
+          <span className="ed-opt-sections-title">
+            {t(
+              "Tambah seksi opsional sesuai profilmu (Proyek, Organisasi, Duta, Prestasi, Publikasi, Sertifikasi):",
+              "Add optional sections to fit your profile (Projects, Orgs, Ambassador, Awards, Publications, Certifications):",
+            )}
+          </span>
+          <div className="ed-opt-sections-row">
+            {hiddenOptionalSections.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="ed-opt-sec-chip"
+                onClick={() => activateOptionalSection(key)}
+              >
+                <Plus size={12} strokeWidth={2.3} aria-hidden="true" />
+                <span>{localized(key)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -1565,6 +2143,26 @@ export function Editor({
                   </optgroup>
                 </select>
               </Field>
+              {data.kind === "cv" && (
+                <Field label={t("Kerapatan halaman", "Page density")}>
+                  <select
+                    value={data.density ?? "normal"}
+                    onChange={(e) =>
+                      edit({ ...data, density: e.target.value as CvDensity })
+                    }
+                  >
+                    <option value="airy">
+                      {t("Renggang (1 hal santai)", "Airy (Spacious 1 page)")}
+                    </option>
+                    <option value="normal">
+                      {t("Normal (Bawaan Arahin)", "Normal (Arahin Default)")}
+                    </option>
+                    <option value="tight">
+                      {t("Padat (Muat banyak proyek)", "Tight (Fit more entries)")}
+                    </option>
+                  </select>
+                </Field>
+              )}
               <Field label={t("Ukuran teks isi", "Body text size")}>
                 <select
                   value={activeSize ? String(activeSize) : ""}
@@ -1578,9 +2176,9 @@ export function Editor({
                   }
                 >
                   <option value="">
-                    {t("10,5 pt (Bawaan)", "10.5 pt (Default)")}
+                    {t("Otomatis (9,1 pt)", "Auto (9.1 pt)")}
                   </option>
-                  {activeSize === 9 && <option value="9">9 pt</option>}
+                  <option value="9">9 pt</option>
                   <option value="10">10 pt</option>
                   <option value="11">11 pt</option>
                   <option value="12">12 pt</option>
@@ -1746,57 +2344,157 @@ export function Editor({
             />
           ) : (
             <>
-              <div className="action-row">
+              <div className="action-row" style={{ marginBottom: "0.55rem" }}>
                 <button
+                  type="button"
                   className="quiet"
                   onClick={() =>
                     edit({ ...data, profile: structuredClone(bank) })
                   }
                 >
-                  {t("Ambil dari bank profil", "Use profile bank")}
+                  {t("Ambil kop dari bank profil", "Use profile bank header")}
                 </button>
-              </div>
-              <Field label={t("Nama pengirim", "Sender name")}>
-                <input
-                  value={data.profile.name}
-                  maxLength={250}
-                  onChange={(e) =>
+                <button
+                  type="button"
+                  className="outline ed-starter-btn"
+                  onClick={() =>
                     edit({
                       ...data,
-                      profile: { ...data.profile, name: e.target.value },
+                      profile: data.profile.name.trim()
+                        ? data.profile
+                        : buildStarterProfile(lang),
+                      letter: buildStarterLetter(lang),
                     })
                   }
-                />
-              </Field>
-              {letterFields.map((key) => (
-                <Field key={key} label={word(lang, letterLabels[key])}>
-                  {(["opening", "body", "closing"] as string[]).includes(
-                    key,
-                  ) ? (
-                    <textarea
-                      value={data.letter[key]}
-                      maxLength={5000}
-                      onChange={(e) =>
-                        edit({
-                          ...data,
-                          letter: { ...data.letter, [key]: e.target.value },
-                        })
-                      }
-                    />
-                  ) : (
-                    <input
-                      value={data.letter[key]}
-                      maxLength={250}
-                      onChange={(e) =>
-                        edit({
-                          ...data,
-                          letter: { ...data.letter, [key]: e.target.value },
-                        })
-                      }
-                    />
-                  )}
+                >
+                  <Lightbulb size={13} strokeWidth={2.2} aria-hidden="true" />
+                  <span>{t("Isi contoh surat lamaran", "Load sample letter")}</span>
+                </button>
+              </div>
+              <div className="fields-grid">
+                <Field label={t("Nama pengirim (Kop Surat)", "Sender name (Header)")}>
+                  <input
+                    value={data.profile.name}
+                    maxLength={250}
+                    placeholder={t("Contoh: Nadia Pratama, S.E.", "e.g. Nadia Pratama")}
+                    onChange={(e) =>
+                      edit({
+                        ...data,
+                        profile: { ...data.profile, name: e.target.value },
+                      })
+                    }
+                  />
                 </Field>
-              ))}
+                <Field label={t("Headline / posisi di kop", "Header subtitle / role")}>
+                  <input
+                    value={data.profile.headline ?? ""}
+                    maxLength={250}
+                    placeholder={t("Contoh: Driver Operasional & Logistik (SIM B1)", "e.g. Operations Admin")}
+                    onChange={(e) =>
+                      edit({
+                        ...data,
+                        profile: { ...data.profile, headline: e.target.value },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={t("Nomor HP / WA", "Phone / WhatsApp")}>
+                  <input
+                    value={data.profile.phone}
+                    maxLength={250}
+                    placeholder="081234567890"
+                    onChange={(e) =>
+                      edit({
+                        ...data,
+                        profile: { ...data.profile, phone: e.target.value },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Email">
+                  <input
+                    value={data.profile.email}
+                    maxLength={250}
+                    placeholder="nama@email.com"
+                    onChange={(e) =>
+                      edit({
+                        ...data,
+                        profile: { ...data.profile, email: e.target.value },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={t("Domisili", "Location")}>
+                  <input
+                    value={data.profile.location}
+                    maxLength={250}
+                    placeholder={t("Contoh: Surabaya, Jawa Timur", "e.g. Surabaya, Indonesia")}
+                    onChange={(e) =>
+                      edit({
+                        ...data,
+                        profile: { ...data.profile, location: e.target.value },
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+              {letterFields.map((key) => {
+                const isMultiline = (
+                  [
+                    "company",
+                    "opening",
+                    "biodata",
+                    "body",
+                    "highlights",
+                    "attachments",
+                    "closing",
+                  ] as string[]
+                ).includes(key);
+                const letterPlaceholders: Record<(typeof letterFields)[number], string> = {
+                  subject: t("Contoh: Lamaran Pekerjaan Posisi Staff Administrasi", "e.g. Application for Operations Admin"),
+                  attachmentCount: t("Contoh: 1 (satu) berkas", "e.g. 1 (one) set"),
+                  cityDate: t("Contoh: Surabaya, 19 Desember 2026", "e.g. Surabaya, December 19, 2026"),
+                  recipient: t("Contoh: Yth. Bapak/Ibu HRD / Tim Rekrutmen", "e.g. Dear Hiring Manager"),
+                  company: t("Contoh: PT Karya Nusantara\nJl. Raya Darmo No. 12, Surabaya", "e.g. Acme Corp\nJakarta"),
+                  opening: t("Berdasarkan informasi lowongan kerja..., saya bermaksud melamar posisi **...**.", "Based on the job opening..., I am applying for **...**."),
+                  biodata: t("Nama Lengkap: ...\nPendidikan Terakhir: ...\nDomisili: ...\nNomor HP / WA: ...", "Full Name: ...\nEducation: ...\nLocation: ..."),
+                  body: t("Ceritakan pengalaman dan kesiapan utama kamu untuk perusahaan tujuan.", "Explain your relevant experience and readiness."),
+                  highlights: t("**Administrasi & Keuangan:** Mengelola **40+ invoice** bulanan.\n**Efisiensi Kerja:** Mempercepat rekap **30%**.", "**Core Strength:** Delivered **30%** faster monthly reporting."),
+                  attachments: t("Curriculum Vitae (CV) terbaru\nFotokopi KTP\nFotokopi Ijazah terakhir\nPas foto terbaru", "Latest CV\nCopy of Diploma & Transcript\nPortfolio"),
+                  closing: t("Besar harapan saya dapat mengikuti tahap wawancara. Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.", "I look forward to discussing my application in an interview. Thank you for your time."),
+                  signature: t("Contoh: Nadia Pratama, S.E.", "e.g. Nadia Pratama"),
+                };
+                return (
+                  <Field key={key} label={word(lang, letterLabels[key])}>
+                    {isMultiline ? (
+                      <textarea
+                        rows={key === "company" ? 2 : 3}
+                        value={data.letter[key] ?? ""}
+                        maxLength={5000}
+                        placeholder={letterPlaceholders[key]}
+                        onChange={(e) =>
+                          edit({
+                            ...data,
+                            letter: { ...data.letter, [key]: e.target.value },
+                          })
+                        }
+                      />
+                    ) : (
+                      <input
+                        value={data.letter[key] ?? ""}
+                        maxLength={250}
+                        placeholder={letterPlaceholders[key]}
+                        onChange={(e) =>
+                          edit({
+                            ...data,
+                            letter: { ...data.letter, [key]: e.target.value },
+                          })
+                        }
+                      />
+                    )}
+                  </Field>
+                );
+              })}
             </>
           )}
           <AiPanel
@@ -1825,7 +2523,7 @@ export function Editor({
             >
               <button
                 type="button"
-                className={rightTab === "preview" ? "is-active" : ""}
+                className={rightTab === "preview" ? "preview-tab is-active" : "preview-tab"}
                 aria-pressed={rightTab === "preview"}
                 onClick={() => setRightTab("preview")}
               >
@@ -1834,7 +2532,7 @@ export function Editor({
               <button
                 type="button"
                 data-tour="editor-ats"
-                className={rightTab === "ats" ? "is-active" : ""}
+                className={rightTab === "ats" ? "preview-tab is-active" : "preview-tab"}
                 aria-pressed={rightTab === "ats"}
                 onClick={() => setRightTab("ats")}
               >

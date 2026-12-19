@@ -25,11 +25,13 @@ export const sections = [
   "summary",
   "experience",
   "education",
-  "organizations",
   "projects",
-  "certificates",
+  "organizations",
+  "ambassador",
   "awards",
+  "publications",
   "skills",
+  "certificates",
   "languages",
 ] as const;
 export const entries = sections.slice(4) as Exclude<
@@ -42,35 +44,62 @@ export const labels: Record<Section, [string, string]> = {
   email: ["Email", "Email"],
   phone: ["Telepon", "Phone"],
   location: ["Lokasi", "Location"],
-  links: ["Tautan", "Links"],
-  summary: ["Tentang Saya", "Summary"],
-  experience: ["Pengalaman", "Experience"],
+  links: ["Tautan & Info", "Links & Badges"],
+  summary: ["Tentang Saya", "About Me"],
+  experience: ["Pengalaman Kerja", "Work Experience"],
   education: ["Pendidikan", "Education"],
-  organizations: ["Organisasi", "Organizations"],
-  projects: ["Proyek", "Projects"],
-  certificates: ["Sertifikat", "Certifications"],
-  awards: ["Penghargaan", "Awards"],
+  projects: ["Proyek Unggulan", "Featured Projects"],
+  organizations: ["Pengalaman Organisasi", "Organizational Experience"],
+  ambassador: ["Program Duta", "Ambassador Programs"],
+  awards: ["Prestasi", "Awards"],
+  publications: ["Publikasi", "Publications"],
   skills: ["Kemampuan", "Skills"],
+  certificates: ["Sertifikasi", "Certifications"],
   languages: ["Bahasa", "Languages"],
 };
+const safeOptionalUrl = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim() : undefined),
+  z.string().max(400).optional(),
+);
 const item = z.object({
   title: short,
+  organization: short.optional(),
   detail: short,
+  linkLabel: short.optional(),
+  linkUrl: safeOptionalUrl,
   body: long,
   visible: z.boolean(),
 });
 export type Item = z.infer<typeof item>;
 export const emptyItem: Item = {
   title: "",
+  organization: "",
   detail: "",
+  linkLabel: "",
+  linkUrl: "",
   body: "",
   visible: true,
 };
+const safePhoto = z.preprocess(
+  (value) => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    if (!trimmed) return "";
+    if (/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+      return trimmed;
+    }
+    return "";
+  },
+  z.string().max(260_000).optional(),
+);
 export const profile = z.object({
   name: short,
+  headline: short.optional(),
   email: short,
   phone: short,
   location: short,
+  photo: safePhoto,
+  showPhoto: z.boolean().optional(),
   items: z.partialRecord(z.enum(entries), z.array(item).max(40)),
   order: z
     .array(z.enum(entries))
@@ -80,13 +109,17 @@ export const profile = z.object({
 export type Profile = z.infer<typeof profile>;
 export const blankProfile: Profile = {
   name: "",
+  headline: "",
   email: "",
   phone: "",
   location: "",
+  photo: "",
+  showPhoto: false,
   items: {},
   order: [...entries],
 };
 export const cvFontIds = [
+  "inter",
   "arial",
   "calibri",
   "helvetica",
@@ -106,8 +139,19 @@ export type CvFontEntry = {
   fallbackName: string;
   fallbackSlug: string;
   generic: "sans-serif" | "serif";
+  bundled?: boolean;
 };
 export const cvFonts: readonly CvFontEntry[] = [
+  {
+    id: "inter",
+    label: "Inter",
+    group: "sans",
+    primaryCss: '"Inter"',
+    fallbackName: "Inter",
+    fallbackSlug: "inter",
+    generic: "sans-serif",
+    bundled: true,
+  },
   {
     id: "arial",
     label: "Arial",
@@ -223,7 +267,7 @@ export const defaultTemplates: Template[] = [
   {
     slug: "classic",
     version: 1,
-    name: "Classic ATS",
+    name: "Arahin Signature ATS",
     description: "",
     published: true,
     premium: false,
@@ -232,7 +276,7 @@ export const defaultTemplates: Template[] = [
   {
     slug: "starter",
     version: 1,
-    name: "Starter ATS",
+    name: "Starter ATS (Pendidikan Dulu)",
     description: "",
     published: true,
     premium: false,
@@ -241,28 +285,42 @@ export const defaultTemplates: Template[] = [
   {
     slug: "modern",
     version: 1,
-    name: "Modern ATS",
+    name: "Modern ATS (Aksen Garis)",
     description: "",
     published: true,
     premium: false,
     settings: {},
   },
 ];
+export const cvDensities = ["airy", "normal", "tight"] as const;
+export type CvDensity = (typeof cvDensities)[number];
 export const letterFields = [
+  "subject",
+  "attachmentCount",
+  "cityDate",
   "recipient",
   "company",
   "opening",
+  "biodata",
   "body",
+  "highlights",
+  "attachments",
   "closing",
   "signature",
 ] as const;
 export const letterLabels = {
-  recipient: ["Penerima", "Recipient"],
-  company: ["Perusahaan", "Company"],
-  opening: ["Pembuka", "Opening"],
-  body: ["Isi surat", "Body"],
-  closing: ["Penutup", "Closing"],
-  signature: ["Tanda tangan", "Signature"],
+  subject: ["Perihal", "Subject"],
+  attachmentCount: ["Lampiran", "Attachments count"],
+  cityDate: ["Kota & tanggal", "City & date"],
+  recipient: ["Kepada / Penerima", "Recipient"],
+  company: ["Perusahaan & alamat", "Company & address"],
+  opening: ["Paragraf pembuka", "Opening paragraph"],
+  biodata: ["Ringkasan biodata (opsional, 1 baris = Label: Isi)", "Brief biodata (optional, 1 line = Label: Value)"],
+  body: ["Paragraf inti / motivasi", "Main body"],
+  highlights: ["Poin keunggulan (opsional, 1 baris = 1 poin)", "Key highlights (optional, 1 line = 1 bullet)"],
+  attachments: ["Daftar berkas lampiran (opsional, 1 baris = 1 berkas)", "Attachment checklist (optional, 1 per line)"],
+  closing: ["Paragraf penutup", "Closing paragraph"],
+  signature: ["Nama tanda tangan", "Signature name"],
 } as const;
 export const documentData = z.object({
   title: short.min(1),
@@ -271,12 +329,19 @@ export const documentData = z.object({
   language: locale,
   needsTranslation: z.boolean(),
   font: safeDraftFont,
-  fontSize: z.number().int().min(9).max(12).optional(),
+  fontSize: z.number().int().min(8).max(12).optional(),
+  density: z.enum(cvDensities).optional(),
   template,
   profile,
   letter: z.object({
     recipient: short,
     company: short,
+    subject: short.optional(),
+    attachmentCount: short.optional(),
+    cityDate: short.optional(),
+    biodata: long.optional(),
+    highlights: long.optional(),
+    attachments: long.optional(),
     opening: long,
     body: long,
     closing: long,
@@ -292,10 +357,10 @@ export function resolveDocumentFontId(
   }
   const tplFont = data.template?.settings?.font;
   if (tplFont === "serif") return "georgia";
-  if (tplFont === "sans" || !tplFont) return "arial";
+  if (tplFont === "sans" || !tplFont) return "inter";
   return (cvFontIds as readonly string[]).includes(tplFont)
     ? (tplFont as CvFontId)
-    : "arial";
+    : "inter";
 }
 export function resolveDocumentFontSize(
   data: Pick<DocumentData, "fontSize" | "template">,
@@ -322,11 +387,18 @@ export function newDraft(
     kind,
     language,
     needsTranslation: false,
+    density: "normal",
     template: defaultTemplates[0],
     profile: structuredClone(source),
     letter: {
       recipient: "",
       company: "",
+      subject: "",
+      attachmentCount: "",
+      cityDate: "",
+      biodata: "",
+      highlights: "",
+      attachments: "",
       opening: "",
       body: "",
       closing: "",
@@ -487,39 +559,55 @@ export type OwnerCvData = {
 export const sample = newDraft("cv", "id", {
   ...blankProfile,
   name: "Nadia Pratama",
+  headline: "PRODUCT DESIGNER | UI/UX RESEARCHER",
   email: "nadia@example.com",
-  location: "Surabaya, Indonesia",
+  phone: "081234567890",
+  location: "Surabaya, Jawa Timur",
   items: {
     summary: [
       {
         ...emptyItem,
-        body: "Desainer produk yang merancang antarmuka untuk layanan pendidikan dan usaha kecil.",
+        body: "Desainer produk yang merancang antarmuka untuk **layanan pendidikan** dan **UMKM**, berpengalaman melakukan riset pengguna dan membangun sistem desain modular.",
       },
     ],
     experience: [
       {
         ...emptyItem,
         title: "Product Design Intern",
-        detail: "Studio Reka · 2025-2026",
-        body: "Merancang alur pendaftaran dan menguji prototipe bersama enam pengguna.",
+        organization: "Studio Reka",
+        detail: "2025 - 2026",
+        body: "Merancang ulang alur pendaftaran bagi **1.200+ pengguna** baru dan memangkas waktu onboarding sebesar **28%**.\nMenguji prototipe interaktif bersama **6 pengguna** dan menyusun **18 komponen** UI standar di Figma.",
       },
     ],
     education: [
       {
         ...emptyItem,
-        title: "S1 Desain Komunikasi Visual",
-        detail: "Universitas Contoh · 2022-2026",
+        title: "Universitas Contoh",
+        organization: "S1 Desain Komunikasi Visual | **IPK 3.78/4.00**",
+        detail: "2022 - 2026",
       },
     ],
     projects: [
       {
         ...emptyItem,
         title: "Kelas Sore",
-        detail: "Studi kasus desain",
-        body: "Membuat prototipe pemesanan kelas dengan Figma.",
+        organization: "Studi Kasus Aplikasi Pemesanan Kelas",
+        detail: "2025",
+        body: "Membuat prototipe pemesanan kelas mencakup **8 alur layar** utama dengan Figma.",
       },
     ],
-    skills: [{ ...emptyItem, title: "Figma · Riset pengguna · Prototyping" }],
+    skills: [
+      {
+        ...emptyItem,
+        title: "Desain & Riset",
+        body: "Figma, Design System, Wireframing, Riset Pengguna, Usability Testing, Prototyping",
+      },
+      {
+        ...emptyItem,
+        title: "Tools & Bahasa",
+        body: "Notion, Maze, Miro | Bahasa Indonesia (Aktif), Bahasa Inggris (Menengah)",
+      },
+    ],
   },
 });
 sample.target = "Product Designer";

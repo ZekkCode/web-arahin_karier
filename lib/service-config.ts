@@ -30,6 +30,7 @@ export const CAREER_SERVICE_PACKAGES: readonly CareerServiceSpec[] = [
     product: "cv",
     name: ["CV PDF", "CV PDF"],
     defaultPrice: 10000,
+    isStartingPrice: true,
     deliverable: [
       "1 file CV ATS format PDF A4 siap kirim",
       "1 ATS-ready A4 CV PDF ready to send",
@@ -61,6 +62,7 @@ export const CAREER_SERVICE_PACKAGES: readonly CareerServiceSpec[] = [
     product: "review",
     name: ["Review & Bedah CV ATS", "ATS CV Review & Audit"],
     defaultPrice: 10000,
+    isStartingPrice: true,
     deliverable: [
       "Audit tertulis poin lemah CV, struktur ATS, dan daftar perbaikan",
       "Written audit of weak bullet points, ATS layout, and action items",

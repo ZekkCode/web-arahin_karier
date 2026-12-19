@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { tr, word, type Locale } from "@/lib/model";
 import { WhatsAppIcon } from "./common";
 import {
@@ -76,8 +76,6 @@ export function WhatsAppOrderModal({
     docLang,
     lang,
   );
-  const useGreenPortfolio =
-    selectedProduct === "bundle" || selectedProduct === "linkedin";
 
   return (
     <div
@@ -95,12 +93,12 @@ export function WhatsAppOrderModal({
         <div className="modal-head">
           <div>
             <h2 id="wa-modal-title">
-              {t("Pesan jasa CV lewat WhatsApp", "Order CV service via WhatsApp")}
+              {t("Pesan jasa lewat WhatsApp", "Order via WhatsApp")}
             </h2>
             <p className="muted">
               {t(
-                "Pilih layanan Arahin Karier dan bahasa dokumen tanpa perlu login. Pesan disiapkan otomatis agar bisa kamu tinjau dulu di WhatsApp.",
-                "Choose a Arahin Karier service and language with no login needed. Your draft opens in WhatsApp for review before sending.",
+                "Tanpa login. Pesan otomatis disiapkan untuk kamu tinjau dulu di WhatsApp.",
+                "No login needed. Your draft opens in WhatsApp to review before sending.",
               )}
             </p>
           </div>
@@ -109,51 +107,16 @@ export function WhatsAppOrderModal({
             type="button"
             className="outline modal-close-btn"
             onClick={onClose}
+            aria-label={t("Tutup", "Close")}
           >
-            <X className="line-icon" size={16} strokeWidth={2} aria-hidden="true" />
-            {t("Tutup", "Close")}
+            <X className="line-icon" size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{t("Tutup", "Close")}</span>
           </button>
         </div>
 
         <div className="modal-body" data-lenis-prevent>
-          <div className="wa-presenter-card">
-            <div className="wa-presenter-thumb">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  useGreenPortfolio
-                    ? "/assets/zakaria-service-green.webp"
-                    : "/assets/person-siap-kerja-half.webp"
-                }
-                alt={
-                  useGreenPortfolio
-                    ? t(
-                        "Zakaria memegang map hijau berisi CV dan surat lamaran A4",
-                        "Zakaria holding an emerald folder with A4 CV and cover letter sheets",
-                      )
-                    : t(
-                        "Zakaria memegang berkas CV ATS siap kirim",
-                        "Zakaria holding a ready-to-send ATS CV folder",
-                      )
-                }
-                className={
-                  useGreenPortfolio
-                    ? "wa-presenter-img is-bundle"
-                    : "wa-presenter-img is-cv"
-                }
-              />
-            </div>
-            <div className="wa-presenter-copy">
-              <span className="wa-presenter-kicker">
-                {t("Disusun oleh Zakaria", "Prepared by Zakaria")}
-              </span>
-              <strong>{word(lang, activeSpec.name)}</strong>
-              <p className="muted">{word(lang, activeSpec.deliverable)}</p>
-            </div>
-          </div>
-
           <div className="wa-section">
-            <p className="wa-label">{t("1. Pilih paket", "1. Choose package")}</p>
+            <p className="wa-label">{t("Pilih paket", "Choose package")}</p>
             <div
               className="wa-pkg-grid"
               role="group"
@@ -184,36 +147,18 @@ export function WhatsAppOrderModal({
                       <span className="pkg-choice-price">{priceText}</span>
                     </span>
                     <span className="pkg-choice-desc">
-                      <Check
-                        className="line-icon"
-                        size={14}
-                        strokeWidth={2.2}
-                        aria-hidden="true"
-                      />
-                      <span>{word(lang, pkg.deliverable)}</span>
-                    </span>
-                    <span className="pkg-choice-term">
-                      {t(
-                        "Satu kali pengerjaan, tanpa revisi.",
-                        "One-time service, no revisions.",
-                      )}
+                      {word(lang, pkg.deliverable)}
                     </span>
                   </button>
                 );
               })}
             </div>
-            {serviceConfig.estimate && (
-              <p className="service-estimate">
-                {t("Estimasi pengerjaan:", "Estimated turnaround:")}{" "}
-                {serviceConfig.estimate}
-              </p>
-            )}
           </div>
 
-          <div className="wa-section">
-            <p className="wa-label">
-              {t("2. Bahasa dokumen", "2. Document language")}
-            </p>
+          <div className="wa-inline-bar">
+            <span className="wa-label">
+              {t("Bahasa dokumen", "Document language")}
+            </span>
             <div
               className="wa-lang-row"
               role="group"
@@ -248,52 +193,21 @@ export function WhatsAppOrderModal({
             </div>
           </div>
 
-          <div className="wa-summary-card">
-            <p className="summary-brief-label">
-              {t("Ringkasan pilihan", "Order summary")}
-            </p>
-            <dl className="wa-summary-rows">
-              <div>
-                <dt>{t("Paket", "Package")}</dt>
-                <dd>{word(lang, activeSpec.name)}</dd>
-              </div>
-              <div>
-                <dt>{t("Harga", "Price")}</dt>
-                <dd>{activePrice}</dd>
-              </div>
-              <div>
-                <dt>{t("Bahasa dokumen", "Document language")}</dt>
-                <dd>{docLang === "id" ? "Indonesia" : "English"}</dd>
-              </div>
-              <div>
-                <dt>{t("Ketentuan", "Terms")}</dt>
-                <dd>
-                  {t(
-                    "Satu kali pengerjaan, tanpa revisi",
-                    "One-time service, no revisions",
-                  )}
-                </dd>
-              </div>
-            </dl>
+          <details className="wa-draft-details">
+            <summary>
+              {t("Pratinjau pesan WhatsApp", "Preview WhatsApp message")}
+              {serviceConfig.estimate ? ` · ${serviceConfig.estimate}` : ""}
+            </summary>
             <div className="wa-draft-preview">
-              <p className="wa-draft-label">
-                {t("Draf pesan WhatsApp", "WhatsApp message draft")}
-              </p>
               <p className="plain-text">{draftMessage}</p>
             </div>
-            <p className="muted wa-review-note">
-              {t(
-                "Kamu bisa meninjau, mengedit, dan mengirim sendiri pesan tersebut di WhatsApp.",
-                "You can review, edit, and send the message yourself inside WhatsApp.",
-              )}
-            </p>
-          </div>
+          </details>
 
           {chatOpened && (
             <p className="notice" role="status">
               {t(
-                "Tab WhatsApp sudah dibuka. Kirim pesan langsung di WhatsApp agar admin bisa membalas detail data dan pengerjaan.",
-                "WhatsApp opened in a new tab. Send the message directly in WhatsApp so the admin can reply with next steps.",
+                "Tab WhatsApp sudah dibuka. Kirim pesan langsung agar admin bisa membalas detail pengerjaan.",
+                "WhatsApp opened in a new tab. Send the message so the admin can confirm details.",
               )}
             </p>
           )}
@@ -301,11 +215,13 @@ export function WhatsAppOrderModal({
 
         <div className="modal-foot">
           <div className="modal-foot-meta">
-            <strong className="price-figure">{activePrice}</strong>
+            <strong className="price-figure">
+              {word(lang, activeSpec.name)} · {activePrice}
+            </strong>
             <span className="sample-modal-term">
               {t(
-                "Satu kali pengerjaan, tanpa revisi.",
-                "One-time service, no revisions.",
+                "Harga final dikonfirmasi di WhatsApp · Satu kali pengerjaan.",
+                "Final rate confirmed on WhatsApp · One-time service.",
               )}
             </span>
           </div>
@@ -315,7 +231,7 @@ export function WhatsAppOrderModal({
               className="button outline"
               onClick={onClose}
             >
-              {t("Isi Form Lengkap (A-N)", "Fill Full Form (A-N)")}
+              {t("Isi Form (A-N)", "Fill Form (A-N)")}
             </Link>
             <a
               href={whatsappUrl}
@@ -324,11 +240,11 @@ export function WhatsAppOrderModal({
               className="button btn-tactile wa-launch-btn"
               onClick={() => setChatOpened(true)}
             >
-              <WhatsAppIcon size={18} brand={false} />
-              {t("Lanjut ke WhatsApp", "Continue to WhatsApp")}
+              <WhatsAppIcon size={16} brand={false} />
+              {t("Lanjut ke WhatsApp", "Open WhatsApp")}
               <ExternalLink
                 className="line-icon"
-                size={15}
+                size={14}
                 strokeWidth={1.85}
                 aria-hidden="true"
               />

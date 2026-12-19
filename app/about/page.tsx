@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowUpRight, FileCheck2, Shield, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { tr } from "@/lib/model";
 import { configured, sessionClient } from "@/lib/server";
@@ -46,34 +46,34 @@ export default async function AboutPage() {
         <div className="landing-inner">
           <div className="about-pillars-flat">
             <div className="about-pillar-item">
-              <FileCheck2 size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Satu Kolom ATS", "Single-Column ATS")}</h2>
+              <span className="about-pillar-num">01</span>
+              <h2>{t("Format satu kolom ATS", "Single-column ATS")}</h2>
               <p className="muted">
                 {t(
-                  "Format A4 satu kolom dengan font standar agar mudah dibaca HRD.",
-                  "Single-column A4 format with standard fonts recruiters read fast.",
+                  "Tata letak A4 bersih dengan font standar agar sistem ATS dan HRD membaca isi CV dalam hitungan detik.",
+                  "Clean single-column A4 layout with standard fonts that ATS and recruiters scan in seconds.",
                 )}
               </p>
             </div>
 
             <div className="about-pillar-item">
-              <Sparkles size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Fakta Asli", "Real Experience Only")}</h2>
+              <span className="about-pillar-num">02</span>
+              <h2>{t("Berbasis fakta asli", "Grounded in real work")}</h2>
               <p className="muted">
                 {t(
-                  "Kami merapikan pengalaman nyatamu, bukan mengarang pencapaian.",
-                  "We sharpen your actual work without inventing credentials.",
+                  "Semua poin disusun dari pengalaman nyatamu, tanpa mengarang jabatan atau angka palsu.",
+                  "Every bullet reflects your real experience, with zero fabricated metrics or titles.",
                 )}
               </p>
             </div>
 
             <div className="about-pillar-item">
-              <Shield size={20} strokeWidth={2} aria-hidden="true" />
-              <h2>{t("Harga Jelas", "Clear Pricing")}</h2>
+              <span className="about-pillar-num">03</span>
+              <h2>{t("Tarif transparan", "Clear pricing")}</h2>
               <p className="muted">
                 {t(
-                  "Harga tampil di depan. Data akun terpisah dan bayar lewat Midtrans atau transfer.",
-                  "Upfront prices, private accounts, and Midtrans or bank transfer.",
+                  "Editor CV gratis 2 ekspor PDF. Jasa pengerjaan mulai Rp10.000 dengan konfirmasi di awal.",
+                  "Free CV editor with 2 PDF exports. Done-for-you service starts from Rp10,000 confirmed upfront.",
                 )}
               </p>
             </div>

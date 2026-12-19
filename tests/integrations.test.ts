@@ -360,7 +360,7 @@ test("service-config centralizes WhatsApp number, prices, and encoded order draf
 
   assert.equal(
     formatServicePackagePrice("cv", DEFAULT_SERVICE_CONFIG, "id"),
-    "Rp10.000",
+    "mulai Rp10.000",
   );
   assert.equal(
     formatServicePackagePrice("bundle", DEFAULT_SERVICE_CONFIG, "id"),

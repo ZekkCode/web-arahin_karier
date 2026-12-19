@@ -240,7 +240,7 @@ export function PricingPageClient({
                 </ul>
 
                 <Link
-                  href={signedIn ? "/" : "/register"}
+                  href={signedIn ? "/?view=documents" : "/register"}
                   className="button outline pricing-cta-btn"
                 >
                   <FileText size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -461,7 +461,7 @@ export function PricingPageClient({
                     )}
                     <p className="pricing-price-line">
                       <strong className="pricing-amount">
-                        {svc.is_starting_price ? t("mulai ", "from ") : ""}
+                        {t("Mulai ", "From ")}
                         {formatRupiahCompact(svc.price, lang)}
                       </strong>
                     </p>

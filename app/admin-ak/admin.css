@@ -3,9 +3,10 @@
 .admin-shell {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 214px minmax(0, 1fr);
-  background: #fafafa;
+  grid-template-columns: 196px minmax(0, 1fr);
+  background: #f8fafc;
   color: #0a0a0a;
+  font-size: 0.86rem;
 }
 
 .admin-sidebar {
@@ -15,10 +16,10 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 0.8rem;
+  gap: 0.85rem;
+  padding: 0.85rem 0.68rem;
   background: #ffffff;
-  border-right: 1px solid #e2e8e4;
+  border-right: 1px solid #e2e8f0;
   overflow-y: auto;
 }
 
@@ -129,8 +130,8 @@
 
 .admin-main input:not([type="checkbox"]):not([type="radio"]),
 .admin-main select {
-  min-height: 38px;
-  padding: 0.42rem 0.72rem;
+  min-height: 35px;
+  padding: 0.34rem 0.64rem;
 }
 
 .admin-main select {

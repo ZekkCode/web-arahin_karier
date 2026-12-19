@@ -110,11 +110,11 @@ type View =
   | "impact"
   | "settings";
 const views = {
-  docs: ["Dokumen", "Documents"],
-  bank: ["Bank profil", "Profile bank"],
-  tracker: ["Pelacak lamaran", "Application tracker"],
-  orders: ["Pesanan", "Orders"],
-  impact: ["Catatan bantuan", "Service impact"],
+  docs: ["CV & Surat", "CV & Letters"],
+  bank: ["Data Profil", "Profile Data"],
+  tracker: ["Lamaran", "Applications"],
+  orders: ["Pesanan Jasa", "Service Orders"],
+  impact: ["Catatan Dampak", "Service Impact"],
   settings: ["Pengaturan", "Settings"],
 } as const;
 
@@ -884,54 +884,25 @@ function Documents({
             <div className="ws-onboard-head">
               <strong>
                 {t(
-                  "Baru pertama bikin CV sendiri? Ikuti 3 langkah singkat ini:",
-                  "First time building your own CV? Follow these 3 quick steps:",
+                  "Belum ada draf CV atau surat lamaran.",
+                  "No CV or cover letter drafts yet.",
                 )}
               </strong>
               <p className="muted">
                 {t(
-                  "Akunmu sudah dapat 2 ekspor PDF A4 gratis tanpa watermark.",
-                  "Your account includes 2 free watermark-free A4 PDF exports.",
+                  "Buat sendiri gratis (dapat 2 ekspor PDF A4 tanpa watermark) atau serahkan ke tim Arahin Karier.",
+                  "Build your own for free (2 watermark-free A4 exports) or let our team craft it for you.",
                 )}
               </p>
             </div>
-            <ol className="ws-onboard-steps">
-              <li>
-                <strong>{t("1. Buat draf CV", "1. Create a CV draft")}</strong>
-                <span>
-                  {t(
-                    "Klik Buat CV di bawah, lalu isi Biodata, Pengalaman (mode poin 2+1), Pendidikan, dan Keahlian.",
-                    "Click New CV below, then fill Biodata, Experience (2+1 bullets), Education, and Skills.",
-                  )}
-                </span>
-              </li>
-              <li>
-                <strong>{t("2. Cek Pratinjau A4 & Skor ATS", "2. Check A4 Preview & ATS Score")}</strong>
-                <span>
-                  {t(
-                    "Tampilan kertas A4 dan Skor ATS di kanan otomatis terbarui setiap kamu mengetik.",
-                    "Your A4 layout and ATS Score on the right update live as you type.",
-                  )}
-                </span>
-              </li>
-              <li>
-                <strong>{t("3. Unduh PDF Siap Kirim HRD", "3. Export Ready-to-Send PDF")}</strong>
-                <span>
-                  {t(
-                    "Klik Ekspor PDF di pojok kanan atas editor untuk menyimpan file A4 ramah mesin ATS.",
-                    "Click Export PDF at the top right of the editor to save a clean ATS-friendly A4 file.",
-                  )}
-                </span>
-              </li>
-            </ol>
             <div className="action-row ws-onboard-actions">
               <button type="button" onClick={() => create("cv")}>
-                {t("Buat CV Gratis Sekarang", "Create Free CV Now")}
+                {t("Buat CV Gratis", "Create Free CV")}
               </button>
               <Link href="/order-form" className="button outline">
                 {t(
-                  "Atau Minta Dibuatkan Tim (Mulai Rp10rb)",
-                  "Or Let Our Team Write It (From Rp10k)",
+                  "Pesan Jasa Tim (Mulai Rp10rb)",
+                  "Order Team Service (From Rp10k)",
                 )}
               </Link>
             </div>
@@ -1834,58 +1805,82 @@ export function App({
                   {t("Mode Demo Lokal (useState)", "Local Demo Mode (useState)")}
                 </div>
               )}
-              <nav aria-label={t("Ruang kerja", "Workspace")}>
-                {(Object.keys(views) as (keyof typeof views)[])
-                  .filter(
-                    (key) =>
-                      (key !== "settings" && key !== "impact") || data.owner,
-                  )
-                  .map((key) => {
-                    const Icon =
-                      key === "docs"
-                        ? FileText
-                        : key === "bank"
-                          ? UserCircle2
-                          : key === "tracker"
-                            ? Briefcase
-                            : key === "orders"
-                              ? ShoppingBag
-                              : key === "impact"
-                                ? Award
-                                : SettingsIcon;
-                    return (
-                      <button
-                        type="button"
-                        key={key}
-                        className={
-                          view === key || (key === "docs" && view === "editor")
-                            ? "nav-current"
-                            : ""
-                        }
-                        aria-current={view === key ? "page" : undefined}
-                        onClick={() => void navigate(key)}
-                      >
-                        <Icon size={16} strokeWidth={2} aria-hidden="true" />
-                        <span>{word(lang, views[key])}</span>
-                      </button>
-                    );
-                  })}
+              <nav aria-label={t("CV dan lamaran", "CV and applications")}>
+                <p className="sidebar-heading">
+                  {t("CV & Lamaran", "CV & Jobs")}
+                </p>
+                {(["docs", "bank", "tracker"] as const).map((key) => {
+                  const Icon =
+                    key === "docs"
+                      ? FileText
+                      : key === "bank"
+                        ? UserCircle2
+                        : Briefcase;
+                  return (
+                    <button
+                      type="button"
+                      key={key}
+                      className={
+                        view === key || (key === "docs" && view === "editor")
+                          ? "nav-current"
+                          : ""
+                      }
+                      aria-current={view === key ? "page" : undefined}
+                      onClick={() => void navigate(key)}
+                    >
+                      <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                      <span>{word(lang, views[key])}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <nav aria-label={t("Layanan dan paket", "Services and plans")}>
+                <p className="sidebar-heading">
+                  {t("Layanan", "Services")}
+                </p>
+                <button
+                  type="button"
+                  className={view === "orders" ? "nav-current" : ""}
+                  aria-current={view === "orders" ? "page" : undefined}
+                  onClick={() => void navigate("orders")}
+                >
+                  <ShoppingBag size={15} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{word(lang, views.orders)}</span>
+                </button>
                 <Link href="/billing" prefetch={false} className="sidebar-nav-link">
-                  <CreditCard size={16} strokeWidth={2} aria-hidden="true" />
-                  <span>{t("Billing & Paket", "Billing & Plans")}</span>
+                  <CreditCard size={15} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Kuota & Paket", "Quota & Plans")}</span>
                 </Link>
               </nav>
               {data.owner && (
                 <nav aria-label="Admin">
                   <p className="sidebar-heading">Admin</p>
                   <Link href="/admin-ak" prefetch={false} className="sidebar-nav-link">
-                    <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
+                    <ShieldCheck size={15} strokeWidth={1.9} aria-hidden="true" />
                     <span>{t("Panel Admin", "Admin Panel")}</span>
                   </Link>
                   <Link href="/admin-ak/cv" prefetch={false} className="sidebar-nav-link">
-                    <FileText size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>{t("CV Saya", "My CV")}</span>
+                    <FileText size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{t("CV Pribadi", "My CV")}</span>
                   </Link>
+                  <button
+                    type="button"
+                    className={view === "impact" ? "nav-current" : ""}
+                    aria-current={view === "impact" ? "page" : undefined}
+                    onClick={() => void navigate("impact")}
+                  >
+                    <Award size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{word(lang, views.impact)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={view === "settings" ? "nav-current" : ""}
+                    aria-current={view === "settings" ? "page" : undefined}
+                    onClick={() => void navigate("settings")}
+                  >
+                    <SettingsIcon size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{word(lang, views.settings)}</span>
+                  </button>
                 </nav>
               )}
             </div>

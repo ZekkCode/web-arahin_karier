@@ -10,10 +10,18 @@ import { configured, sessionClient } from "@/lib/server";
 import { siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Contoh CV ATS Siap Pakai per Posisi",
+  title: "12 Contoh CV ATS Siap Pakai per Posisi",
   description:
-    "Kumpulan contoh CV ATS satu kolom untuk Fresh Graduate Admin, Frontend Developer, Magang BUMN, Customer Service, Digital Marketing, dan Beasiswa LPDP.",
+    "Kumpulan 12 contoh CV ATS satu kolom untuk Admin, Frontend Developer, Magang BUMN, Driver, Accounting, Data Analyst, Kasir, Operator Produksi, UI/UX, Marketing, CS, dan LPDP.",
   path: "/contoh-cv",
+  keywords: [
+    "contoh cv ats",
+    "contoh cv fresh graduate",
+    "contoh cv driver sim b1",
+    "contoh cv operator produksi",
+    "contoh cv accounting finance",
+    "contoh cv data analyst",
+  ],
 });
 
 export default async function CvExamplesIndexPage() {

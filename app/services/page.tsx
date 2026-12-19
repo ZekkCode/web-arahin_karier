@@ -8,7 +8,12 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { buildPageMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildPageMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -16,6 +21,13 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     "Pesan Jasa CV ATS, paket Surat Lamaran, Review CV, atau Rebranding LinkedIn mulai Rp10.000. Estimasi 1-2 hari kerja dengan kode lacak.",
   path: "/services",
+  keywords: [
+    "jasa buat cv ats",
+    "jasa bikin cv dan surat lamaran",
+    "jasa review cv",
+    "jasa rebranding linkedin",
+    "arahin karier",
+  ],
 });
 
 export default async function ServicesPage() {
@@ -35,21 +47,20 @@ export default async function ServicesPage() {
   }
 
   const publishedServices = cms.services.filter((s) => s.published);
+  const publishedFaqs = cms.faqs.filter((f) => f.published);
+  const faqNode = buildFaqJsonLd(
+    publishedFaqs.slice(0, 6).map((f) => ({
+      question: lang === "en" ? f.question_en : f.question_id,
+      answer: lang === "en" ? f.answer_en : f.answer_id,
+    })),
+  );
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: siteName, item: siteUrl },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: lang === "en" ? "CV Services" : "Jasa CV",
-            item: `${siteUrl}/services`,
-          },
-        ],
-      },
+      buildBreadcrumbJsonLd([
+        { name: siteName, path: "/" },
+        { name: lang === "en" ? "CV Services" : "Jasa CV", path: "/services" },
+      ]),
       {
         "@type": "Service",
         name: lang === "en" ? "ATS CV & LinkedIn Career Services" : "Jasa CV ATS & LinkedIn Arahin Karier",
@@ -70,6 +81,7 @@ export default async function ServicesPage() {
           })),
         },
       },
+      ...(faqNode ? [faqNode] : []),
     ],
   };
 
@@ -78,7 +90,7 @@ export default async function ServicesPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(structuredData),
         }}
       />
       <ServicesPageClient
@@ -88,7 +100,7 @@ export default async function ServicesPage() {
         initialServices={cms.services}
         serviceConfig={serviceConfig}
         testimonials={cms.testimonials}
-        faqs={cms.faqs.filter((f) => f.published)}
+        faqs={publishedFaqs}
       />
     </>
   );

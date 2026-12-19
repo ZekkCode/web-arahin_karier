@@ -10,7 +10,12 @@ import {
   publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
-import { buildPageMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildPageMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -18,6 +23,13 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     "Bandingkan paket gratis 2 ekspor PDF, Editor Pro Mingguan dan Bulanan, serta 4 paket Jasa CV mulai Rp10.000 dengan kode voucher.",
   path: "/pricing",
+  keywords: [
+    "harga jasa cv ats",
+    "buat cv ats gratis",
+    "jasa pembuatan cv murah",
+    "paket cv surat lamaran",
+    "arahin karier",
+  ],
 });
 
 export default async function PricingPage() {
@@ -41,17 +53,45 @@ export default async function PricingPage() {
     signedIn = Boolean(user);
   }
 
+  const publishedFaqs = cms.faqs.filter((f) => f.published);
+  const faqNode = buildFaqJsonLd(
+    publishedFaqs.slice(0, 6).map((f) => ({
+      question: lang === "en" ? f.question_en : f.question_id,
+      answer: lang === "en" ? f.answer_en : f.answer_id,
+    })),
+  );
+
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: siteName, item: siteUrl },
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: siteName, path: "/" },
+        { name: lang === "en" ? "Pricing" : "Harga", path: "/pricing" },
+      ]),
       {
-        "@type": "ListItem",
-        position: 2,
-        name: lang === "en" ? "Pricing" : "Harga",
-        item: `${siteUrl}/pricing`,
+        "@type": "SoftwareApplication",
+        name: `${siteName} CV Builder`,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        url: `${siteUrl}/pricing`,
+        offers: [
+          {
+            "@type": "Offer",
+            name: lang === "en" ? "Free Tier" : "Gratis",
+            priceCurrency: "IDR",
+            price: "0",
+          },
+          ...plans
+            .filter((p) => p.price !== null)
+            .map((p) => ({
+              "@type": "Offer",
+              name: p.code === "weekly" ? "Pro Mingguan" : "Pro Bulanan",
+              priceCurrency: "IDR",
+              price: String(p.price),
+            })),
+        ],
       },
+      ...(faqNode ? [faqNode] : []),
     ],
   };
 
@@ -59,9 +99,7 @@ export default async function PricingPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
-        }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <PricingPageClient
         initialLang={lang}
@@ -71,7 +109,7 @@ export default async function PricingPage() {
         initialServices={cms.services}
         initialVouchers={vouchers}
         serviceConfig={serviceConfig}
-        faqs={cms.faqs.filter((f) => f.published)}
+        faqs={publishedFaqs}
       />
     </>
   );

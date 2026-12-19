@@ -5,7 +5,12 @@ import { ArrowUpRight } from "lucide-react";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { tr } from "@/lib/model";
 import { configured, sessionClient } from "@/lib/server";
-import { buildPageMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildPageMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
+import { siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Tentang Arahin Karier",
@@ -28,8 +33,33 @@ export default async function AboutPage() {
     signedIn = Boolean(user);
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: siteName, path: "/" },
+        { name: lang === "en" ? "About" : "Tentang", path: "/about" },
+      ]),
+      {
+        "@type": "AboutPage",
+        name: `${lang === "en" ? "About" : "Tentang"} ${siteName}`,
+        url: `${siteUrl}/about`,
+        mainEntity: {
+          "@id": `${siteUrl}/#organization`,
+          "@type": "Organization",
+          name: siteName,
+          url: siteUrl,
+        },
+      },
+    ],
+  };
+
   return (
     <PublicPageShell initialLang={lang} signedIn={signedIn} activeNav="about">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+      />
       <section className="subpage-hero">
         <div className="landing-inner">
           <h1>{t("Tentang Arahin Karier", "About Arahin Karier")}</h1>

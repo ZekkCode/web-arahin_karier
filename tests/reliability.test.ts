@@ -11,6 +11,14 @@ import {
   setIdempotentResponse,
 } from "../lib/idempotency";
 import { renderPaper } from "../lib/paper";
+import {
+  buildSitemapIndexXml,
+  buildUrlSetXml,
+  getCorePagesSitemapEntries,
+  getCvExamplesSitemapEntries,
+  getLegalSitemapEntries,
+  SITEMAP_BRANCHES,
+} from "../lib/sitemaps";
 
 test("Circuit breaker transitions closed -> open -> half_open -> closed cleanly", async () => {
   const breaker = createCircuitBreaker({
@@ -137,8 +145,8 @@ test("Startup reliability guards: proxy SEO exclusions, Redis webhook limiter, V
   }
 });
 
-test("Programmatic SEO /contoh-cv examples render valid A4 previews with zero em-dash/en-dash", () => {
-  assert.ok(CV_ROLE_EXAMPLES.length >= 6, "Must ship at least 6 role CV examples");
+test("Programmatic SEO /contoh-cv examples (12 roles) render valid A4 previews with zero em-dash/en-dash", () => {
+  assert.ok(CV_ROLE_EXAMPLES.length >= 12, "Must ship at least 12 role CV examples");
   const slugs = new Set<string>();
   for (const ex of CV_ROLE_EXAMPLES) {
     assert.ok(!slugs.has(ex.slug), `Duplicate slug: ${ex.slug}`);
@@ -201,4 +209,30 @@ test("Cloudflare Turnstile protects initial entry gate and every public form sub
       `${parts.join("/")} must set httpOnly: true on JWT cookies`,
     );
   }
+});
+
+test("Branched XML sitemap index (/sitemap.xml -> 3 child sitemaps) is valid, complete, and excludes private routes", () => {
+  const indexXml = buildSitemapIndexXml("2026-12-19");
+  assert.match(indexXml, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  for (const branch of SITEMAP_BRANCHES) {
+    assert.ok(indexXml.includes(branch.path), `Index missing branch ${branch.path}`);
+  }
+
+  const pagesXml = buildUrlSetXml(getCorePagesSitemapEntries("2026-12-19"));
+  const cvXml = buildUrlSetXml(getCvExamplesSitemapEntries("2026-12-19"));
+  const legalXml = buildUrlSetXml(getLegalSitemapEntries("2026-12-19"));
+
+  for (const xml of [pagesXml, cvXml, legalXml]) {
+    assert.match(xml, /<urlset /);
+    for (const forbidden of ["/admin-ak", "/api/", "/login", "/register", "/billing"]) {
+      assert.equal(xml.includes(forbidden), false, `Sitemap must not expose ${forbidden}`);
+    }
+  }
+  assert.ok(pagesXml.includes("xmlns:image="), "Core pages sitemap should include image sitemap namespace");
+  assert.ok(cvXml.includes("/contoh-cv/driver-operasional-logistik"), "CV sitemap missing new role slugs");
+  assert.ok(cvXml.includes("/contoh-cv/ui-ux-product-designer"), "CV sitemap missing UI/UX role slug");
+  assert.ok(legalXml.includes("/privacy") && legalXml.includes("/terms") && legalXml.includes("/refund"));
+
+  const proxySrc = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
+  assert.ok(proxySrc.includes("sitemaps/"), "proxy.ts must exclude /sitemaps/* from middleware");
 });

@@ -754,6 +754,624 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
       },
     }),
   },
+  {
+    slug: "driver-operasional-logistik",
+    role: "Driver Operasional & Logistik (SIM B1/A)",
+    category: "Operasional & Logistik",
+    templateSlug: "classic",
+    seoTitle: "Contoh CV ATS Driver Operasional & Logistik SIM B1/A",
+    seoDescription:
+      "Contoh CV ATS rapi untuk Driver Operasional, Kurir Distribusi, dan Driver Truk SIM A/B1 lengkap dengan jenis armada, rute, surat jalan, dan K3.",
+    headline: "Contoh CV ATS Driver Operasional & Logistik (SIM A / B1)",
+    lead: "Format satu kolom tegas yang langsung menyorot jenis SIM aktif, penguasaan armada, ketepatan rute pengiriman, serta perawatan harian kendaraan.",
+    targetKeywords: [
+      "SIM A / SIM B1 Aktif",
+      "Distribusi & Logistik",
+      "Surat Jalan & Bongkar Muat",
+      "Penguasaan Rute",
+      "Perawatan Harian Armada",
+      "Keselamatan Berkendara (K3)",
+      "Armada Box / Niaga",
+      "Ketepatan Ritase",
+    ],
+    recruiterTips: [
+      {
+        title: "Tulis jenis SIM aktif tepat di header CV",
+        body: "HRD logistik langsung menyaring kepemilikan SIM A, B1, atau B2 Umum dalam 3 detik pertama. Taruh status SIM di baris kontak atas dan headline.",
+      },
+      {
+        title: "Sebutkan jenis kendaraan yang biasa dikemudikan",
+        body: "Jelaskan secara konkret apakah kamu terbiasa membawa mobil niaga, blind van, mobil box berpendingin, atau truk engkel/armroll.",
+      },
+      {
+        title: "Tonjolkan ketertiban surat jalan & zero accident",
+        body: "Cantumkan pengalaman bongkar muat, pengecekan oli/rem/ban harian, serta catatan pengiriman tepat waktu tanpa kendala keselamatan.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Apakah lulusan SMA/SMK atau Paket C bisa memakai format CV ATS ini?",
+        a: "Sangat bisa. Cukup cantumkan pendidikan terakhir, pengalaman mengemudi di tiap perusahaan, dan bagian Kemampuan & Lisensi yang rapi.",
+      },
+      {
+        q: "Perlukah mencantumkan foto formal pada CV Driver?",
+        a: "Untuk lamaran operasional dan perusahaan lokal di Indonesia, foto formal 3:4 latar polos sangat disarankan agar HRD cepat mengenali kandidat saat panggilan tes mengemudi.",
+      },
+      {
+        q: "Bagaimana jika pengalaman sebelumnya kerja serabutan atau kurir lepas?",
+        a: "Tetap cantumkan sebagai Kurir Pengantaran / Driver Freelance dengan menuliskan wilayah rute, rata-rata paket per hari, dan ketepatan waktu antar.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV Driver Operasional & Logistik",
+      target: "Driver Operasional & Logistik (SIM B1)",
+      templateSlug: "classic",
+      font: "inter",
+      profile: {
+        name: "Budi Santoso",
+        headline: "DRIVER OPERASIONAL & LOGISTIK (SIM B1)",
+        email: "budi.driver@contoh.id",
+        phone: "0812-3300-4455",
+        location: "Sidoarjo, Jawa Timur",
+        items: {
+          links: [
+            { title: "SIM B1 Aktif", detail: "", body: "", visible: true },
+          ],
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Pengemudi operasional pemegang **SIM B1** dengan **4 tahun pengalaman** di distribusi ritel dan logistik gudang area Jawa Timur. Terbiasa mengemudikan kendaraan niaga dan truk box secara aman, tertib surat jalan, serta teliti memeriksa kondisi harian armada.",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "Driver Distribusi",
+              organization: "PT Sentosa Logistik Nusantara",
+              detail: "Sidoarjo · 2023 - Sekarang",
+              body: "Mengantarkan muatan ritel ke **18-25 titik toko** per hari lintas Surabaya, Sidoarjo, dan Gresik dengan ketepatan jadwal **98%**.\nMemastikan kesesuaian jumlah barang sesuai surat jalan serta melaksanakan pengecekan harian oli, rem, dan tekanan ban.",
+              visible: true,
+            },
+            {
+              title: "Driver Operasional",
+              organization: "CV Maju Bersama",
+              detail: "Surabaya · 2021 - 2023",
+              body: "Menangani pengantaran unit barang konsumen dan dokumen perusahaan secara aman dengan catatan **nol kecelakaan kerja**.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "SMK Negeri 2 Sidoarjo",
+              organization: "Teknik Kendaraan Ringan Otomotif",
+              detail: "2018 - 2021",
+              body: "",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "Lisensi & Armada",
+              detail: "",
+              body: "**SIM B1 (Aktif)**, Kendaraan Niaga Ringan, Mobil Box, Truk Engkel",
+              visible: true,
+            },
+            {
+              title: "Operasional & K3",
+              detail: "",
+              body: "Navigasi Rute Jawa Timur, Google Maps, Surat Jalan, Bongkar Muat, Perawatan Harian Armada, K3 Berkendara",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  {
+    slug: "accounting-finance-staff",
+    role: "Staff Accounting & Finance",
+    category: "Keuangan & Akuntansi",
+    templateSlug: "classic",
+    seoTitle: "Contoh CV ATS Staff Accounting & Finance Indonesia",
+    seoDescription:
+      "Contoh CV ATS untuk Staff Accounting, Finance, dan Tax lengkap dengan keyword Accurate, jurnal akuntansi, rekonsiliasi bank, dan pelaporan pajak.",
+    headline: "Contoh CV ATS Staff Accounting & Finance",
+    lead: "Menonjolkan akurasi jurnal harian, rekonsiliasi bank, penguasaan software akuntansi (Accurate, Zahir, SAP), dan kepatuhan pelaporan pajak.",
+    targetKeywords: [
+      "Jurnal Umum & Buku Besar",
+      "Rekonsiliasi Bank",
+      "Laporan Keuangan (Neraca, Laba Rugi)",
+      "Accurate / Zahir / Jurnal.id",
+      "PPh 21 / PPh 23 / PPN (e-Faktur)",
+      "Account Payable & Receivable",
+      "Microsoft Excel (PivotTable, XLOOKUP)",
+      "Brevet Pajak A & B",
+    ],
+    recruiterTips: [
+      {
+        title: "Cantumkan volume transaksi dan ketepatan closing",
+        body: "HRD finance sangat menghargai bukti seperti menutup buku bulanan tepat H+3 atau mengelola rekonsiliasi 4 rekening bank operasional.",
+      },
+      {
+        title: "Sebutkan software akuntansi & modul pajak",
+        body: "Tulis jelas Accurate Online, SAP FI, e-Faktur, e-Bupot, serta sertifikasi Brevet A & B bila sudah dimiliki.",
+      },
+      {
+        title: "Gunakan struktur 2 kolom pada Kemampuan",
+        body: "Pisahkan Akuntansi & Pajak, Software Keuangan, dan Bahasa agar mudah dipindai mesin ATS perusahaan.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Apakah lulusan baru Akuntansi wajib punya Brevet Pajak di CV?",
+        a: "Tidak wajib, namun mencantumkan Brevet A & B atau proyek penyusunan laporan keuangan UMKM saat kuliah menjadi nilai tambah besar.",
+      },
+      {
+        q: "Bagaimana menulis pencapaian untuk posisi Finance yang pekerjaannya rutin?",
+        a: "Fokus pada kecepatan closing laporan bulanan, jumlah invoice/vendor yang dikelola, penurunan selisih kas, dan ketepatan pelaporan pajak.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV Staff Accounting & Finance",
+      target: "Staff Accounting & Finance",
+      templateSlug: "classic",
+      font: "inter",
+      profile: {
+        name: "Siti Rahmawati, S.Ak.",
+        headline: "ACCOUNTING & FINANCE STAFF",
+        email: "siti.akuntansi@contoh.id",
+        phone: "0813-4411-8899",
+        location: "Bekasi, Jawa Barat",
+        items: {
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Lulusan S1 Akuntansi dengan **2 tahun pengalaman** mengelola jurnal transaksi harian, rekonsiliasi bank, account payable/receivable, serta pelaporan **PPN & PPh 21/23**. Mahir mengoperasikan **Accurate Online** dan Microsoft Excel untuk closing laporan bulanan tepat waktu.",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "Accounting & Finance Staff",
+              organization: "PT Prima Distribusi Sejahtera",
+              detail: "Bekasi · Jan 2024 - Sekarang",
+              body: "Mencatat **300+ transaksi jurnal** bulanan dan melakukan rekonsiliasi **4 rekening bank** dengan tingkat selisih **0%**.\nMenyusun laporan laba rugi bulanan tepat **H+3** serta menyiapkan pelaporan **e-Faktur PPN** dan **e-Bupot PPh 23** tanpa keterlambatan.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "Universitas Negeri Jakarta",
+              organization: "S1 Akuntansi | **IPK 3.76/4.00**",
+              detail: "2019 - 2023",
+              body: "",
+              visible: true,
+            },
+          ],
+          certificates: [
+            {
+              title: "Brevet Pajak A & B Terpadu",
+              organization: "Ikatan Akuntan Indonesia (IAI)",
+              detail: "2024",
+              body: "",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "Akuntansi & Pajak",
+              detail: "",
+              body: "Jurnal Umum, Rekonsiliasi Bank, AP/AR, Laporan Keuangan PSAK, PPh 21/23, PPN",
+              visible: true,
+            },
+            {
+              title: "Software & Tools",
+              detail: "",
+              body: "Accurate Online, Jurnal.id, e-Faktur, e-Bupot, Microsoft Excel (PivotTable, VLOOKUP, XLOOKUP)",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  {
+    slug: "data-analyst-python-sql",
+    role: "Data Analyst & Business Intelligence",
+    category: "Teknologi & Data",
+    templateSlug: "modern",
+    seoTitle: "Contoh CV ATS Data Analyst (SQL, Python, Dashboard BI)",
+    seoDescription:
+      "Contoh CV ATS Data Analyst & BI lengkap dengan proyek portofolio GitHub, query SQL, Python Pandas, Power BI/Tableau, dan dampak bisnis terukur.",
+    headline: "Contoh CV ATS Data Analyst & Business Intelligence",
+    lead: "Format ringkas berbasis proyek dan dampak bisnis yang menonjolkan penguasaan SQL, Python, Excel, serta visualisasi dashboard Power BI atau Tableau.",
+    targetKeywords: [
+      "SQL (PostgreSQL, MySQL, BigQuery)",
+      "Python (Pandas, NumPy, Scikit-Learn)",
+      "Power BI / Tableau / Looker Studio",
+      "Data Cleaning & Exploratory Analysis",
+      "KPI Dashboard & Reporting",
+      "A/B Testing & Cohort Analysis",
+      "Microsoft Excel",
+      "GitHub Portfolio",
+    ],
+    recruiterTips: [
+      {
+        title: "Hubungkan analisis data dengan keputusan bisnis",
+        body: "Jangan berhenti di membuat dashboard. Tulis siapa penggunanya dan dampak yang muncul, misalnya menghemat 5 jam rekap mingguan tim sales.",
+      },
+      {
+        title: "Sertakan link GitHub atau Tableau Public",
+        body: "Perekrut data ingin melihat langsung query SQL, notebook Python, dan desain dashboard yang pernah kamu buat.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Apakah proyek kuliah atau Kaggle boleh masuk ke CV Data Analyst?",
+        a: "Boleh sekali, terutama bagi mahasiswa magang atau career switcher. Pastikan proyek memakai dataset nyata, pertanyaan bisnis jelas, dan link repositori aktif.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV Data Analyst & BI",
+      target: "Data Analyst",
+      templateSlug: "modern",
+      font: "inter",
+      profile: {
+        name: "Raka Mahendra",
+        headline: "DATA ANALYST | SQL, PYTHON & BUSINESS INTELLIGENCE",
+        email: "raka.data@contoh.id",
+        phone: "0857-2200-3344",
+        location: "Yogyakarta, Indonesia",
+        items: {
+          links: [
+            { title: "GitHub", detail: "", body: "https://github.com/rakadata", visible: true },
+            { title: "LinkedIn", detail: "", body: "https://linkedin.com/in/rakamahendra", visible: true },
+          ],
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Data Analyst berpengalaman mengolah dataset operasional dan penjualan menggunakan **SQL**, **Python (Pandas)**, serta membangun dashboard interaktif di **Power BI** dan **Looker Studio** untuk membantu tim manajemen mengambil keputusan berbasis data.",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "Junior Data Analyst",
+              organization: "PT Cakra Niaga Digital",
+              detail: "Yogyakarta · Jul 2024 - Sekarang",
+              body: "Membangun **6 dashboard KPI** penjualan dan stok di **Power BI** yang memangkas waktu pelaporan mingguan tim operasional sebesar **65%**.\nMenganalisis pola retensi **120.000+ transaksi** pelanggan dengan SQL & Python untuk mendukung kampanye promo yang menaikkan repeat order **14%**.",
+              visible: true,
+            },
+          ],
+          projects: [
+            {
+              title: "Lead Analyst",
+              organization: "Analisis Churn Pelanggan E-Commerce",
+              detail: "2025",
+              linkLabel: "GitHub",
+              linkUrl: "https://github.com/rakadata/churn-analysis",
+              body: "Membersihkan **50.000 baris data** transaksi memakai Python Pandas dan menyusun segmentasi RFM untuk memprioritaskan 3 segmen pelanggan utama.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "Universitas Gadjah Mada",
+              organization: "S1 Statistika | **IPK 3.71/4.00**",
+              detail: "2020 - 2024",
+              body: "",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "Data & Pemrograman",
+              detail: "",
+              body: "SQL (PostgreSQL, BigQuery), Python (Pandas, NumPy, Matplotlib), Microsoft Excel",
+              visible: true,
+            },
+            {
+              title: "Visualisasi & BI",
+              detail: "",
+              body: "Power BI, Tableau, Looker Studio, Cohort & RFM Analysis, Data Storytelling",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  {
+    slug: "kasir-pramuniaga-ritel",
+    role: "Kasir, Pramuniaga & Crew Store Ritel",
+    category: "Ritel & F&B",
+    templateSlug: "starter",
+    seoTitle: "Contoh CV ATS Kasir, Pramuniaga & Crew Store Ritel",
+    seoDescription:
+      "Contoh CV ATS 1 halaman untuk Kasir, Pramuniaga, Barista, dan Crew Store minimarket/ritel lengkap dengan mesin POS, stock opname, dan pelayanan pelanggan.",
+    headline: "Contoh CV ATS Kasir, Pramuniaga & Crew Store",
+    lead: "Struktur 1 halaman ramah lulusan SMA/SMK yang menonjolkan ketelitian transaksi mesin POS, stock opname, pencapaian target penjualan, dan kesiapan kerja shift.",
+    targetKeywords: [
+      "Mesin Kasir / POS",
+      "Transaksi Tunai, QRIS & EDC",
+      "Stock Opname & FIFO/FEFO",
+      "Pelayanan Pelanggan (Service Excellence)",
+      "Upselling & Target Penjualan",
+      "Display & Kebersihan Toko",
+      "Kerja Shift & Akhir Pekan",
+    ],
+    recruiterTips: [
+      {
+        title: "Tegaskan ketelitian tutup kasir (zero selisih)",
+        body: "Pemilik gerai dan HRD ritel mencari kasir yang jujur dan teliti. Sebutkan pengalaman menangani tunai, QRIS, dan EDC tanpa selisih kas.",
+      },
+      {
+        title: "Cantumkan kesiapan sistem kerja shift",
+        body: "Menyebutkan siap bekerja shift dan akhir pekan secara eksplisit di bagian Tentang Saya mempercepat panggilan wawancara.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Bagaimana jika baru lulus SMA/SMK dan belum pernah jadi kasir?",
+        a: "Masukkan pengalaman PKL/magang sekolah, membantu usaha keluarga, atau panitia bazar yang melibatkan pencatatan uang dan pelayanan pembeli.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV Kasir & Pramuniaga Ritel",
+      target: "Kasir & Pramuniaga Store",
+      templateSlug: "starter",
+      font: "inter",
+      profile: {
+        name: "Dewi Lestari",
+        headline: "KASIR & PRAMUNIAGA RITEL",
+        email: "dewi.ritel@contoh.id",
+        phone: "0821-7788-1122",
+        location: "Malang, Jawa Timur",
+        items: {
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Lulusan SMK Pemasaran yang ramah, jujur, dan teliti dengan pengalaman mengoperasikan **mesin kasir POS**, transaksi tunai/QRIS/EDC, serta **stock opname** barang ritel. Siap bekerja dengan sistem shift dan target pelayanan toko.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "SMK Negeri 1 Malang",
+              organization: "Bisnis Daring & Pemasaran | Nilai Rata-Rata 88/100",
+              detail: "2021 - 2024",
+              body: "",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "Kasir & Pramuniaga",
+              organization: "Toko Swalayan Harapan Baru",
+              detail: "Malang · Jul 2024 - Sekarang",
+              body: "Melayani **150+ transaksi pelanggan** per shift menggunakan mesin POS (tunai, QRIS, debit) dengan akurasi tutup kas **100% tanpa selisih**.\nMelakukan penataan rak display metode **FEFO** dan pengecekan stok harian untuk menekan barang kedaluwarsa sebesar **40%**.",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "Operasional Toko",
+              detail: "",
+              body: "Mesin Kasir POS, Transaksi QRIS/EDC, Stock Opname, Display FIFO/FEFO, Rekap Penjualan Harian",
+              visible: true,
+            },
+            {
+              title: "Pelayanan & Sikap",
+              detail: "",
+              body: "Komunikasi Ramah, Upselling Produk, Kejujuran Tinggi, Siap Kerja Shift & Tim",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  {
+    slug: "operator-produksi-pabrik",
+    role: "Operator Produksi & Quality Control (SMK/SMA)",
+    category: "Manufaktur & Pabrik",
+    templateSlug: "classic",
+    seoTitle: "Contoh CV ATS Operator Produksi & Quality Control Pabrik",
+    seoDescription:
+      "Contoh CV ATS 1 halaman untuk Operator Produksi, Gudang, dan QC Pabrik lulusan SMK/SMA lengkap dengan standar 5R, K3, SOP mesin, dan target output.",
+    headline: "Contoh CV ATS Operator Produksi & Quality Control",
+    lead: "Dirancang khusus untuk lamaran manufaktur dan kawasan industri: menonjolkan ketepatan target output, kepatuhan K3 & 5R, serta ketelitian inspeksi QC.",
+    targetKeywords: [
+      "Pengoperasian Mesin Produksi",
+      "Quality Control (QC) & Inspeksi",
+      "Standar 5R (Ringkas, Rapi, Resik, Rawat, Rajin)",
+      "Keselamatan Kerja (K3)",
+      "SOP Manufaktur & Target Output",
+      "Packing & Pengecekan Defect",
+      "Kerja Shift",
+    ],
+    recruiterTips: [
+      {
+        title: "Sebutkan target harian dan penurunan defect",
+        body: "HRD pabrik menyukai kandidat yang terbiasa bekerja dengan target unit per shift dan paham pentingnya menekan produk cacat (NG).",
+      },
+      {
+        title: "Tulis pemahaman 5R dan K3 secara jelas",
+        body: "Dua kata kunci ini hampir selalu muncul di sistem penyaringan pelamar manufaktur otomotif, makanan, dan elektronik.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Apakah tinggi badan dan status kesehatan perlu ditulis di CV Operator Produksi?",
+        a: "Hanya jika lowongan pabrik secara eksplisit memintanya. Jika tidak diminta, cukup fokus pada pengalaman mesin, PKL SMK, K3, dan kesiapan shift.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV Operator Produksi & QC",
+      target: "Operator Produksi & Quality Control",
+      templateSlug: "classic",
+      font: "inter",
+      profile: {
+        name: "Agus Pratama",
+        headline: "OPERATOR PRODUKSI & QUALITY CONTROL",
+        email: "agus.produksi@contoh.id",
+        phone: "0852-9900-1188",
+        location: "Karawang, Jawa Barat",
+        items: {
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Lulusan SMK Teknik Pemesinan dengan pengalaman **2 tahun** di lini produksi dan inspeksi **Quality Control**. Disiplin menerapkan **SOP, K3, dan budaya 5R**, terbiasa mencapai target output shift, serta teliti memeriksa standar kualitas produk.",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "Operator Produksi & QC Inline",
+              organization: "PT Karya Komponen Industri",
+              detail: "Karawang · 2024 - Sekarang",
+              body: "Mengoperasikan mesin perakitan komponen sesuai SOP dengan pencapaian rata-rata **1.200 unit/shift** (target 100% tercapai).\nMelaksanakan pengecekan kualitas visual dan dimensi alat ukur jangka sorong untuk menjaga rasio produk cacat (NG) di bawah **0.5%**.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "SMK Negeri 1 Karawang",
+              organization: "Teknik Pemesinan",
+              detail: "2020 - 2023",
+              body: "",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "Produksi & QC",
+              detail: "",
+              body: "Pengoperasian Mesin Produksi, Inspeksi Visual & Jangka Sorong, Pemilahan OK/NG, Packing",
+              visible: true,
+            },
+            {
+              title: "Standar Kerja",
+              detail: "",
+              body: "Kepatuhan SOP, Budaya 5R/5S, Keselamatan Kerja (K3), Disiplin Waktu, Siap Kerja 3 Shift",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  {
+    slug: "ui-ux-product-designer",
+    role: "UI/UX & Product Designer",
+    category: "Desain & Produk",
+    templateSlug: "modern",
+    seoTitle: "Contoh CV ATS UI/UX & Product Designer Indonesia",
+    seoDescription:
+      "Contoh CV ATS UI/UX & Product Designer lengkap dengan link portofolio Figma, design system, usability testing, dan metrik konversi.",
+    headline: "Contoh CV ATS UI/UX & Product Designer",
+    lead: "Buktinya CV desainer tidak harus penuh grafik rumit. Gunakan layout satu kolom ATS yang rapi dengan tautan portofolio aktif dan hasil riset pengguna yang terukur.",
+    targetKeywords: [
+      "Figma & Auto Layout",
+      "Design System & Component Library",
+      "User Research & Usability Testing",
+      "Wireframing & Interactive Prototyping",
+      "Information Architecture",
+      "Design Handoff (Developer Collaboration)",
+      "Conversion & Onboarding Optimization",
+    ],
+    recruiterTips: [
+      {
+        title: "Pisahkan CV ATS dari deck portofolio visual",
+        body: "Biarkan CV tetap bersih satu kolom agar lolos screening ATS, lalu arahkan perekrut ke studi kasus visual melalui tautan Behance, Notion, atau website portofolio di header.",
+      },
+      {
+        title: "Ukur dampak desain dengan angka produk",
+        body: "Contoh kuat: menyederhanakan alur checkout dari 5 langkah menjadi 3 langkah dan menaikkan tingkat penyelesaian pesanan 22%.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Apakah UI/UX Designer lebih baik pakai CV kreatif 2 kolom atau CV ATS?",
+        a: "Gunakan CV ATS 1 kolom saat melamar lewat portal lowongan (LinkedIn, Kalibrr, Glints, Workday) agar teks terbaca 100%, sambil melampirkan link portofolio studi kasus yang kuat.",
+      },
+    ],
+    document: makeDoc({
+      title: "Contoh CV UI/UX & Product Designer",
+      target: "UI/UX & Product Designer",
+      templateSlug: "modern",
+      font: "inter",
+      profile: {
+        name: "Alya Kusuma",
+        headline: "UI/UX & PRODUCT DESIGNER",
+        email: "alya.design@contoh.id",
+        phone: "0812-6677-9900",
+        location: "Bandung, Jawa Barat",
+        items: {
+          links: [
+            { title: "Portofolio", detail: "", body: "https://alyadesign.example.com", visible: true },
+            { title: "LinkedIn", detail: "", body: "https://linkedin.com/in/alyakusuma", visible: true },
+          ],
+          summary: [
+            {
+              title: "",
+              detail: "",
+              body: "Product & UI/UX Designer dengan pengalaman merancang aplikasi web dan mobile berbasis riset pengguna. Mahir menyusun **Design System di Figma**, melakukan **Usability Testing**, dan berkolaborasi erat dengan tim Frontend untuk meningkatkan kemudahan penggunaan produk.",
+              visible: true,
+            },
+          ],
+          experience: [
+            {
+              title: "UI/UX Designer",
+              organization: "Studio Digital Nusantara",
+              detail: "Bandung · Feb 2024 - Sekarang",
+              body: "Merancang ulang alur onboarding aplikasi edukasi dan memangkas drop-off pendaftaran sebesar **26%** berdasarkan uji coba ke **14 pengguna**.\nMembangun pustaka **45+ komponen UI** terstandar di Figma (Auto Layout & Tokens) yang mempercepat handoff ke developer sebesar **35%**.",
+              visible: true,
+            },
+          ],
+          projects: [
+            {
+              title: "Lead Product Designer",
+              organization: "KlinikGo (Studi Kasus Booking Antrean)",
+              detail: "2025",
+              linkLabel: "Studi Kasus",
+              linkUrl: "https://alyadesign.example.com/klinikgo",
+              body: "Merancang **18 layar** alur pemesanan antrean klinik yang menyelesaikan tugas booking pengguna rata-rata dalam **42 detik**.",
+              visible: true,
+            },
+          ],
+          education: [
+            {
+              title: "Institut Teknologi Bandung",
+              organization: "S1 Desain Komunikasi Visual | **IPK 3.80/4.00**",
+              detail: "2020 - 2024",
+              body: "",
+              visible: true,
+            },
+          ],
+          skills: [
+            {
+              title: "UI/UX & Riset",
+              detail: "",
+              body: "Wireframing, Prototyping, User Flow, Usability Testing, Design System, Accessibility (WCAG)",
+              visible: true,
+            },
+            {
+              title: "Tools & Kolaborasi",
+              detail: "",
+              body: "Figma, FigJam, Maze, Notion, Jira, Dasar HTML/CSS untuk Developer Handoff",
+              visible: true,
+            },
+          ],
+        },
+      },
+    }),
+  },
 ];
 
 export function getCvRoleExample(slug: string): CvRoleExample | undefined {

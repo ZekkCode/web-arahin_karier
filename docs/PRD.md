@@ -215,6 +215,10 @@
 - **Route Skeleton State & Dynamic Lazy Loading (`components/skeleton.tsx`, `app/loading.tsx`, `app/admin-ak/loading.tsx`, `components/app.tsx`, `components/editor.tsx`, `components/owner-cv.tsx`, `app/globals.css`):**
   - Menambahkan `app/loading.tsx` (`SubpageSkeleton`) untuk seluruh transisi halaman publik dan `app/admin-ak/loading.tsx` (`AdminPanelSkeleton`) untuk seluruh transisi panel admin agar perpindahan rute langsung menampilkan kerangka instan tanpa blank flash.
   - Memasang `loading` skeleton (`EditorSkeleton`, `TabSectionSkeleton`, `WorkspaceSkeleton`) pada seluruh chunk `next/dynamic` (`Editor`, `Bank`, `Tracker`, `Orders`, `ImpactManager`, `Settings`, `AtsScorePanel`, `GuidedTour`) di Workspace Member, Editor CV, dan `/admin-ak/cv` untuk mencegah render boros dan layout shift saat berpindah tab.
+- **Sitemap Bercabang (XML Sitemap Index), Ekspansi 12 Halaman SEO `/contoh-cv`, & Upgrade JSON-LD (`lib/sitemaps.ts`, `app/sitemap.xml/route.ts`, `app/sitemaps/*/route.ts`, `app/robots.ts`, `proxy.ts`, `lib/cv-examples.ts`, `lib/seo.ts`):**
+  - **Sitemap Bercabang (`/sitemap.xml` -> 3 Child Sitemaps):** Mengganti sitemap datar menjadi XML `<sitemapindex>` resmi yang memecah peta situs ke 3 cabang khusus: `/sitemaps/pages.xml` (halaman inti + Image Sitemap), `/sitemaps/contoh-cv.xml` (hub & 12 panduan CV per profesi + Image Sitemap), dan `/sitemaps/legal.xml` (privasi, ketentuan, refund), seluruhnya dikecualikan dari middleware `proxy.ts` dan didaftarkan di `/robots.txt` dengan cache CDN `s-maxage=3600`.
+  - **Ekspansi Programmatic SEO (6 -> 12 Profesi Indonesia):** Menambahkan 6 panduan CV ATS bervolume pencarian tinggi (`driver-operasional-logistik`, `accounting-finance-staff`, `data-analyst-python-sql`, `kasir-pramuniaga-ritel`, `operator-produksi-pabrik`, `ui-ux-product-designer`) lengkap dengan pratinjau A4 Inter dan FAQ.
+  - **Metadata & JSON-LD Terstruktur:** Menambahkan `hreflang` (`id-ID`, `x-default`), `keywords`, serta JSON-LD `BreadcrumbList`, `SoftwareApplication`, `Service` + `OfferCatalog`, `ItemList`, `FAQPage`, `AboutPage`, dan `ContactPage` di halaman publik utama.
 
 ---
 

@@ -1,6 +1,7 @@
 "use client";
 
 import "@/app/workspace.css";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,20 @@ import {
   message,
   Notice,
 } from "./common";
-import { Bank, Editor } from "./editor";
+import {
+  EditorSkeleton,
+  TabSectionSkeleton,
+  WorkspaceSkeleton,
+} from "./skeleton";
+
+const Bank = dynamic(
+  () => import("./editor").then((mod) => ({ default: mod.Bank })),
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
+);
+const Editor = dynamic(
+  () => import("./editor").then((mod) => ({ default: mod.Editor })),
+  { ssr: false, loading: () => <EditorSkeleton /> },
+);
 
 type OwnerTab = "cv" | "list" | "bank";
 
@@ -219,8 +233,8 @@ export function OwnerCvStudio({
       </header>
 
       {screenState === "loading" && (
-        <main className="content">
-          <Notice>{t("Memuat…", "Loading…")}</Notice>
+        <main>
+          <WorkspaceSkeleton />
         </main>
       )}
 

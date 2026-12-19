@@ -40,7 +40,7 @@ export function TemplatesPageClient({
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [filter, setFilter] = useState<TemplateKindFilter>("all");
-  const [previewFont, setPreviewFont] = useState<CvFontId>("arial");
+  const [previewFont, setPreviewFont] = useState<CvFontId>("inter");
   const [previewItem, setPreviewItem] = useState<ShowcaseItem | null>(null);
 
   const t = (id: string, en: string) => tr(lang, id, en);
@@ -145,14 +145,16 @@ export function TemplatesPageClient({
       onLangChange={setLang}
     >
       <section className="subpage-hero">
-        <div className="landing-inner">
-          <h1>{t("Template CV ATS", "ATS CV Templates")}</h1>
-          <p className="subpage-lead">
-            {t(
-              "Format satu kolom, teks bisa diseleksi. Coba ganti font di bawah.",
-              "Single-column layouts with selectable text. Test fonts below.",
-            )}
-          </p>
+        <div className="landing-inner subpage-hero-row">
+          <div>
+            <h1>{t("Template CV ATS", "ATS CV Templates")}</h1>
+            <p className="subpage-lead">
+              {t(
+                "Satu kolom bersih, teks bisa diseleksi. Pilih jenis atau ganti font.",
+                "Single-column layouts with selectable text. Filter or preview fonts.",
+              )}
+            </p>
+          </div>
 
           <div className="templates-controls-row">
             <div
@@ -180,7 +182,7 @@ export function TemplatesPageClient({
             </div>
 
             <label className="templates-font-picker">
-              <span className="muted">{t("Coba Font ATS:", "Preview ATS Font:")}</span>
+              <span className="muted">{t("Font:", "Font:")}</span>
               <select
                 value={previewFont}
                 onChange={(e) => setPreviewFont(e.target.value as CvFontId)}

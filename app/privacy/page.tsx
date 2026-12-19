@@ -7,7 +7,7 @@ import { siteName } from "@/lib/site";
 export const metadata: Metadata = buildPageMetadata({
   title: "Kebijakan Privasi",
   description:
-    "Cara Arahin Karier menyimpan dan melindungi data akun, draf CV, ekspor PDF, serta data pesananmu.",
+    "Cara Arahin Karier menjaga keamanan dan kerahasiaan data akun, draf CV, dan pesananmu.",
   path: "/privacy",
 });
 
@@ -35,38 +35,38 @@ export default async function PrivacyPage() {
           </p>
 
           <section>
-            <h2>{english ? "1. Data We Store" : "1. Data yang Disimpan"}</h2>
+            <h2>{english ? "1. Information You Provide" : "1. Data yang Kamu Kirim"}</h2>
             <p>
               {english
-                ? "We store your email, sign-in method (Email or Google), CV and cover letter drafts, tracker notes, and any order details you submit."
-                : "Kami menyimpan email akun, metode masuk (Email atau Google), draf CV, catatan lamaran, dan data pesanan yang kamu kirim."}
+                ? "We only store the account email, CV drafts, and order details you submit so we can deliver your documents and workspace features."
+                : "Kami hanya menyimpan email akun, draf CV, dan detail pesanan yang kamu isi agar layanan dan ruang kerjamu berjalan dengan baik."}
             </p>
           </section>
 
           <section>
-            <h2>{english ? "2. Data Protection" : "2. Perlindungan Data"}</h2>
+            <h2>{english ? "2. Your Data Stays Private & Safe" : "2. Data Kamu Aman & Privat"}</h2>
             <p>
               {english
-                ? "Your drafts and PDF exports stay private in isolated storage accessible only to your account. Before any AI polish or tailor request, we strip emails, phone numbers, and personal links automatically."
-                : "Draf dan file PDF tersimpan privat dan hanya bisa dibuka akunmu. Sebelum dikirim ke AI untuk poles CV, kami menyensor email, nomor HP, dan tautan pribadi secara otomatis."}
+                ? "Your drafts, PDFs, and personal details are stored privately and accessible only to your account. We never sell or share your personal data with third parties outside fulfilling your order."
+                : "Seluruh draf CV, file PDF, dan informasi pribadimu tersimpan aman secara privat dan hanya bisa dibuka oleh akunmu. Kami tidak pernah menjual atau membagikan data pribadimu ke pihak lain."}
             </p>
           </section>
 
           <section>
-            <h2>{english ? "3. Infrastructure Partners" : "3. Layanan Pihak Ketiga"}</h2>
+            <h2>{english ? "3. Secure Payments" : "3. Pembayaran Aman"}</h2>
             <p>
               {english
-                ? "We use Supabase for database and storage, Google OAuth for sign-in, Cloudflare Turnstile for anti-bot checks, Midtrans for online payments, and WhatsApp for CV service orders."
-                : "Kami memakai Supabase untuk database dan penyimpanan, Google OAuth untuk masuk akun, Cloudflare Turnstile untuk anti-bot, Midtrans untuk pembayaran, dan WhatsApp untuk konsultasi Jasa CV."}
+                ? "Payments are processed securely through official payment partners. We never store your password, PIN, or card details."
+                : "Transaksi pembayaran diproses melalui mitra pembayaran resmi yang terenkripsi. Kami tidak pernah menyimpan kata sandi, PIN, atau data rekeningmu."}
             </p>
           </section>
 
           <section>
-            <h2>{english ? "4. Deleting Your Data" : "4. Penghapusan Data"}</h2>
+            <h2>{english ? "4. Delete Anytime" : "4. Hapus Data Kapan Saja"}</h2>
             <p>
               {english
-                ? "Edit or delete drafts anytime inside your workspace. To delete your account permanently, message us on our official WhatsApp."
-                : "Ubah atau hapus draf kapan saja di ruang kerja. Untuk hapus akun permanen, hubungi kami lewat WhatsApp resmi."}
+                ? "Edit or delete any draft inside your workspace anytime. To permanently delete your account, message our official WhatsApp."
+                : "Kamu bisa mengubah atau menghapus draf kapan saja di ruang kerja. Untuk hapus akun permanen, cukup hubungi WhatsApp resmi kami."}
             </p>
           </section>
         </article>

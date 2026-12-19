@@ -72,32 +72,37 @@ import {
   workspace,
 } from "./common";
 import { Landing } from "./landing";
+import {
+  EditorSkeleton,
+  TabSectionSkeleton,
+  WorkspaceSkeleton,
+} from "./skeleton";
 import { TurnstileWidget } from "./turnstile-widget";
 
 const Bank = dynamic(
   () => import("./editor").then((mod) => ({ default: mod.Bank })),
-  { ssr: false },
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
 );
 const Editor = dynamic(
   () => import("./editor").then((mod) => ({ default: mod.Editor })),
-  { ssr: false },
+  { ssr: false, loading: () => <EditorSkeleton /> },
 );
 const ImpactManager = dynamic(
   () =>
     import("./operations").then((mod) => ({ default: mod.ImpactManager })),
-  { ssr: false },
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
 );
 const Orders = dynamic(
   () => import("./operations").then((mod) => ({ default: mod.Orders })),
-  { ssr: false },
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
 );
 const Settings = dynamic(
   () => import("./operations").then((mod) => ({ default: mod.Settings })),
-  { ssr: false },
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
 );
 const Tracker = dynamic(
   () => import("./operations").then((mod) => ({ default: mod.Tracker })),
-  { ssr: false },
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
 );
 
 type View =
@@ -1748,8 +1753,8 @@ export function App({
         </nav>
       )}
       {state === "loading" && (
-        <main className="content">
-          <Notice>{t("Memuat…", "Loading…")}</Notice>
+        <main>
+          <WorkspaceSkeleton />
         </main>
       )}
       {state === "guest" && (

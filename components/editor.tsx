@@ -1,6 +1,7 @@
 "use client";
 
 import "@/app/workspace.css";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -50,8 +51,17 @@ import {
   Notice,
   Paper,
 } from "./common";
-import { AtsScorePanel } from "./ats-score-panel";
-import { GuidedTour, type TourStep } from "./guided-tour";
+import { TabSectionSkeleton } from "./skeleton";
+import type { TourStep } from "./guided-tour";
+
+const AtsScorePanel = dynamic(
+  () => import("./ats-score-panel").then((mod) => ({ default: mod.AtsScorePanel })),
+  { ssr: false, loading: () => <TabSectionSkeleton /> },
+);
+const GuidedTour = dynamic(
+  () => import("./guided-tour").then((mod) => ({ default: mod.GuidedTour })),
+  { ssr: false },
+);
 
 const EDITOR_TOUR_STEPS: readonly TourStep[] = [
   {

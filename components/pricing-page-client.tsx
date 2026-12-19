@@ -101,14 +101,16 @@ export function PricingPageClient({
       onLangChange={setLang}
     >
       <section className="subpage-hero">
-        <div className="landing-inner">
-          <h1>{t("Harga Paket", "Pricing")}</h1>
-          <p className="subpage-lead">
-            {t(
-              "Gratis 2 ekspor PDF. Jasa CV mulai Rp10.000.",
-              "2 free PDF exports. CV Services from Rp10,000.",
-            )}
-          </p>
+        <div className="landing-inner subpage-hero-row">
+          <div>
+            <h1>{t("Harga Paket", "Pricing")}</h1>
+            <p className="subpage-lead">
+              {t(
+                "Gratis 2 ekspor PDF. Jasa CV mulai Rp10.000.",
+                "2 free PDF exports. CV Services from Rp10,000.",
+              )}
+            </p>
+          </div>
 
           <div
             className="pricing-filter-bar"
@@ -133,55 +135,6 @@ export function PricingPageClient({
               </button>
             ))}
           </div>
-
-          {activeVouchers.length > 0 && (
-            <div className="pricing-promo-bar" aria-label={t("Kode promo aktif", "Active promo codes")}>
-              <span className="pricing-promo-label">
-                <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
-                <span>{t("Voucher aktif:", "Active vouchers:")}</span>
-              </span>
-              <div className="pricing-promo-list">
-                {activeVouchers.slice(0, 3).map((v) => (
-                  <div key={v.code} className="voucher-ticket">
-                    <span className="pricing-promo-code">{v.code}</span>
-                    <span className="voucher-ticket-sep" aria-hidden="true" />
-                    <span className="voucher-ticket-val">
-                      {v.discount_type === "percent"
-                        ? `-${v.discount_value}%`
-                        : `-Rp${v.discount_value.toLocaleString("id-ID")}`}
-                    </span>
-                    <button
-                      type="button"
-                      className="quiet pricing-copy-btn"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(v.code).catch(() => {});
-                        setCopiedCode(v.code);
-                        window.setTimeout(() => setCopiedCode(""), 1800);
-                      }}
-                    >
-                      <Copy size={12} strokeWidth={2} aria-hidden="true" />
-                      <span>
-                        {copiedCode === v.code
-                          ? t("Disalin", "Copied")
-                          : t("Salin", "Copy")}
-                      </span>
-                    </button>
-                    <Link
-                      href={
-                        v.applies_to === "services"
-                          ? `/order-form?voucher=${encodeURIComponent(v.code)}`
-                          : `/billing?plan=monthly&voucher=${encodeURIComponent(v.code)}`
-                      }
-                      className="pricing-apply-link"
-                    >
-                      {t("Pakai", "Apply")}
-                      <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -504,6 +457,59 @@ export function PricingPageClient({
                   </article>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeVouchers.length > 0 && (
+        <section className="pricing-promo-band" aria-label={t("Kode promo aktif", "Active promo codes")}>
+          <div className="landing-inner">
+            <div className="pricing-promo-bar">
+              <span className="pricing-promo-label">
+                <Tag size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t("Voucher promo aktif:", "Active promo codes:")}</span>
+              </span>
+              <div className="pricing-promo-list">
+                {activeVouchers.slice(0, 3).map((v) => (
+                  <div key={v.code} className="voucher-ticket">
+                    <span className="pricing-promo-code">{v.code}</span>
+                    <span className="voucher-ticket-sep" aria-hidden="true" />
+                    <span className="voucher-ticket-val">
+                      {v.discount_type === "percent"
+                        ? `-${v.discount_value}%`
+                        : `-Rp${v.discount_value.toLocaleString("id-ID")}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="quiet pricing-copy-btn"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(v.code).catch(() => {});
+                        setCopiedCode(v.code);
+                        window.setTimeout(() => setCopiedCode(""), 1800);
+                      }}
+                    >
+                      <Copy size={12} strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        {copiedCode === v.code
+                          ? t("Disalin", "Copied")
+                          : t("Salin", "Copy")}
+                      </span>
+                    </button>
+                    <Link
+                      href={
+                        v.applies_to === "services"
+                          ? `/order-form?voucher=${encodeURIComponent(v.code)}`
+                          : `/billing?plan=monthly&voucher=${encodeURIComponent(v.code)}`
+                      }
+                      className="pricing-apply-link"
+                    >
+                      {t("Pakai", "Apply")}
+                      <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>

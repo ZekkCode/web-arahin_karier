@@ -1115,16 +1115,16 @@ export function OrderFormClient({
                       }}
                     >
                       <option value="cv">
-                        {t("CV PDF ATS · Mulai", "ATS CV PDF · From")} {fmtRp(servicePrices.cv)}
+                        {t("CV PDF ATS · Mulai", "CV PDF · From")} {fmtRp(servicePrices.cv)}
                       </option>
                       <option value="bundle">
-                        {t("CV + Surat Lamaran · Mulai", "CV + Cover Letter · From")} {fmtRp(servicePrices.bundle)}
+                        {t("CV + Lamaran · Mulai", "CV + Letter · From")} {fmtRp(servicePrices.bundle)}
                       </option>
                       <option value="review">
-                        {t("Review & Bedah CV · Mulai", "CV Review & Audit · From")} {fmtRp(servicePrices.review)}
+                        {t("Review CV · Mulai", "CV Review · From")} {fmtRp(servicePrices.review)}
                       </option>
                       <option value="linkedin">
-                        {t("Rebranding LinkedIn · Mulai", "LinkedIn Makeover · From")} {fmtRp(servicePrices.linkedin)}
+                        {t("LinkedIn · Mulai", "LinkedIn · From")} {fmtRp(servicePrices.linkedin)}
                       </option>
                     </select>
                   </label>
@@ -2529,16 +2529,16 @@ export function OrderFormClient({
                       }}
                     >
                       <option value="cv">
-                        {t("CV PDF ATS · Mulai", "ATS CV PDF · From")} {fmtRp(servicePrices.cv)}
+                        {t("CV PDF ATS · Mulai", "CV PDF · From")} {fmtRp(servicePrices.cv)}
                       </option>
                       <option value="bundle">
-                        {t("CV + Surat Lamaran · Mulai", "CV + Cover Letter · From")} {fmtRp(servicePrices.bundle)}
+                        {t("CV + Lamaran · Mulai", "CV + Letter · From")} {fmtRp(servicePrices.bundle)}
                       </option>
                       <option value="review">
-                        {t("Review & Bedah CV · Mulai", "CV Review & Audit · From")} {fmtRp(servicePrices.review)}
+                        {t("Review CV · Mulai", "CV Review · From")} {fmtRp(servicePrices.review)}
                       </option>
                       <option value="linkedin">
-                        {t("Rebranding LinkedIn · Mulai", "LinkedIn Makeover · From")} {fmtRp(servicePrices.linkedin)}
+                        {t("LinkedIn · Mulai", "LinkedIn · From")} {fmtRp(servicePrices.linkedin)}
                       </option>
                     </select>
                   </label>

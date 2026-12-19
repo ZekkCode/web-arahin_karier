@@ -8,7 +8,6 @@ import "@/app/workspace.css";
 import {
   Award,
   Briefcase,
-  CreditCard,
   FileText,
   Menu,
   Settings as SettingsIcon,
@@ -118,7 +117,7 @@ const views = {
   docs: ["CV & Surat", "CV & Letters"],
   bank: ["Data Profil", "Profile Data"],
   tracker: ["Lamaran", "Applications"],
-  orders: ["Pesanan Jasa", "Service Orders"],
+  orders: ["Pesanan & Paket", "Orders & Plans"],
   impact: ["Catatan Dampak", "Service Impact"],
   settings: ["Pengaturan", "Settings"],
 } as const;
@@ -709,6 +708,7 @@ function Documents({
   remove,
   rename,
   duplicate,
+  openOrders,
 }: {
   lang: Locale;
   data: WorkspaceData;
@@ -717,6 +717,7 @@ function Documents({
   remove: (id: string) => Promise<void> | void;
   rename: (draft: Draft, title: string) => Promise<boolean>;
   duplicate: (draft: Draft) => void;
+  openOrders: () => void;
 }) {
   const t = (id: string, en: string) => tr(lang, id, en);
   const [query, setQuery] = useState("");
@@ -825,11 +826,15 @@ function Documents({
           <span className="ws-ledger-label">{t("Kuota Pro", "Pro quota")}</span>
           <div className="ws-ledger-value-row">
             <strong>{planRemaining}</strong>
-            <Link href="/billing" className="ws-ledger-link">
+            <button
+              type="button"
+              className="quiet ws-ledger-link"
+              onClick={openOrders}
+            >
               {planRemaining > 0
                 ? t("Kelola paket", "Manage plan")
                 : t("Upgrade", "Upgrade")}
-            </Link>
+            </button>
           </div>
         </div>
         <div className="ws-ledger-cell">
@@ -904,12 +909,16 @@ function Documents({
               <button type="button" onClick={() => create("cv")}>
                 {t("Buat CV Gratis", "Create Free CV")}
               </button>
-              <Link href="/order-form" className="button outline">
+              <button
+                type="button"
+                className="outline"
+                onClick={openOrders}
+              >
                 {t(
                   "Pesan Jasa Tim (Mulai Rp10rb)",
                   "Order Team Service (From Rp10k)",
                 )}
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -1309,7 +1318,8 @@ export function App({
           await applyAuthenticatedIntent(activeIntent, ws);
           return;
         }
-        const viewParam = params?.get("view");
+        const rawViewParam = params?.get("view");
+        const viewParam = rawViewParam === "documents" ? "docs" : rawViewParam;
         if (
           viewParam === "docs" ||
           viewParam === "bank" ||
@@ -1353,7 +1363,8 @@ export function App({
       return;
     }
 
-    const viewParam = params?.get("view");
+    const rawViewParam = params?.get("view");
+    const viewParam = rawViewParam === "documents" ? "docs" : rawViewParam;
     const draftParam = params?.get("draft");
     const nextParam = safeInternalPath(params?.get("next"));
     const needsWorkspaceNow =
@@ -1852,10 +1863,6 @@ export function App({
                   <ShoppingBag size={15} strokeWidth={1.9} aria-hidden="true" />
                   <span>{word(lang, views.orders)}</span>
                 </button>
-                <Link href="/billing" prefetch={false} className="sidebar-nav-link">
-                  <CreditCard size={15} strokeWidth={1.9} aria-hidden="true" />
-                  <span>{t("Kuota & Paket", "Quota & Plans")}</span>
-                </Link>
               </nav>
               {data.owner && (
                 <nav aria-label="Admin">
@@ -1893,7 +1900,9 @@ export function App({
               <span className="sidebar-account-label">
                 {t("Akun aktif", "Signed in")}
               </span>
-              <p className="sidebar-account">{data.email}</p>
+              <p className="sidebar-account" title={data.email}>
+                {data.email}
+              </p>
             </div>
           </aside>
           <main className="workspace-main">
@@ -1915,9 +1924,6 @@ export function App({
                   {word(lang, views[key])}
                 </button>
               ))}
-              <Link href="/billing" className="ws-mob-tab">
-                {t("Billing", "Billing")}
-              </Link>
               {data.owner && (
                 <Link href="/admin-ak" className="ws-mob-tab">
                   {t("Admin", "Admin")}
@@ -1934,6 +1940,7 @@ export function App({
                 duplicate={(item) => void create(item.data.kind, item)}
                 rename={(item, title) => rename(item, title)}
                 remove={(id) => remove(id)}
+                openOrders={() => void navigate("orders")}
               />
             )}
             {view === "editor" && draft && (

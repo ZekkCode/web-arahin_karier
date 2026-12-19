@@ -146,7 +146,11 @@ export function AdminShell({
         </div>
 
         <div className="admin-sidebar-foot">
-          {email && <p className="admin-account-email">{email}</p>}
+          {email && (
+            <p className="admin-account-email" title={email}>
+              {email}
+            </p>
+          )}
           <Link href="/" className="admin-nav-link">
             <ArrowLeft size={15} strokeWidth={1.9} aria-hidden="true" />
             <span>{t("Kembali ke web", "Back to site")}</span>

@@ -193,7 +193,7 @@ export function PricingPageClient({
                 </ul>
 
                 <Link
-                  href={signedIn ? "/?view=documents" : "/register"}
+                  href={signedIn ? "/?view=docs" : "/register"}
                   className="button outline pricing-cta-btn"
                 >
                   <FileText size={16} strokeWidth={1.9} aria-hidden="true" />

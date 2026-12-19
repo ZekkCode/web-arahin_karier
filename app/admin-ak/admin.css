@@ -104,9 +104,15 @@
 .admin-account-email {
   margin: 0;
   padding: 0 0.4rem;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: #4b5563;
-  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  overflow-wrap: normal;
+  max-width: 100%;
+  display: block;
 }
 
 .admin-main {

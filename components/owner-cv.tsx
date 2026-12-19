@@ -255,7 +255,7 @@ export function OwnerCvStudio({
           </Notice>
           {initialEmail && <p className="muted">{initialEmail}</p>}
           <div className="action-row">
-            <Link className="button outline" href="/?view=documents">
+            <Link className="button outline" href="/?view=docs">
               {t("Kembali ke ruang kerja", "Back to workspace")}
             </Link>
           </div>
@@ -316,13 +316,13 @@ export function OwnerCvStudio({
                   <LayoutDashboard size={16} strokeWidth={1.9} aria-hidden="true" />
                   <span>{t("Panel Admin & Pesanan", "Admin & Orders")}</span>
                 </Link>
-                <Link href="/?view=documents">
+                <Link href="/?view=docs">
                   <Briefcase size={16} strokeWidth={1.9} aria-hidden="true" />
                   <span>{t("Ruang Kerja Dokumen", "Document Workspace")}</span>
                 </Link>
               </nav>
             </div>
-            <p className="sidebar-account">
+            <p className="sidebar-account" title={`${data.ownerName} · ${data.email}`}>
               {data.ownerName} · {data.email}
             </p>
           </aside>

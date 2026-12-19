@@ -1237,27 +1237,53 @@
 }
 .sidebar-account-card {
   margin-top: auto;
-  padding: 0.55rem 0.65rem;
+  padding: 0.52rem 0.62rem;
   border-radius: 8px;
   background: #ffffff;
   border: 1px solid #e2ebe6;
+  min-width: 0;
+  overflow: hidden;
 }
 .sidebar-account-label {
   display: block;
-  font-size: 0.64rem;
+  font-size: 0.63rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #64748b;
-  margin-bottom: 0.1rem;
+  margin-bottom: 0.12rem;
 }
 .sidebar-account-card .sidebar-account {
   margin: 0;
   padding: 0;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: #0f172a;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: normal;
+  max-width: 100%;
+  display: block;
+}
+.workspace-shell .sidebar > .sidebar-account {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: normal;
+  max-width: 100%;
+  display: block;
+}
+.workspace-main button.ws-ledger-link {
+  min-height: 22px;
+  padding: 0;
+  font-size: 0.76rem;
+  font-weight: 660;
+  color: #057a55;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ===== Compact Craft-Studio Ledger ===== */

@@ -1018,6 +1018,13 @@ function Documents({
                 <>
                   <button
                     type="button"
+                    className="outline"
+                    onClick={() => open(item)}
+                  >
+                    {t("Buka", "Open")}
+                  </button>
+                  <button
+                    type="button"
                     className="quiet"
                     onClick={() => {
                       setConfirmDeleteId(null);

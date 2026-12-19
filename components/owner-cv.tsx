@@ -5,6 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  FileText,
+  FolderOpen,
+  LayoutDashboard,
+  UserCircle2,
+  Briefcase,
+} from "lucide-react";
+import {
   newDraft,
   tr,
   type DocumentData,
@@ -265,7 +272,8 @@ export function OwnerCvStudio({
                   aria-current={tab === "cv" ? "page" : undefined}
                   onClick={() => void switchTab("cv")}
                 >
-                  {t("CV Saya", "My CV")}
+                  <FileText size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("CV Saya", "My CV")}</span>
                 </button>
                 <button
                   type="button"
@@ -273,7 +281,8 @@ export function OwnerCvStudio({
                   aria-current={tab === "list" ? "page" : undefined}
                   onClick={() => void switchTab("list")}
                 >
-                  {t("Draf & PDF Pribadi", "Private Drafts & PDFs")}
+                  <FolderOpen size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Draf & PDF Pribadi", "Private Drafts & PDFs")}</span>
                 </button>
                 <button
                   type="button"
@@ -281,7 +290,8 @@ export function OwnerCvStudio({
                   aria-current={tab === "bank" ? "page" : undefined}
                   onClick={() => void switchTab("bank")}
                 >
-                  {t("Bank profil", "Profile bank")}
+                  <UserCircle2 size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Bank profil", "Profile bank")}</span>
                 </button>
               </nav>
               <nav aria-label={t("Ruang kerja", "Workspace")}>
@@ -289,10 +299,12 @@ export function OwnerCvStudio({
                   {t("Operasional", "Operations")}
                 </p>
                 <Link href="/admin-ak">
-                  {t("Panel Admin & Pesanan", "Admin & Orders")}
+                  <LayoutDashboard size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Panel Admin & Pesanan", "Admin & Orders")}</span>
                 </Link>
                 <Link href="/?view=documents">
-                  {t("Ruang Kerja Dokumen", "Document Workspace")}
+                  <Briefcase size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Ruang Kerja Dokumen", "Document Workspace")}</span>
                 </Link>
               </nav>
             </div>

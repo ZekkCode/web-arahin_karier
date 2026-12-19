@@ -116,6 +116,42 @@
   margin: 0 auto;
 }
 
+.admin-main input:not([type="checkbox"]):not([type="radio"]),
+.admin-main select,
+.admin-main textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 0.84rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.admin-main input:not([type="checkbox"]):not([type="radio"]),
+.admin-main select {
+  min-height: 38px;
+  padding: 0.42rem 0.72rem;
+}
+
+.admin-main select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 15px 15px;
+}
+
+.admin-main input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-main select:focus,
+.admin-main textarea:focus {
+  outline: none;
+  border-color: #057a55;
+  box-shadow: 0 0 0 3px rgba(5, 122, 85, 0.14);
+}
+
 .admin-page-head {
   display: flex;
   flex-wrap: wrap;

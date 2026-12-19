@@ -8,10 +8,13 @@ import {
   Camera,
   Check,
   Compass,
+  FileEdit,
   Lightbulb,
+  Palette,
   Plus,
   Sparkles,
   Trash2,
+  Wand2,
   X,
 } from "lucide-react";
 import { evaluateAtsScore } from "@/lib/ats-score";
@@ -821,6 +824,7 @@ export function ProfileFields({
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(Boolean(value.photo));
   const [enabledOptional, setEnabledOptional] = useState<string[]>([]);
 
   const hasBiodata = Boolean(value.name.trim() && (value.email.trim() || value.phone.trim()));
@@ -956,80 +960,102 @@ export function ProfileFields({
         </div>
       )}
 
-      <div className="ed-photo-card">
-        <div className="ed-photo-thumb">
-          {value.photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value.photo} alt={value.name || "Foto CV"} />
-          ) : (
-            <span>3:4</span>
-          )}
-        </div>
-        <div className="ed-photo-meta">
-          <span className="ed-photo-title">
-            {t("Foto formal (opsional, rasio 3:4)", "Formal photo (optional, 3:4 portrait)")}
-          </span>
-          <p className="ed-photo-hint">
-            {t(
-              "Otomatis dikompres rapi agar cepat diekspor. Matikan centang jika ingin CV ATS murni tanpa foto.",
-              "Auto-cropped and compressed for crisp A4 export. Uncheck for a pure text-only ATS resume.",
-            )}
-          </p>
-          <div className="ed-photo-actions">
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              style={{ display: "none" }}
-              onChange={(e) => void handlePhotoSelect(e)}
-            />
-            <button
-              type="button"
-              className="ed-photo-btn"
-              disabled={photoBusy}
-              onClick={() => photoInputRef.current?.click()}
-            >
-              <Camera size={13} strokeWidth={2.1} aria-hidden="true" />
-              <span>
-                {photoBusy
-                  ? t("Memproses…", "Processing…")
-                  : value.photo
-                    ? t("Ganti foto", "Change photo")
-                    : t("Upload foto", "Upload photo")}
-              </span>
-            </button>
-            {value.photo && (
-              <>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(value.showPhoto)}
-                    onChange={(e) =>
-                      onChange({ ...value, showPhoto: e.target.checked })
-                    }
-                  />
-                  {t("Tampilkan foto di CV", "Show photo on CV")}
-                </label>
-                <button
-                  type="button"
-                  className="ed-photo-btn is-danger"
-                  onClick={() =>
-                    onChange({ ...value, photo: "", showPhoto: false })
-                  }
-                >
-                  <Trash2 size={12} strokeWidth={2.1} aria-hidden="true" />
-                  <span>{t("Hapus", "Remove")}</span>
-                </button>
-              </>
+      {photoOpen || value.photo ? (
+        <div className="ed-photo-card">
+          <div className="ed-photo-thumb">
+            {value.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={value.photo} alt={value.name || "Foto CV"} />
+            ) : (
+              <span>3:4</span>
             )}
           </div>
-          {photoError && (
-            <p className="field-error" role="alert" style={{ margin: 0 }}>
-              {photoError}
+          <div className="ed-photo-meta">
+            <span className="ed-photo-title">
+              {t("Foto formal (opsional, rasio 3:4)", "Formal photo (optional, 3:4 portrait)")}
+            </span>
+            <p className="ed-photo-hint">
+              {t(
+                "Otomatis dikompres rapi agar cepat diekspor. Matikan centang jika ingin CV ATS murni tanpa foto.",
+                "Auto-cropped and compressed for crisp A4 export. Uncheck for a pure text-only ATS resume.",
+              )}
             </p>
-          )}
+            <div className="ed-photo-actions">
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: "none" }}
+                onChange={(e) => void handlePhotoSelect(e)}
+              />
+              <button
+                type="button"
+                className="ed-photo-btn"
+                disabled={photoBusy}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                <Camera size={13} strokeWidth={2.1} aria-hidden="true" />
+                <span>
+                  {photoBusy
+                    ? t("Memproses…", "Processing…")
+                    : value.photo
+                      ? t("Ganti foto", "Change photo")
+                      : t("Upload foto", "Upload photo")}
+                </span>
+              </button>
+              {value.photo ? (
+                <>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(value.showPhoto)}
+                      onChange={(e) =>
+                        onChange({ ...value, showPhoto: e.target.checked })
+                      }
+                    />
+                    {t("Tampilkan foto di CV", "Show photo on CV")}
+                  </label>
+                  <button
+                    type="button"
+                    className="ed-photo-btn is-danger"
+                    onClick={() => {
+                      onChange({ ...value, photo: "", showPhoto: false });
+                      setPhotoOpen(false);
+                    }}
+                  >
+                    <Trash2 size={12} strokeWidth={2.1} aria-hidden="true" />
+                    <span>{t("Hapus", "Remove")}</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="quiet ed-mini-link"
+                  onClick={() => setPhotoOpen(false)}
+                >
+                  {t("Tutup", "Close")}
+                </button>
+              )}
+            </div>
+            {photoError && (
+              <p className="field-error" role="alert" style={{ margin: 0 }}>
+                {photoError}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="action-row" style={{ marginBottom: "0.35rem" }}>
+          <button
+            type="button"
+            className="ed-photo-btn"
+            onClick={() => setPhotoOpen(true)}
+          >
+            <Camera size={13} strokeWidth={2.1} aria-hidden="true" />
+            <span>{t("Tambah foto formal (opsional)", "Add formal photo (optional)")}</span>
+          </button>
+        </div>
+      )}
 
       <div className="fields-grid">
         <Field label={localized("name")}>
@@ -1721,6 +1747,7 @@ export function Editor({
   >("saved");
   const [problem, setProblem] = useState("");
   const [screen, setScreen] = useState<"edit" | "ats" | "preview">("edit");
+  const [leftTab, setLeftTab] = useState<"content" | "design" | "tools">("content");
   const [rightTab, setRightTab] = useState<"preview" | "ats">("preview");
   const [exporting, setExporting] = useState(false);
   const [download, setDownload] = useState("");
@@ -2067,282 +2094,423 @@ export function Editor({
           ref={formRef}
           tabIndex={-1}
         >
-          <div className="editor-meta-strip">
-            <div className="fields-grid">
-              <Field label={t("Nama draf", "Draft name")}>
-                <input
-                  value={data.title}
-                  maxLength={250}
-                  onChange={(e) => edit({ ...data, title: e.target.value })}
-                />
-              </Field>
-              <Field label={t("Target posisi", "Target role")}>
-                <input
-                  value={data.target}
-                  maxLength={250}
-                  onChange={(e) => edit({ ...data, target: e.target.value })}
-                />
-              </Field>
-            </div>
-            <div className="editor-config-grid">
+          <div
+            className="ed-left-tabs"
+            role="tablist"
+            aria-label={t("Panel pengaturan editor", "Editor panel tabs")}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={leftTab === "content"}
+              className={`ed-left-tab${leftTab === "content" ? " is-active" : ""}`}
+              onClick={() => setLeftTab("content")}
+            >
+              <FileEdit size={14} strokeWidth={2.1} aria-hidden="true" />
+              <span>
+                {data.kind === "cv"
+                  ? t("1. Isi CV", "1. Content")
+                  : t("1. Isi Surat", "1. Content")}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={leftTab === "design"}
+              className={`ed-left-tab${leftTab === "design" ? " is-active" : ""}`}
+              onClick={() => setLeftTab("design")}
+            >
+              <Palette size={14} strokeWidth={2.1} aria-hidden="true" />
+              <span>{t("2. Desain & Gaya", "2. Design")}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={leftTab === "tools"}
+              className={`ed-left-tab${leftTab === "tools" ? " is-active" : ""}`}
+              onClick={() => setLeftTab("tools")}
+            >
+              <Wand2 size={14} strokeWidth={2.1} aria-hidden="true" />
+              <span>{t("3. Aksi & AI", "3. Tools & AI")}</span>
+            </button>
+          </div>
+
+          {leftTab === "design" && (
+            <div className="ed-design-stack">
               {data.kind === "cv" && (
-                <Field label="Template">
-                  <select
-                    value={choice}
-                    onChange={(e) => {
-                      const template = catalog.find(
-                        (item) =>
-                          `${item.slug}:${item.version}` === e.target.value,
+                <div className="ed-design-group">
+                  <span className="ed-design-label">
+                    {t("Pilih Layout Template", "Choose Layout Template")}
+                  </span>
+                  <div className="ed-tpl-grid">
+                    {catalog.map((item) => {
+                      const active = `${item.slug}:${item.version}` === choice;
+                      const desc =
+                        item.slug === "classic"
+                          ? t(
+                              "Standar Arahin Signature: tegas, rapi, cocok semua posisi.",
+                              "Arahin Signature standard: crisp, balanced for any role.",
+                            )
+                          : item.slug === "starter"
+                            ? t(
+                                "Pendidikan & proyek di atas, pas untuk mahasiswa/fresh grad.",
+                                "Education & projects first, ideal for interns & graduates.",
+                              )
+                            : t(
+                                "Aksen garis halus di kiri header & judul seksi.",
+                                "Subtle accent line on header and section headings.",
+                              );
+                      return (
+                        <button
+                          key={item.slug}
+                          type="button"
+                          className={`ed-tpl-card${active ? " is-active" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => edit({ ...data, template: item })}
+                        >
+                          <strong>
+                            {item.name}
+                            {item.premium ? " · Pro" : ""}
+                          </strong>
+                          <span>{desc}</span>
+                        </button>
                       );
-                      if (template) edit({ ...data, template });
-                    }}
-                  >
-                    {!catalog.some(
-                      (item) => `${item.slug}:${item.version}` === choice,
-                    ) && (
-                      <option value={choice}>
-                        {data.template.name} · v{data.template.version}
-                      </option>
-                    )}
-                    {catalog.map((item) => (
-                      <option
-                        key={item.slug}
-                        value={`${item.slug}:${item.version}`}
-                      >
-                        {item.name}
-                        {item.premium ? " · Premium" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                    })}
+                  </div>
+                </div>
               )}
-              <Field label={t("Font dokumen", "Document font")}>
-                <select
-                  value={fontInfo.id}
-                  onChange={(e) =>
-                    edit({ ...data, font: e.target.value as CvFontId })
-                  }
-                >
-                  <optgroup label="Sans serif">
-                    {cvFonts
-                      .filter((item) => item.group === "sans")
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
-                        </option>
-                      ))}
-                  </optgroup>
-                  <optgroup label="Serif">
-                    {cvFonts
-                      .filter((item) => item.group === "serif")
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
-                        </option>
-                      ))}
-                  </optgroup>
-                </select>
-              </Field>
-              {data.kind === "cv" && (
-                <Field label={t("Kerapatan halaman", "Page density")}>
+
+              <div className="ed-design-group">
+                <Field label={t("Font dokumen", "Document font")}>
                   <select
-                    value={data.density ?? "normal"}
+                    value={fontInfo.id}
                     onChange={(e) =>
-                      edit({ ...data, density: e.target.value as CvDensity })
+                      edit({ ...data, font: e.target.value as CvFontId })
                     }
                   >
-                    <option value="airy">
-                      {t("Renggang (1 hal santai)", "Airy (Spacious 1 page)")}
-                    </option>
-                    <option value="normal">
-                      {t("Normal (Bawaan Arahin)", "Normal (Arahin Default)")}
-                    </option>
-                    <option value="tight">
-                      {t("Padat (Muat banyak proyek)", "Tight (Fit more entries)")}
-                    </option>
+                    <optgroup label="Sans serif (Rekomendasi ATS)">
+                      {cvFonts
+                        .filter((item) => item.group === "sans")
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.id === "inter"
+                              ? `${item.label} (Bawaan Arahin)`
+                              : item.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                    <optgroup label="Serif (Klasik / Formal)">
+                      {cvFonts
+                        .filter((item) => item.group === "serif")
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                    </optgroup>
                   </select>
                 </Field>
+                {!fontInfo.available && (
+                  <p className="muted font-hint" style={{ margin: 0 }}>
+                    {t(
+                      `Font ${fontInfo.entry.label} belum tersedia di mesin render; pratinjau dan PDF memakai fallback ${fontInfo.activeFontName}.`,
+                      `${fontInfo.entry.label} is unavailable on the render host; preview and PDF use ${fontInfo.activeFontName} as fallback.`,
+                    )}
+                  </p>
+                )}
+              </div>
+
+              {data.kind === "cv" && (
+                <div className="ed-design-group">
+                  <span className="ed-design-label">
+                    {t("Kerapatan Halaman A4", "A4 Page Density")}
+                  </span>
+                  <p className="ed-design-sub">
+                    {t(
+                      "Atur jarak antar baris agar CV pas 1 halaman atau lebih lega.",
+                      "Adjust vertical rhythm so your CV fits 1 page cleanly.",
+                    )}
+                  </p>
+                  <div className="ed-seg-group" role="group" aria-label={t("Kerapatan halaman", "Page density")}>
+                    {(
+                      [
+                        ["airy", t("Renggang", "Airy")],
+                        ["normal", t("Normal", "Normal")],
+                        ["tight", t("Padat", "Tight")],
+                      ] as const
+                    ).map(([val, lbl]) => {
+                      const active = (data.density ?? "normal") === val;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          className={`ed-seg-btn${active ? " is-active" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => edit({ ...data, density: val as CvDensity })}
+                        >
+                          {lbl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-              <Field label={t("Ukuran teks isi", "Body text size")}>
-                <select
-                  value={activeSize ? String(activeSize) : ""}
-                  onChange={(e) =>
-                    edit({
-                      ...data,
-                      fontSize: e.target.value
-                        ? Number(e.target.value)
-                        : undefined,
-                    })
-                  }
-                >
-                  <option value="">
-                    {t("Otomatis (9,1 pt)", "Auto (9.1 pt)")}
-                  </option>
-                  <option value="9">9 pt</option>
-                  <option value="10">10 pt</option>
-                  <option value="11">11 pt</option>
-                  <option value="12">12 pt</option>
-                </select>
-              </Field>
-              <Field label={t("Bahasa dokumen", "Document language")}>
-                <select
-                  value={data.language}
-                  onChange={(e) =>
-                    edit({
-                      ...data,
-                      language: e.target.value as Locale,
-                      needsTranslation: true,
-                    })
-                  }
-                >
-                  <option value="id">Indonesia</option>
-                  <option value="en">English</option>
-                </select>
-              </Field>
+
+              <div className="ed-design-group">
+                <span className="ed-design-label">
+                  {t("Ukuran Teks Isi", "Body Text Size")}
+                </span>
+                <div className="ed-seg-group" role="group" aria-label={t("Ukuran teks isi", "Body text size")}>
+                  {(
+                    [
+                      [undefined, t("Otomatis", "Auto")],
+                      [9, "9 pt"],
+                      [10, "10 pt"],
+                      [11, "11 pt"],
+                      [12, "12 pt"],
+                    ] as const
+                  ).map(([val, lbl]) => {
+                    const active = activeSize === val;
+                    return (
+                      <button
+                        key={String(val ?? "auto")}
+                        type="button"
+                        className={`ed-seg-btn${active ? " is-active" : ""}`}
+                        aria-pressed={active}
+                        onClick={() => edit({ ...data, fontSize: val })}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="ed-design-group">
+                <span className="ed-design-label">
+                  {t("Bahasa Judul Seksi Dokumen", "Document Section Language")}
+                </span>
+                <div className="ed-seg-group" role="group" aria-label={t("Bahasa dokumen", "Document language")}>
+                  {(
+                    [
+                      ["id", "Indonesia"],
+                      ["en", "English"],
+                    ] as const
+                  ).map(([val, lbl]) => {
+                    const active = data.language === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        className={`ed-seg-btn${active ? " is-active" : ""}`}
+                        aria-pressed={active}
+                        onClick={() =>
+                          edit({
+                            ...data,
+                            language: val,
+                            needsTranslation: true,
+                          })
+                        }
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+                {data.needsTranslation && (
+                  <label className="check" style={{ marginTop: "0.25rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      onChange={() => edit({ ...data, needsTranslation: false })}
+                    />
+                    {t("Tandai terjemahan selesai", "Mark translation complete")}
+                  </label>
+                )}
+              </div>
             </div>
-            {!fontInfo.available && (
-              <p className="muted font-hint">
-                {t(
-                  `Font ${fontInfo.entry.label} belum tersedia di mesin render; pratinjau dan PDF memakai fallback ${fontInfo.activeFontName}.`,
-                  `${fontInfo.entry.label} is unavailable on the render host; preview and PDF use ${fontInfo.activeFontName} as fallback.`,
-                )}
-              </p>
-            )}
-          </div>
-          <div className="editor-tools-bar">
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => void duplicate(data.language, true)}
-            >
-              {t("Duplikat draf", "Duplicate draft")}
-            </button>
-            <button
-              type="button"
-              className="quiet"
-              onClick={() =>
-                void duplicate(data.language === "id" ? "en" : "id")
-              }
-            >
-              {t("Duplikat ke", "Duplicate to")}{" "}
-              {data.language === "id" ? "EN" : "ID"}
-            </button>
-            {data.kind === "cv" && (
-              <>
-                <button
-                  type="button"
-                  className="outline"
-                  onClick={() => {
-                    setJobRole(data.target || "");
-                    setJobDupError("");
-                    setJobDupOpen((prev) => !prev);
-                  }}
-                >
-                  {t(
-                    "Duplikat untuk lowongan lain",
-                    "Duplicate for another job",
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="outline"
-                  onClick={() => setTailorTrigger((n) => n + 1)}
-                >
-                  {t("Sesuaikan dengan lowongan", "Tailor to a vacancy")}
-                </button>
-              </>
-            )}
-            {data.needsTranslation && (
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={false}
-                  onChange={() => edit({ ...data, needsTranslation: false })}
-                />
-                {t("Tandai terjemahan selesai", "Mark translation complete")}
-              </label>
-            )}
-          </div>
-          {data.kind === "cv" && jobDupOpen && (
-            <form
-              className="job-dup-panel"
-              noValidate
-              onSubmit={(e) => void duplicateForJob(e)}
-            >
-              <p className="summary-brief-label">
-                {t(
-                  "Buat versi CV khusus untuk lowongan lain",
-                  "Create a tailored CV copy for another job",
-                )}
-              </p>
-              <div className="fields-grid">
-                <Field label={t("Perusahaan tujuan *", "Target company *")}>
-                  <input
-                    required
-                    maxLength={150}
-                    value={jobCompany}
-                    onChange={(e) => {
-                      setJobCompany(e.target.value);
-                      setJobDupError("");
-                    }}
-                    placeholder={t("Contoh: PT Karya Nusantara", "e.g., Acme Studio")}
-                  />
-                </Field>
-                <Field label={t("Posisi tujuan *", "Target role *")}>
-                  <input
-                    required
-                    maxLength={150}
-                    value={jobRole}
-                    onChange={(e) => {
-                      setJobRole(e.target.value);
-                      setJobDupError("");
-                    }}
-                    placeholder={t("Contoh: Product Designer", "e.g., Product Designer")}
-                  />
-                </Field>
-              </div>
-              {apiPath === "/api/workspace" && (
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={linkToTracker}
-                    onChange={(e) => setLinkToTracker(e.target.checked)}
-                  />
-                  {t(
-                    "Hubungkan versi ini ke Pelacak Lamaran",
-                    "Link this version to Application Tracker",
-                  )}
-                </label>
-              )}
-              {jobDupError && (
-                <p className="field-error" role="alert">
-                  {jobDupError}
-                </p>
-              )}
-              <div className="action-row">
-                <button type="submit" disabled={jobDupBusy}>
-                  {jobDupBusy
-                    ? t("Membuat salinan…", "Creating copy…")
-                    : t("Buat salinan CV", "Create CV copy")}
-                </button>
-                <button
-                  type="button"
-                  className="outline"
-                  disabled={jobDupBusy}
-                  onClick={() => setJobDupOpen(false)}
-                >
-                  {t("Batal", "Cancel")}
-                </button>
-              </div>
-            </form>
           )}
-          {data.kind === "cv" ? (
-            <ProfileFields
-              value={data.profile}
-              onChange={(profile) => edit({ ...data, profile })}
-              lang={lang}
-            />
-          ) : (
+
+          {leftTab === "tools" && (
+            <div className="ed-design-stack">
+              <div className="ed-design-group">
+                <span className="ed-design-label">
+                  {t("Aksi Cepat Draf", "Quick Draft Actions")}
+                </span>
+                <div className="ed-action-grid">
+                  <button
+                    type="button"
+                    className="ed-action-tile"
+                    onClick={() => void duplicate(data.language, true)}
+                  >
+                    <strong>{t("Duplikat draf ini", "Duplicate draft")}</strong>
+                    <span>
+                      {t("Buat salinan cadangan sebelum ubah besar.", "Make a backup copy before major edits.")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-action-tile"
+                    onClick={() =>
+                      void duplicate(data.language === "id" ? "en" : "id")
+                    }
+                  >
+                    <strong>
+                      {t("Buat versi", "Duplicate to")}{" "}
+                      {data.language === "id" ? "English (EN)" : "Indonesia (ID)"}
+                    </strong>
+                    <span>
+                      {t("Salin draf untuk diterjemahkan ke bahasa lain.", "Copy draft to translate into the other language.")}
+                    </span>
+                  </button>
+                  {data.kind === "cv" && (
+                    <>
+                      <button
+                        type="button"
+                        className="ed-action-tile"
+                        onClick={() => {
+                          setJobRole(data.target || "");
+                          setJobDupError("");
+                          setJobDupOpen((prev) => !prev);
+                        }}
+                      >
+                        <strong>
+                          {t("Salin untuk lowongan lain", "Copy for another job")}
+                        </strong>
+                        <span>
+                          {t("Buat versi CV khusus untuk 1 perusahaan tujuan.", "Create a dedicated CV tailored to 1 company.")}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="ed-action-tile"
+                        onClick={() => setTailorTrigger((n) => n + 1)}
+                      >
+                        <strong>
+                          {t("Sesuaikan dengan lowongan (AI)", "Tailor to vacancy (AI)")}
+                        </strong>
+                        <span>
+                          {t("Tempel teks loker agar kalimat CV makin cocok ATS.", "Paste a job description to sharpen ATS alignment.")}
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {data.kind === "cv" && jobDupOpen && (
+                <form
+                  className="job-dup-panel"
+                  noValidate
+                  onSubmit={(e) => void duplicateForJob(e)}
+                >
+                  <p className="summary-brief-label">
+                    {t(
+                      "Buat versi CV khusus untuk lowongan lain",
+                      "Create a tailored CV copy for another job",
+                    )}
+                  </p>
+                  <div className="fields-grid">
+                    <Field label={t("Perusahaan tujuan *", "Target company *")}>
+                      <input
+                        required
+                        maxLength={150}
+                        value={jobCompany}
+                        onChange={(e) => {
+                          setJobCompany(e.target.value);
+                          setJobDupError("");
+                        }}
+                        placeholder={t("Contoh: PT Karya Nusantara", "e.g., Acme Studio")}
+                      />
+                    </Field>
+                    <Field label={t("Posisi tujuan *", "Target role *")}>
+                      <input
+                        required
+                        maxLength={150}
+                        value={jobRole}
+                        onChange={(e) => {
+                          setJobRole(e.target.value);
+                          setJobDupError("");
+                        }}
+                        placeholder={t("Contoh: Product Designer", "e.g., Product Designer")}
+                      />
+                    </Field>
+                  </div>
+                  {apiPath === "/api/workspace" && (
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={linkToTracker}
+                        onChange={(e) => setLinkToTracker(e.target.checked)}
+                      />
+                      {t(
+                        "Hubungkan versi ini ke Pelacak Lamaran",
+                        "Link this version to Application Tracker",
+                      )}
+                    </label>
+                  )}
+                  {jobDupError && (
+                    <p className="field-error" role="alert">
+                      {jobDupError}
+                    </p>
+                  )}
+                  <div className="action-row">
+                    <button type="submit" disabled={jobDupBusy}>
+                      {jobDupBusy
+                        ? t("Membuat salinan…", "Creating copy…")
+                        : t("Buat salinan CV", "Create CV copy")}
+                    </button>
+                    <button
+                      type="button"
+                      className="outline"
+                      disabled={jobDupBusy}
+                      onClick={() => setJobDupOpen(false)}
+                    >
+                      {t("Batal", "Cancel")}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <AiPanel
+                lang={lang}
+                t={t}
+                data={data}
+                enabled={ai}
+                apply={edit}
+                apiPath={apiPath}
+                tailorTrigger={tailorTrigger}
+              />
+            </div>
+          )}
+
+          {leftTab === "content" && (
+            <>
+              <div className="fields-grid">
+                <Field label={t("Nama draf", "Draft name")}>
+                  <input
+                    value={data.title}
+                    maxLength={250}
+                    placeholder={t("Contoh: CV Admin 2026", "e.g. Product Designer CV")}
+                    onChange={(e) => edit({ ...data, title: e.target.value })}
+                  />
+                </Field>
+                <Field label={t("Target posisi", "Target role")}>
+                  <input
+                    value={data.target}
+                    maxLength={250}
+                    placeholder={t("Contoh: Staff Administrasi / Frontend", "e.g. Product Designer")}
+                    onChange={(e) => edit({ ...data, target: e.target.value })}
+                  />
+                </Field>
+              </div>
+              {data.kind === "cv" ? (
+                <ProfileFields
+                  value={data.profile}
+                  onChange={(profile) => edit({ ...data, profile })}
+                  lang={lang}
+                />
+              ) : (
             <>
               <div className="action-row" style={{ marginBottom: "0.55rem" }}>
                 <button
@@ -2496,16 +2664,9 @@ export function Editor({
                 );
               })}
             </>
+              )}
+            </>
           )}
-          <AiPanel
-            lang={lang}
-            t={t}
-            data={data}
-            enabled={ai}
-            apply={edit}
-            apiPath={apiPath}
-            tailorTrigger={tailorTrigger}
-          />
         </div>
         <div
           className="preview-panel"

@@ -17,8 +17,10 @@ import {
   getCorePagesSitemapEntries,
   getCvExamplesSitemapEntries,
   getLegalSitemapEntries,
+  getTemplatesSitemapEntries,
   SITEMAP_BRANCHES,
 } from "../lib/sitemaps";
+import { brandRootUrl, siteUrl } from "../lib/site";
 
 test("Circuit breaker transitions closed -> open -> half_open -> closed cleanly", async () => {
   const breaker = createCircuitBreaker({
@@ -211,28 +213,45 @@ test("Cloudflare Turnstile protects initial entry gate and every public form sub
   }
 });
 
-test("Branched XML sitemap index (/sitemap.xml -> 3 child sitemaps) is valid, complete, and excludes private routes", () => {
-  const indexXml = buildSitemapIndexXml("2026-12-19");
+test("Branched XML sitemap index (https://karier.arahin.biz.id/sitemap.xml -> 4 child sitemaps) is valid, complete, and excludes private routes", () => {
+  assert.equal(siteUrl, "https://karier.arahin.biz.id");
+  assert.equal(brandRootUrl, "https://arahin.biz.id");
+  assert.equal(SITEMAP_BRANCHES.length, 4);
+
+  const indexXml = buildSitemapIndexXml("2026-12-20");
   assert.match(indexXml, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   for (const branch of SITEMAP_BRANCHES) {
-    assert.ok(indexXml.includes(branch.path), `Index missing branch ${branch.path}`);
+    assert.ok(
+      indexXml.includes(`https://karier.arahin.biz.id${branch.path}`),
+      `Index missing branch ${branch.path}`,
+    );
   }
 
-  const pagesXml = buildUrlSetXml(getCorePagesSitemapEntries("2026-12-19"));
-  const cvXml = buildUrlSetXml(getCvExamplesSitemapEntries("2026-12-19"));
-  const legalXml = buildUrlSetXml(getLegalSitemapEntries("2026-12-19"));
+  const pagesXml = buildUrlSetXml(getCorePagesSitemapEntries("2026-12-20"));
+  const templatesXml = buildUrlSetXml(getTemplatesSitemapEntries("2026-12-20"));
+  const cvXml = buildUrlSetXml(getCvExamplesSitemapEntries("2026-12-20"));
+  const legalXml = buildUrlSetXml(getLegalSitemapEntries("2026-12-20"));
 
-  for (const xml of [pagesXml, cvXml, legalXml]) {
+  for (const xml of [pagesXml, templatesXml, cvXml, legalXml]) {
     assert.match(xml, /<urlset /);
+    assert.ok(xml.includes("https://karier.arahin.biz.id/"));
     for (const forbidden of ["/admin-ak", "/api/", "/login", "/register", "/billing"]) {
       assert.equal(xml.includes(forbidden), false, `Sitemap must not expose ${forbidden}`);
     }
   }
   assert.ok(pagesXml.includes("xmlns:image="), "Core pages sitemap should include image sitemap namespace");
+  assert.ok(templatesXml.includes("/templates"), "Templates sitemap missing /templates");
   assert.ok(cvXml.includes("/contoh-cv/driver-operasional-logistik"), "CV sitemap missing new role slugs");
   assert.ok(cvXml.includes("/contoh-cv/ui-ux-product-designer"), "CV sitemap missing UI/UX role slug");
   assert.ok(legalXml.includes("/privacy") && legalXml.includes("/terms") && legalXml.includes("/refund"));
 
   const proxySrc = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
   assert.ok(proxySrc.includes("sitemaps/"), "proxy.ts must exclude /sitemaps/* from middleware");
+  assert.ok(proxySrc.includes("llms\\\\.txt"), "proxy.ts must exclude /llms.txt from middleware");
+
+  const nextCfg = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");
+  assert.ok(
+    nextCfg.includes("arahin-karier.zakariamp.id") && nextCfg.includes("https://karier.arahin.biz.id"),
+    "next.config.ts must 301 redirect legacy domain to karier.arahin.biz.id",
+  );
 });

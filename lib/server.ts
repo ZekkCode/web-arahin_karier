@@ -40,7 +40,7 @@ import {
   normalizeWhatsAppNumber,
   type ServiceCatalogConfig,
 } from "./service-config";
-import { siteUrl } from "./site";
+import { legacySiteUrls, siteUrl } from "./site";
 import { DEFAULT_PROMO_VOUCHERS, type PromoVoucher } from "./vouchers";
 
 export class Problem extends Error {
@@ -126,7 +126,12 @@ export function resolvedAppOrigin(requestUrl?: string): string {
 export function checkOrigin(request: Request) {
   const expected = resolvedAppOrigin(request.url);
   const origin = request.headers.get("origin");
-  if (origin === expected) return;
+  const allowedOrigins = new Set<string>([
+    expected,
+    new URL(siteUrl).origin,
+    ...legacySiteUrls.map((url) => new URL(url).origin),
+  ]);
+  if (origin && allowedOrigins.has(origin)) return;
   if (process.env.VERCEL === "1" && process.env.VERCEL_URL) {
     const vercelOrigin = `https://${process.env.VERCEL_URL}`;
     if (origin === vercelOrigin) return;

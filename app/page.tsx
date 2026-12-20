@@ -3,7 +3,13 @@ import type { Metadata } from "next";
 import { App } from "@/components/app";
 import { mergeServiceConfigFromCms } from "@/lib/cms";
 import { buildPageMetadata } from "@/lib/seo";
-import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
+import {
+  brandRootUrl,
+  siteDescription,
+  siteName,
+  siteTitle,
+  siteUrl,
+} from "@/lib/site";
 import {
   configured,
   getPublicCmsData,
@@ -56,6 +62,12 @@ export default async function Home({
           height: 256,
         },
         slogan: "Career Guidance & Personal Branding",
+        sameAs: [brandRootUrl, "https://instagram.com/arahin.karir"],
+        parentOrganization: {
+          "@type": "Organization",
+          name: "Arahin",
+          url: brandRootUrl,
+        },
       },
       {
         "@type": "WebSite",

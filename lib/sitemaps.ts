@@ -6,16 +6,17 @@ export type SitemapUrlEntry = {
   lastmod: string;
   changefreq: "daily" | "weekly" | "monthly" | "yearly";
   priority: string;
-  image?: {
+  images?: readonly {
     loc: string;
     title: string;
-  };
+  }[];
 };
 
 export const SITEMAP_BRANCHES = [
-  { path: "/sitemaps/pages.xml", name: "Core Pages" },
-  { path: "/sitemaps/contoh-cv.xml", name: "Programmatic CV Examples" },
-  { path: "/sitemaps/legal.xml", name: "Legal & Policy Pages" },
+  { path: "/sitemaps/pages.xml", name: "Core Commercial & Product Pages" },
+  { path: "/sitemaps/templates.xml", name: "ATS Templates & Cover Letters" },
+  { path: "/sitemaps/contoh-cv.xml", name: "Programmatic CV Examples (12 Roles)" },
+  { path: "/sitemaps/legal.xml", name: "Legal & Trust Policies" },
 ] as const;
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
@@ -39,15 +40,20 @@ export function buildSitemapIndexXml(lastmod = BUILD_DATE): string {
 }
 
 export function buildUrlSetXml(urls: readonly SitemapUrlEntry[]): string {
-  const hasImages = urls.some((u) => Boolean(u.image));
+  const hasImages = urls.some((u) => Boolean(u.images?.length));
   const imageNs = hasImages
     ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'
     : "";
 
   const rows = urls
     .map((entry) => {
-      const imgXml = entry.image
-        ? `\n    <image:image>\n      <image:loc>${xmlEscape(entry.image.loc)}</image:loc>\n      <image:title>${xmlEscape(entry.image.title)}</image:title>\n    </image:image>`
+      const imgXml = entry.images?.length
+        ? entry.images
+            .map(
+              (img) =>
+                `\n    <image:image>\n      <image:loc>${xmlEscape(img.loc)}</image:loc>\n      <image:title>${xmlEscape(img.title)}</image:title>\n    </image:image>`,
+            )
+            .join("")
         : "";
       return `  <url>\n    <loc>${xmlEscape(entry.loc)}</loc>\n    <lastmod>${xmlEscape(entry.lastmod)}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>${imgXml}\n  </url>`;
     })
@@ -63,20 +69,36 @@ export function getCorePagesSitemapEntries(lastmod = BUILD_DATE): SitemapUrlEntr
       lastmod,
       changefreq: "weekly",
       priority: "1.0",
-      image: {
-        loc: `${siteUrl}/opengraph-image`,
-        title: "Arahin Karier - Editor CV ATS Gratis & Jasa CV Profesional",
-      },
+      images: [
+        {
+          loc: `${siteUrl}/opengraph-image`,
+          title: "Arahin Karier - Editor CV ATS Gratis & Jasa CV Profesional",
+        },
+      ],
     },
     {
       loc: `${siteUrl}/services`,
       lastmod,
       changefreq: "weekly",
-      priority: "0.9",
-      image: {
-        loc: `${siteUrl}/assets/service-preview-bundle.webp`,
-        title: "Paket Jasa CV ATS dan Surat Lamaran Arahin Karier",
-      },
+      priority: "0.95",
+      images: [
+        {
+          loc: `${siteUrl}/assets/service-preview-cv.webp`,
+          title: "Jasa CV ATS PDF Arahin Karier",
+        },
+        {
+          loc: `${siteUrl}/assets/service-preview-bundle.webp`,
+          title: "Paket Jasa CV ATS dan Surat Lamaran Arahin Karier",
+        },
+        {
+          loc: `${siteUrl}/assets/service-preview-review.webp`,
+          title: "Jasa Review dan Bedah CV ATS",
+        },
+        {
+          loc: `${siteUrl}/assets/service-preview-linkedin.webp`,
+          title: "Jasa Rebranding Profil LinkedIn",
+        },
+      ],
     },
     {
       loc: `${siteUrl}/pricing`,
@@ -85,16 +107,10 @@ export function getCorePagesSitemapEntries(lastmod = BUILD_DATE): SitemapUrlEntr
       priority: "0.9",
     },
     {
-      loc: `${siteUrl}/templates`,
-      lastmod,
-      changefreq: "weekly",
-      priority: "0.9",
-    },
-    {
       loc: `${siteUrl}/order-form`,
       lastmod,
       changefreq: "weekly",
-      priority: "0.8",
+      priority: "0.85",
     },
     {
       loc: `${siteUrl}/track`,
@@ -106,17 +122,36 @@ export function getCorePagesSitemapEntries(lastmod = BUILD_DATE): SitemapUrlEntr
       loc: `${siteUrl}/about`,
       lastmod,
       changefreq: "monthly",
-      priority: "0.6",
-      image: {
-        loc: `${siteUrl}/branding/logo-profile.webp`,
-        title: "Identitas Brand Arahin Karier",
-      },
+      priority: "0.65",
+      images: [
+        {
+          loc: `${siteUrl}/branding/logo-profile.webp`,
+          title: "Identitas Brand Arahin Karier",
+        },
+      ],
     },
     {
       loc: `${siteUrl}/contact`,
       lastmod,
       changefreq: "monthly",
-      priority: "0.6",
+      priority: "0.65",
+    },
+  ];
+}
+
+export function getTemplatesSitemapEntries(lastmod = BUILD_DATE): SitemapUrlEntry[] {
+  return [
+    {
+      loc: `${siteUrl}/templates`,
+      lastmod,
+      changefreq: "weekly",
+      priority: "0.95",
+      images: [
+        {
+          loc: `${siteUrl}/opengraph-image`,
+          title: "Template CV ATS Arahin Signature, Starter, Modern, dan Surat Lamaran A4",
+        },
+      ],
     },
   ];
 }
@@ -128,20 +163,24 @@ export function getCvExamplesSitemapEntries(lastmod = BUILD_DATE): SitemapUrlEnt
       lastmod,
       changefreq: "weekly",
       priority: "0.9",
-      image: {
-        loc: `${siteUrl}/opengraph-image`,
-        title: "Kumpulan Contoh CV ATS Indonesia Siap Edit",
-      },
+      images: [
+        {
+          loc: `${siteUrl}/opengraph-image`,
+          title: "Kumpulan 12 Contoh CV ATS Indonesia Siap Edit",
+        },
+      ],
     },
     ...CV_ROLE_EXAMPLES.map((item) => ({
       loc: `${siteUrl}/contoh-cv/${item.slug}`,
       lastmod,
       changefreq: "monthly" as const,
       priority: "0.85",
-      image: {
-        loc: `${siteUrl}/opengraph-image`,
-        title: item.seoTitle,
-      },
+      images: [
+        {
+          loc: `${siteUrl}/opengraph-image`,
+          title: item.seoTitle,
+        },
+      ],
     })),
   ];
 }

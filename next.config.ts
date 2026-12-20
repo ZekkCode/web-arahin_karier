@@ -11,6 +11,22 @@ const config: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   serverExternalPackages: ["playwright", "playwright-core"],
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "arahin-karier.zakariamp.id" }],
+        destination: "https://karier.arahin.biz.id/:path",
+        permanent: true,
+      },
+      {
+        source: "/",
+        has: [{ type: "host", value: "arahin-karier.zakariamp.id" }],
+        destination: "https://karier.arahin.biz.id/",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

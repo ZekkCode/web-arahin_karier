@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { SITEMAP_BRANCHES } from "@/lib/sitemaps";
 import { siteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
@@ -7,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/sitemaps/", "/llms.txt"],
+        allow: ["/", "/sitemaps/", "/sitemap.xsl", "/llms.txt"],
         disallow: [
           "/admin",
           "/admin-ak",
@@ -21,10 +20,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: [
-      `${siteUrl}/sitemap.xml`,
-      ...SITEMAP_BRANCHES.map((branch) => `${siteUrl}${branch.path}`),
-    ],
-    host: siteUrl,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

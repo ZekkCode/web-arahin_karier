@@ -240,6 +240,8 @@ test("Branched XML sitemap index (https://karier.arahin.biz.id/sitemap.xml -> 4 
     }
   }
   assert.ok(pagesXml.includes("xmlns:image="), "Core pages sitemap should include image sitemap namespace");
+  assert.equal(pagesXml.includes("<image:title>"), false, "Must not emit deprecated <image:title> tag");
+  assert.ok(indexXml.includes('href="/sitemap.xsl"'), "Sitemap index must reference /sitemap.xsl stylesheet");
   assert.ok(templatesXml.includes("/templates"), "Templates sitemap missing /templates");
   assert.ok(cvXml.includes("/contoh-cv/driver-operasional-logistik"), "CV sitemap missing new role slugs");
   assert.ok(cvXml.includes("/contoh-cv/ui-ux-product-designer"), "CV sitemap missing UI/UX role slug");
@@ -247,6 +249,7 @@ test("Branched XML sitemap index (https://karier.arahin.biz.id/sitemap.xml -> 4 
 
   const proxySrc = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
   assert.ok(proxySrc.includes("sitemaps/"), "proxy.ts must exclude /sitemaps/* from middleware");
+  assert.ok(proxySrc.includes("sitemap\\\\.xsl"), "proxy.ts must exclude /sitemap.xsl from middleware");
   assert.ok(proxySrc.includes("llms\\\\.txt"), "proxy.ts must exclude /llms.txt from middleware");
 
   const nextCfg = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");

@@ -218,11 +218,13 @@ export function OrderFormClient({
     EXPERIENCE_POINT_EXAMPLES[0].id,
   );
   const [showOptionalPoint, setShowOptionalPoint] = useState<Record<number, boolean>>({});
+  const [mobileVoucherOpen, setMobileVoucherOpen] = useState(Boolean(initialVoucher));
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const idempotencyKeyRef = useRef<string>("");
   const alertRef = useRef<HTMLParagraphElement | null>(null);
   const formTopRef = useRef<HTMLDivElement | null>(null);
+  const stepTabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const showTurnstile =
     Boolean(turnstileSiteKey) &&
     !result &&
@@ -441,6 +443,18 @@ export function OrderFormClient({
     }, 350);
     return () => window.clearTimeout(timer);
   }, [form, hydrated, result]);
+
+  useEffect(() => {
+    if (form.mode !== "full" || result) return;
+    const tabEl = stepTabRefs.current[step];
+    if (tabEl && typeof tabEl.scrollIntoView === "function") {
+      tabEl.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  }, [form.mode, result, step]);
 
   const patch = <K extends keyof CvIntakeData>(
     key: K,
@@ -922,7 +936,7 @@ export function OrderFormClient({
                   className={`intake-seg-btn${form.mode === "full" ? " is-active" : ""}`}
                   onClick={() => patch("mode", "full")}
                 >
-                  {t("Isi dari Awal (5 Langkah)", "Fill from Scratch (5 Steps)")}
+                  {t("Isi Form (5 Langkah)", "Fill Form (5 Steps)")}
                 </button>
                 <button
                   type="button"
@@ -931,7 +945,7 @@ export function OrderFormClient({
                   className={`intake-seg-btn${form.mode === "quick" ? " is-active" : ""}`}
                   onClick={() => patch("mode", "quick")}
                 >
-                  {t("Punya CV Lama / LinkedIn", "I Have an Old CV / LinkedIn")}
+                  {t("Pakai CV Lama", "Use Old CV")}
                 </button>
               </div>
 
@@ -1098,39 +1112,124 @@ export function OrderFormClient({
               </div>
 
               <div className="intake-main-col" ref={formTopRef}>
-                {/* Compact Mobile Package & Price Bar (keeps mobile form immediately visible above the fold) */}
+                {/* Compact Mobile Package, Price & Voucher Bar */}
                 <div className="intake-mobile-pkg-bar">
-                  <label className="intake-mobile-pkg-select">
-                    <span>{t("Paket", "Package")}</span>
-                    <select
-                      aria-label={t("Pilih paket layanan", "Select service package")}
-                      value={form.serviceProduct}
-                      onChange={(e) => {
-                        const nextProd = e.target
-                          .value as CvIntakeData["serviceProduct"];
-                        patch("serviceProduct", nextProd);
-                        if (appliedVoucher) {
-                          void applyVoucherCode(appliedVoucher.code, nextProd);
-                        }
-                      }}
-                    >
-                      <option value="cv">
-                        {t("CV PDF ATS · Mulai", "CV PDF · From")} {fmtRp(servicePrices.cv)}
-                      </option>
-                      <option value="bundle">
-                        {t("CV + Lamaran · Mulai", "CV + Letter · From")} {fmtRp(servicePrices.bundle)}
-                      </option>
-                      <option value="review">
-                        {t("Review CV · Mulai", "CV Review · From")} {fmtRp(servicePrices.review)}
-                      </option>
-                      <option value="linkedin">
-                        {t("LinkedIn · Mulai", "LinkedIn · From")} {fmtRp(servicePrices.linkedin)}
-                      </option>
-                    </select>
-                  </label>
-                  <div className="intake-mobile-pkg-total">
-                    <span>{t("Mulai dari", "Starting at")}</span>
-                    <strong>{fmtRp(effectiveTotal)}</strong>
+                  <div className="intake-mobile-pkg-top">
+                    <label className="intake-mobile-pkg-select">
+                      <span>{t("Paket layanan", "Service package")}</span>
+                      <select
+                        aria-label={t("Pilih paket layanan", "Select service package")}
+                        value={form.serviceProduct}
+                        onChange={(e) => {
+                          const nextProd = e.target
+                            .value as CvIntakeData["serviceProduct"];
+                          patch("serviceProduct", nextProd);
+                          if (appliedVoucher) {
+                            void applyVoucherCode(appliedVoucher.code, nextProd);
+                          }
+                        }}
+                      >
+                        <option value="cv">
+                          {t("CV PDF ATS", "ATS CV PDF")}
+                        </option>
+                        <option value="bundle">
+                          {t("CV + Lamaran", "CV + Letter")}
+                        </option>
+                        <option value="review">
+                          {t("Review CV", "CV Review")}
+                        </option>
+                        <option value="linkedin">
+                          {t("Rebranding LinkedIn", "LinkedIn Makeover")}
+                        </option>
+                      </select>
+                    </label>
+                    <div className="intake-mobile-pkg-total">
+                      <span>{t("Mulai dari", "From")}</span>
+                      <div className="intake-mobile-price-stack">
+                        {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                          <span className="intake-price-strike">
+                            {fmtRp(basePrice)}
+                          </span>
+                        )}
+                        <strong>{fmtRp(effectiveTotal)}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="intake-mobile-voucher-row">
+                    {appliedVoucher && appliedVoucher.discountAmount > 0 ? (
+                      <div className="intake-mobile-voucher-applied">
+                        <span className="intake-voucher-ok" role="status">
+                          <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                          <span>
+                            {appliedVoucher.code} · {t("Hemat", "Save")}{" "}
+                            {fmtRp(appliedVoucher.discountAmount)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="quiet intake-mobile-voucher-toggle"
+                          onClick={clearVoucher}
+                        >
+                          {t("Hapus", "Remove")}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="quiet intake-mobile-voucher-toggle"
+                        aria-expanded={mobileVoucherOpen}
+                        onClick={() => setMobileVoucherOpen((v) => !v)}
+                      >
+                        <span>
+                          {mobileVoucherOpen
+                            ? t("Tutup kode voucher", "Hide voucher input")
+                            : t("Punya kode voucher?", "Have a voucher code?")}
+                        </span>
+                        <ChevronDown
+                          size={14}
+                          strokeWidth={2.2}
+                          aria-hidden="true"
+                          className={mobileVoucherOpen ? "is-rotated" : undefined}
+                        />
+                      </button>
+                    )}
+
+                    {(mobileVoucherOpen || Boolean(voucherError)) && !appliedVoucher && (
+                      <div className="intake-mobile-voucher-form">
+                        <div className="intake-voucher-inline">
+                          <input
+                            type="text"
+                            value={voucherInput}
+                            onChange={(e) => {
+                              setVoucherInput(e.target.value.toUpperCase());
+                              setVoucherError("");
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                void applyVoucherCode();
+                              }
+                            }}
+                            placeholder="FRESHGRAD"
+                            aria-label={t("Kode voucher promo", "Promo voucher code")}
+                          />
+                          <button
+                            type="button"
+                            className="outline intake-voucher-btn"
+                            disabled={voucherBusy || !voucherInput.trim()}
+                            onClick={() => void applyVoucherCode()}
+                          >
+                            {voucherBusy ? "..." : t("Pakai", "Apply")}
+                          </button>
+                        </div>
+                        {voucherError && (
+                          <p className="intake-voucher-err" role="alert">
+                            {voucherError}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1143,6 +1242,9 @@ export function OrderFormClient({
                       {FULL_STEPS.map((st) => (
                         <button
                           key={st.num}
+                          ref={(el) => {
+                            stepTabRefs.current[st.num] = el;
+                          }}
                           type="button"
                           className={`intake-step-tab${step === st.num ? " is-active" : ""}${st.num < step ? " is-done" : ""}`}
                           aria-current={step === st.num ? "step" : undefined}
@@ -2449,6 +2551,22 @@ export function OrderFormClient({
                   </section>
                 )}
 
+                {/* Security Check (placed above sticky footer so mobile bottom bar stays slim) */}
+                {showTurnstile && (
+                  <div className="intake-security-box">
+                    <span className="intake-security-label">
+                      {t("Verifikasi keamanan sebelum kirim", "Security check before submitting")}
+                    </span>
+                    <TurnstileWidget
+                      siteKey={turnstileSiteKey}
+                      onToken={setTurnstileToken}
+                      resetKey={turnstileResetKey}
+                      className="intake-turnstile-box"
+                      ariaLabel={t("Verifikasi keamanan", "Security verification")}
+                    />
+                  </div>
+                )}
+
                 {/* Navigation / Submit Footer */}
                 <div className="intake-footer-bar">
                   {form.mode === "full" && step > 1 ? (
@@ -2472,30 +2590,26 @@ export function OrderFormClient({
                     </span>
                   )}
 
-                  {showTurnstile && (
-                    <TurnstileWidget
-                      siteKey={turnstileSiteKey}
-                      onToken={setTurnstileToken}
-                      resetKey={turnstileResetKey}
-                      className="intake-turnstile-box"
-                      ariaLabel={t("Verifikasi keamanan", "Security verification")}
-                    />
-                  )}
                   {form.mode === "full" && step < 5 ? (
                     <button
                       key="btn-next-step"
                       type="button"
-                      className="btn-tactile"
+                      className="btn-tactile intake-primary-btn"
                       onClick={goNextStep}
                     >
-                      <span>{t("Lanjut", "Continue")}</span>
+                      <span>
+                        {t(
+                          `Lanjut: ${FULL_STEPS[step].id}`,
+                          `Next: ${FULL_STEPS[step].en}`,
+                        )}
+                      </span>
                       <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
                     </button>
                   ) : (
                     <button
                       key="btn-submit-intake"
                       type="submit"
-                      className="btn-tactile"
+                      className="btn-tactile intake-primary-btn"
                       disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
                     >
                       <Check size={16} strokeWidth={2.4} aria-hidden="true" />
@@ -2514,7 +2628,7 @@ export function OrderFormClient({
                 className="intake-summary-rail"
                 aria-label={t("Ringkasan pesanan", "Order summary")}
               >
-                <div className="intake-summary-block">
+                <div className="intake-summary-block intake-desktop-only">
                   <label className="intake-field">
                     <span>{t("Paket layanan *", "Service package *")}</span>
                     <select
@@ -2544,7 +2658,7 @@ export function OrderFormClient({
                   </label>
                 </div>
 
-                <div className="intake-summary-block intake-price-display">
+                <div className="intake-summary-block intake-price-display intake-desktop-only">
                   <div className="intake-price-line">
                     <span>{t("Estimasi mulai dari", "Starting from")}</span>
                     <div className="intake-price-nums">
@@ -2573,7 +2687,7 @@ export function OrderFormClient({
                   )}
                 </div>
 
-                <div className="intake-summary-block">
+                <div className="intake-summary-block intake-desktop-only">
                   <label className="intake-field">
                     <span>{t("Kode voucher", "Voucher code")}</span>
                     <div className="intake-voucher-inline">

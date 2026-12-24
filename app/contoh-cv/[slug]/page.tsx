@@ -125,7 +125,7 @@ export default async function CvExampleDetailPage({
           <div className="subpage-hero-actions">
             <Link
               href={`/?intent=template:${example.templateSlug}`}
-              className="btn-tactile"
+              className="button btn-tactile"
             >
               <FileText size={16} strokeWidth={2.2} aria-hidden="true" />
               <span>

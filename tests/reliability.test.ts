@@ -218,7 +218,7 @@ test("Branched XML sitemap index (https://karier.arahin.biz.id/sitemap.xml -> 4 
   assert.equal(brandRootUrl, "https://arahin.biz.id");
   assert.equal(SITEMAP_BRANCHES.length, 4);
 
-  const indexXml = buildSitemapIndexXml("2026-12-20");
+  const indexXml = buildSitemapIndexXml();
   assert.match(indexXml, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   for (const branch of SITEMAP_BRANCHES) {
     assert.ok(
@@ -227,10 +227,10 @@ test("Branched XML sitemap index (https://karier.arahin.biz.id/sitemap.xml -> 4 
     );
   }
 
-  const pagesXml = buildUrlSetXml(getCorePagesSitemapEntries("2026-12-20"));
-  const templatesXml = buildUrlSetXml(getTemplatesSitemapEntries("2026-12-20"));
-  const cvXml = buildUrlSetXml(getCvExamplesSitemapEntries("2026-12-20"));
-  const legalXml = buildUrlSetXml(getLegalSitemapEntries("2026-12-20"));
+  const pagesXml = buildUrlSetXml(getCorePagesSitemapEntries());
+  const templatesXml = buildUrlSetXml(getTemplatesSitemapEntries());
+  const cvXml = buildUrlSetXml(getCvExamplesSitemapEntries());
+  const legalXml = buildUrlSetXml(getLegalSitemapEntries());
 
   for (const xml of [pagesXml, templatesXml, cvXml, legalXml]) {
     assert.match(xml, /<urlset /);

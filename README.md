@@ -41,7 +41,7 @@
 
 ## English Summary
 
-Arahin Karier is a production career platform for job seekers, live at [karier.arahin.biz.id](https://karier.arahin.biz.id). It provides an ATS-friendly CV editor, a cover-letter builder, paid CV services with order tracking, and an admin CMS. The platform is built with Next.js, TypeScript, and Supabase (PostgreSQL).
+Arahin Karier is a production career platform for job seekers, live at [karier.arahin.biz.id](https://karier.arahin.biz.id). It provides an ATS-friendly CV editor, a cover-letter builder, paid CV services with order tracking, and an admin CMS. The platform is built with Next.js, TypeScript, and Supabase (PostgreSQL), and was founded by [Zakaria Mujur Prasetyo](https://www.zakariamp.my.id).
 
 ## Tampilan Website
 
@@ -209,5 +209,5 @@ All Rights Reserved — see [LICENSE](./LICENSE). This repository is shared for 
 ---
 
 <div align="center">
-  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; License: <a href="./LICENSE">All Rights Reserved</a></sub>
+  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; Didirikan oleh <a href="https://www.zakariamp.my.id">Zakaria Mujur Prasetyo</a> &middot; License: <a href="./LICENSE">All Rights Reserved</a></sub>
 </div>

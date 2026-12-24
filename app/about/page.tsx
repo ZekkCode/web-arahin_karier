@@ -10,12 +10,12 @@ import {
   buildPageMetadata,
   serializeJsonLd,
 } from "@/lib/seo";
-import { siteName, siteUrl } from "@/lib/site";
+import { founder, siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Tentang Arahin Karier",
   description:
-    "Editor CV ATS gratis dan jasa penulisan lamaran oleh ZekkTech di Mojokerto, Indonesia. Format satu kolom A4 yang rapi dan terbaca HRD.",
+    `Arahin Karier didirikan ${founder.name} di Mojokerto. Editor CV ATS gratis dan jasa penulisan lamaran dengan format A4 satu kolom.`,
   path: "/about",
 });
 
@@ -49,6 +49,7 @@ export default async function AboutPage() {
           "@type": "Organization",
           name: siteName,
           url: siteUrl,
+          founder: founder.jsonLd,
         },
       },
     ],
@@ -65,8 +66,8 @@ export default async function AboutPage() {
           <h1>{t("Tentang Arahin Karier", "About Arahin Karier")}</h1>
           <p className="subpage-lead">
             {t(
-              "Editor CV ATS gratis dan jasa penulisan lamaran dari ZekkTech, Mojokerto.",
-              "Free ATS CV editor and career writing service by ZekkTech, Mojokerto.",
+              `Editor CV ATS gratis dan jasa penulisan lamaran dari Mojokerto, didirikan oleh ${founder.name}.`,
+              `Free ATS CV editor and career writing service from Mojokerto, founded by ${founder.name}.`,
             )}
           </p>
         </div>
@@ -111,6 +112,15 @@ export default async function AboutPage() {
 
           <div className="about-ops-strip">
             <dl className="about-ops-dl">
+              <div>
+                <dt>{t("Pendiri", "Founder")}</dt>
+                <dd>
+                  <a href={founder.url} target="_blank" rel="noopener">
+                    {founder.name}
+                  </a>
+                  {", Founder & CEO"}
+                </dd>
+              </div>
               <div>
                 <dt>{t("Pengelola", "Operator")}</dt>
                 <dd>Arahin Karier (ZekkTech)</dd>

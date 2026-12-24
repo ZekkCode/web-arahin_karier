@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://arahin-karier.zakariamp.id" target="_blank" rel="noopener noreferrer">
+  <a href="https://karier.arahin.biz.id" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./public/branding/logo-main-dark.webp" />
       <source media="(prefers-color-scheme: light)" srcset="./public/branding/logo-main.webp" />
@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <a href="https://arahin-karier.zakariamp.id"><img src="https://img.shields.io/badge/Live-arahin--karier.zakariamp.id-057A55?style=flat-square" alt="Live Production" /></a>
+    <a href="https://karier.arahin.biz.id"><img src="https://img.shields.io/badge/Live-karier.arahin.biz.id-057A55?style=flat-square" alt="Live Production" /></a>
     <img src="https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
     <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
@@ -25,13 +25,13 @@
   </p>
 
   <p>
-    <a href="https://arahin-karier.zakariamp.id"><strong>Buka Web Live</strong></a>
+    <a href="https://karier.arahin.biz.id"><strong>Buka Web Live</strong></a>
     &nbsp;&middot;&nbsp;
-    <a href="https://arahin-karier.zakariamp.id/pricing">Harga & Voucher</a>
+    <a href="https://karier.arahin.biz.id/pricing">Harga & Voucher</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://arahin-karier.zakariamp.id/order-form">Form Data CV (A-N)</a>
+    <a href="https://karier.arahin.biz.id/order-form">Form Data CV (A-N)</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://arahin-karier.zakariamp.id/track">Lacak Order</a>
+    <a href="https://karier.arahin.biz.id/track">Lacak Order</a>
     &nbsp;&middot;&nbsp;
     <a href="./docs/ARSITEKTUR.md">Dokumentasi</a>
   </p>
@@ -41,7 +41,7 @@
 
 ## English Summary
 
-Arahin Karier is a production career platform for job seekers, live at [arahin-karier.zakariamp.id](https://arahin-karier.zakariamp.id). It provides an ATS-friendly CV editor, a cover-letter builder, paid CV services with order tracking, and an admin CMS. The platform is built with Next.js, TypeScript, and Supabase (PostgreSQL).
+Arahin Karier is a production career platform for job seekers, live at [karier.arahin.biz.id](https://karier.arahin.biz.id). It provides an ATS-friendly CV editor, a cover-letter builder, paid CV services with order tracking, and an admin CMS. The platform is built with Next.js, TypeScript, and Supabase (PostgreSQL).
 
 ## Tampilan Website
 

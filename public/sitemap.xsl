@@ -38,7 +38,7 @@
             <h1>XML Sitemap · Arahin Karier</h1>
             <p>
               Peta situs resmi <a href="https://karier.arahin.biz.id/">karier.arahin.biz.id</a>
-              (bagian dari ekosistem <a href="https://arahin.biz.id/">arahin.biz.id</a>) untuk Google Search Console dan mesin pencari.
+              untuk Google Search Console dan mesin pencari.
             </p>
           </div>
 

@@ -1,7 +1,7 @@
 import { CV_ROLE_EXAMPLES } from "@/lib/cv-examples";
 import { CAREER_SERVICE_PACKAGES } from "@/lib/service-config";
 import { SITEMAP_BRANCHES } from "@/lib/sitemaps";
-import { brandRootUrl, siteDescription, siteName, siteUrl } from "@/lib/site";
+import { founder, siteDescription, siteName, siteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -12,7 +12,7 @@ export function GET() {
     `> ${siteDescription}`,
     "",
     `- Canonical Website: ${siteUrl}`,
-    `- Parent Brand Domain: ${brandRootUrl}`,
+    `- Founder & CEO: ${founder.name} (${founder.url})`,
     `- Master Sitemap Index: ${siteUrl}/sitemap.xml`,
     ...SITEMAP_BRANCHES.map((b) => `- Sitemap Branch (${b.name}): ${siteUrl}${b.path}`),
     "",

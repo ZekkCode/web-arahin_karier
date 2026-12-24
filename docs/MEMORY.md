@@ -101,6 +101,7 @@
 - JSON-LD `Organization` di `/` dan `/about` kini memuat `founder` (`https://www.zakariamp.my.id/#person`) dari konstanta `founder` di `lib/site.ts`. `parentOrganization` dan `sameAs` ke `arahin.biz.id` dihapus karena domain itu belum punya halaman; pasang lagi setelah domainnya aktif.
 - `/about` menampilkan nama pendiri dengan tautan ke portofolio. `llms.txt`, README, dan `.env.example` memakai `karier.arahin.biz.id`.
 - `tests/integrations.test.ts`: nama pendiri kini boleh ada di `lib/site.ts` (sebelumnya hanya `landing.tsx`/`app.tsx`). Larangan email dan nomor WA pribadi tetap berlaku.
+- Testimoni dan logo perusahaan disembunyikan lewat `socialProof` di `lib/site.ts` sampai ada bukti dan izin. Data CMS tetap ada.
 - Tautan footer AKV diganti dari `akv.zakariamp.id` ke `karyavisual.arahin.biz.id`.
 
 ### 2026-12-12 (Batch 7) — Dua Poster Promo Murni PNG→WebP (Tanpa Tombol UI) untuk Pop-Up CRUD

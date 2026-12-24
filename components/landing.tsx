@@ -1,5 +1,6 @@
 "use client";
 
+import { socialProof } from "@/lib/site";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -1530,6 +1531,7 @@ function LandingContent({
         </section>
 
         {/* SECTION 2E-pre: Company Logo Dual Opposing Marquee (#companies) */}
+        {socialProof.companyLogos && (
         <section className="companies-band" id="companies">
           <div className="landing-inner">
             <div className="companies-head" data-aos="studio-up">
@@ -1626,8 +1628,10 @@ function LandingContent({
             ))}
           </div>
         </section>
+        )}
 
         {/* SECTION 2D-B: Testimoni Pelamar (#testimonials) */}
+        {socialProof.testimonials && (
         <section className="testimonials-band" id="testimonials">
           <div className="landing-inner">
             <div className="impact-head" data-aos="studio-up">
@@ -1690,6 +1694,7 @@ function LandingContent({
             </div>
           </div>
         </section>
+        )}
 
         {/* SECTION 3: Jasa CV (#services) */}
         <section ref={serviceRef} className="service-banner" id="services">

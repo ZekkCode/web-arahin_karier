@@ -1,5 +1,6 @@
 "use client";
 
+import { socialProof } from "@/lib/site";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -266,7 +267,7 @@ export function ServicesPageClient({
         </div>
       </section>
 
-      {serviceTestimonials.length > 0 && (
+      {socialProof.testimonials && serviceTestimonials.length > 0 && (
         <section className="subpage-section">
           <div className="landing-inner">
             <h2 className="subpage-center-title">

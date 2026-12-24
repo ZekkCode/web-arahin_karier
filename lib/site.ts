@@ -19,3 +19,12 @@ export const founder = {
 } as const;
 export const siteDescription =
   "Buat CV ATS dan surat lamaran sendiri dengan 2 ekspor PDF A4 gratis, atau pesan Jasa CV, review CV, dan LinkedIn mulai Rp10.000 dengan kode lacak.";
+
+/**
+ * Bukti sosial di halaman publik. Biarkan `false` sampai ada chat asli dan izin klien.
+ * Data di CMS tidak dihapus, hanya tidak ditampilkan.
+ */
+export const socialProof = {
+  testimonials: false,
+  companyLogos: false,
+} as const;

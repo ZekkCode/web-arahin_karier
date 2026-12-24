@@ -9278,3 +9278,363 @@ button.intake-add-opt-btn:hover {
     border-top: 1px dashed #cde2d6;
   }
 }
+
+/* ===== Phone layout fixes (kept last so they win over the density rules above) ===== */
+@media (max-width: 960px) {
+  .billing-kpi-card {
+    padding-left: 0.85rem;
+  }
+}
+@media (max-width: 720px) {
+  /* Comfortable tap targets: the compact 34px desktop density is too small for thumbs */
+  .public-subpage button:not(.wordmark, .quiet, .lang-toggle-btn, .mobile-nav-toggle, .intake-seg-btn, .intake-step-tab, .intake-example-toggle, .intake-example-tab, .intake-add-opt-btn, .intake-del-btn, .filter-pill, .pkg-choice-card, .wa-lang-btn),
+  .public-subpage a.button {
+    min-height: 44px;
+  }
+  .public-subpage button.intake-mobile-voucher-toggle {
+    min-height: 40px;
+  }
+  .auth-pw-toggle {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* iOS Safari zooms the page when a focused control is below 16px */
+  .billing-voucher-row input,
+  .track-search-form input,
+  .public-subpage .templates-font-picker select {
+    font-size: 16px;
+  }
+  .public-subpage .templates-font-picker select {
+    min-height: 44px;
+  }
+
+  /* Short filter labels fit on one row instead of three stacked bars */
+  .public-subpage .pricing-filter-bar {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    gap: 0.25rem;
+  }
+  .public-subpage .pricing-filter-bar .filter-pill {
+    min-width: 0;
+    padding-inline: 0.4rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  /* Long entry metadata moves below the title instead of squeezing it to one letter per line */
+  .cv-example-paper-head {
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+  }
+  :is(.cv-example-paper-frame, .sample-paper-frame, .preview-panel) .paper-doc :is(.entry-header, .compact-row) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  :is(.cv-example-paper-frame, .sample-paper-frame, .preview-panel) .paper-doc :is(.entry-right, .compact-right) {
+    flex: 0 1 auto;
+    white-space: normal;
+    text-align: left;
+  }
+  :is(.cv-example-paper-frame, .sample-paper-frame, .preview-panel) .paper-doc .skills-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  :is(.cv-example-paper-frame, .sample-paper-frame, .preview-panel) .paper-doc .skill-value {
+    margin-bottom: 4pt;
+  }
+}
+@media (max-width: 650px) {
+  /* Scale the 794px A4 sample to the card so its right edge is never cut off */
+  .template-showcase-paper {
+    container-type: inline-size;
+  }
+  .template-showcase-scale {
+    margin: 0;
+    transform: scale(0.36);
+    transform: scale(tan(atan2(100cqw, 794px)));
+  }
+  .template-showcase-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .service-quick-actions > .button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  /* Let the hero photos reach the screen edge instead of ending in a hard cut */
+  .hero-media-frame {
+    width: calc(100% + 2rem);
+    max-width: none;
+    margin-inline: -1rem;
+  }
+}
+
+/* ===== Phone header: logo and one menu button, everything else lives in the menu ===== */
+.mobile-menu,
+.mobile-menu-backdrop {
+  display: none;
+}
+@media (max-width: 960px) {
+  .site-header.has-mobile-menu {
+    min-height: 60px;
+    padding: 0.5rem 1rem;
+  }
+  .site-header.has-mobile-menu .header-actions > :not(.mobile-nav-toggle),
+  .site-header.has-mobile-menu > .public-nav {
+    display: none;
+  }
+  .site-header.has-mobile-menu .brand-wordmark-img {
+    width: 132px;
+    height: auto;
+  }
+  .site-header.has-mobile-menu .mobile-nav-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mobile-menu-backdrop {
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 100dvh;
+    background: rgba(6, 41, 28, 0.42);
+  }
+  .mobile-menu {
+    display: grid;
+    gap: 1.1rem;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    background: #ffffff;
+    border-bottom: 1px solid #dfe8e3;
+    animation: mobile-menu-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .mobile-menu-group h2 {
+    margin: 0 0 0.3rem;
+    font-size: 0.94rem;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    color: #064e3b;
+  }
+  .mobile-menu-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mobile-menu-group li + li {
+    border-top: 1px solid #edf2ef;
+  }
+  .mobile-menu-group a {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 54px;
+    padding: 0.35rem 0;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  .mobile-menu-group a svg {
+    color: #057a55;
+  }
+  .mobile-menu-group strong,
+  .mobile-menu-group small {
+    display: block;
+  }
+  .mobile-menu-group strong {
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+  .mobile-menu-group small {
+    font-size: 0.8rem;
+    color: #52645b;
+  }
+  .mobile-menu-more {
+    display: flex;
+    gap: 1.5rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid #dfe8e3;
+  }
+  .mobile-menu-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mobile-menu-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .site-header .mobile-menu-foot .lang-toggle-btn {
+    min-width: 40px;
+    min-height: 38px;
+    font-size: 0.82rem;
+  }
+  .site-header .mobile-menu-foot > :is(.button, button) {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.9rem;
+  }
+
+  /* Focused fields below 16px make iPhone and iPad zoom the page */
+  .auth-field input,
+  .billing-voucher-row input,
+  .track-search-form input,
+  .public-subpage .templates-font-picker select {
+    font-size: 16px;
+  }
+}
+@keyframes mobile-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu {
+    animation: none;
+  }
+}
+
+/* ===== Order form on phones: required fields first, optional parts folded ===== */
+.phone-fold,
+.phone-fold-body {
+  display: contents;
+}
+.public-subpage button.phone-fold-toggle,
+.intake-step-name {
+  display: none;
+}
+@media (max-width: 960px) {
+  .phone-fold {
+    display: grid;
+    gap: 0.85rem;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .phone-fold[data-open="true"] > .phone-fold-body {
+    display: grid;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+  .phone-fold[data-open="false"] > .phone-fold-body {
+    display: none;
+  }
+  .public-subpage button.phone-fold-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 50px;
+    padding: 0.55rem 0.85rem;
+    border: 1px dashed #88bda1;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #064e3b;
+    text-align: left;
+  }
+  .phone-fold-toggle svg {
+    flex: none;
+  }
+  .phone-fold[data-open="true"] > .phone-fold-toggle svg {
+    transform: rotate(180deg);
+  }
+  .phone-fold-toggle strong,
+  .phone-fold-toggle small {
+    display: block;
+  }
+  .phone-fold-toggle strong {
+    font-size: 0.88rem;
+    font-weight: 680;
+  }
+  .phone-fold-toggle small {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #52645b;
+  }
+
+  /* Later steps open straight on their fields */
+  .public-subpage .intake-header.is-later-step,
+  .intake-mobile-pkg-bar.is-later-step {
+    display: none;
+  }
+
+  /* The voucher field waits for the last step, next to the submit button */
+  .intake-mobile-pkg-bar.is-first-step .intake-mobile-voucher-row:not(:has(.intake-mobile-voucher-applied, .intake-voucher-err)) {
+    display: none;
+  }
+  .public-subpage .intake-group.is-first {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  /* All five steps stay in view; the current one is named underneath */
+  .public-subpage .intake-step-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.4rem;
+    overflow: visible;
+  }
+  .public-subpage button.intake-step-tab {
+    justify-content: center;
+    min-height: 40px;
+    padding: 0.3rem;
+  }
+  .public-subpage .intake-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .public-subpage .intake-progress-caption {
+    flex-wrap: nowrap;
+    font-size: 0.8rem;
+  }
+  .intake-step-name {
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 740;
+    color: #0b2419;
+  }
+  .public-subpage button.intake-example-toggle > span {
+    flex: 1;
+    text-align: left;
+  }
+
+  /* "Add another" belongs after the entries it adds to */
+  .public-subpage .intake-group:has(> .intake-group-head.is-row) {
+    display: flex;
+    flex-direction: column;
+  }
+  .public-subpage .intake-group-head.is-row {
+    display: contents;
+  }
+  .public-subpage .intake-group-head.is-row > div {
+    margin-bottom: 0.72rem;
+  }
+  .public-subpage button.intake-add-link {
+    order: 2;
+    min-height: 44px;
+    margin-top: 0.85rem;
+  }
+  .public-subpage .intake-group:has(> .phone-fold[data-open="false"]) :is(.intake-add-link, .intake-example-wrap) {
+    display: none;
+  }
+}

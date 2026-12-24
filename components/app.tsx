@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { MobileMenu } from "./mobile-menu";
 import { useForm } from "react-hook-form";
 import "@/app/workspace.css";
 import {
@@ -40,6 +41,7 @@ import {
   type PendingIntent,
   type ServiceProduct,
   type TemplateSlug,
+  createIntentToken,
 } from "@/lib/intent";
 import {
   word,
@@ -121,6 +123,14 @@ const views = {
   impact: ["Catatan Dampak", "Service Impact"],
   settings: ["Pengaturan", "Settings"],
 } as const;
+
+/** Navigasi bawah di HP: label pendek supaya keempatnya selalu terlihat. */
+const mobileTabs = [
+  { key: "docs", icon: FileText, label: ["Dokumen", "Documents"] },
+  { key: "bank", icon: UserCircle2, label: ["Profil", "Profile"] },
+  { key: "tracker", icon: Briefcase, label: ["Lamaran", "Applications"] },
+  { key: "orders", icon: ShoppingBag, label: ["Pesanan", "Orders"] },
+] as const;
 
 function describeIntent(intent: PendingIntent | null, lang: Locale): string {
   if (!intent) return "";
@@ -1605,7 +1615,7 @@ export function App({
     state === "guest" || (state === "workspace" && view === "home");
   return (
     <>
-      <header className="site-header">
+      <header className="site-header has-mobile-menu">
         {state === "workspace" ? (
           <button
             type="button"
@@ -1714,7 +1724,7 @@ export function App({
               </>
             )
           )}
-          {showingLanding && (
+          {(showingLanding || state === "workspace") && (
             <button
               type="button"
               className="mobile-nav-toggle"
@@ -1734,35 +1744,97 @@ export function App({
             </button>
           )}
         </div>
+        {mobileMenuOpen && (showingLanding || state === "workspace") && (
+          <MobileMenu
+            lang={lang}
+            onLangChange={chooseLanguage}
+            onClose={() => setMobileMenuOpen(false)}
+            showLinks={showingLanding}
+            onStartEditor={() =>
+              void handleLandingIntent({
+                kind: "template",
+                template: "classic",
+                token: createIntentToken(),
+              })
+            }
+            account={
+              state === "workspace" || signedInHint ? (
+                <>
+                  {!showingLanding && (
+                    <button
+                      type="button"
+                      className="outline"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        void navigate("home");
+                      }}
+                    >
+                      {t("Beranda", "Home")}
+                    </button>
+                  )}
+                  {data?.owner && (
+                    <Link href="/admin-ak" className="button outline">
+                      {t("Admin", "Admin")}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      void logout();
+                    }}
+                  >
+                    {t("Keluar", "Sign out")}
+                  </button>
+                  {showingLanding && (
+                    <button
+                      type="button"
+                      className="header-signup-btn"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        if (state !== "workspace") {
+                          setState("loading");
+                          void connect(true);
+                          return;
+                        }
+                        void navigate("docs");
+                      }}
+                    >
+                      {t("Ruang kerja", "Workspace")}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={(event) => {
+                      setMobileMenuOpen(false);
+                      updatePendingIntent({ kind: "docs" });
+                      openAuthModal("login", event.currentTarget);
+                    }}
+                  >
+                    {t("Masuk", "Sign in")}
+                  </button>
+                  <button
+                    type="button"
+                    className="header-signup-btn"
+                    onClick={(event) => {
+                      setMobileMenuOpen(false);
+                      updatePendingIntent({ kind: "docs" });
+                      openAuthModal("signup", event.currentTarget);
+                    }}
+                  >
+                    {t("Daftar gratis", "Sign up free")}
+                  </button>
+                </>
+              )
+            }
+          />
+        )}
       </header>
-      {showingLanding && mobileMenuOpen && (
-        <nav
-          className="mobile-nav-drawer"
-          aria-label={t("Menu navigasi mobile", "Mobile navigation menu")}
-        >
-          <a href="#template" onClick={() => setMobileMenuOpen(false)}>
-            {t("Template ATS", "ATS Templates")}
-          </a>
-          <Link href="/pricing" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Harga & Paket", "Pricing & Plans")}
-          </Link>
-          <Link href="/services" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Jasa CV & LinkedIn", "CV & LinkedIn Services")}
-          </Link>
-          <Link href="/order-form" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Form Data CV (A-N)", "CV Intake Form (A-N)")}
-          </Link>
-          <Link href="/track" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Lacak Pesanan", "Track Order")}
-          </Link>
-          <Link href="/about" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Tentang", "About")}
-          </Link>
-          <Link href="/contact" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Kontak", "Contact")}
-          </Link>
-        </nav>
-      )}
       {state === "loading" && (
         <main>
           <WorkspaceSkeleton />
@@ -1906,30 +1978,25 @@ export function App({
             </div>
           </aside>
           <main className="workspace-main">
-            <nav
-              className="workspace-mobile-nav"
-              aria-label={t("Navigasi ruang kerja mobile", "Mobile workspace navigation")}
-            >
-              {(["docs", "bank", "tracker", "orders"] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={
-                    view === key || (key === "docs" && view === "editor")
-                      ? "ws-mob-tab is-active"
-                      : "ws-mob-tab"
-                  }
-                  onClick={() => void navigate(key)}
-                >
-                  {word(lang, views[key])}
-                </button>
-              ))}
-              {data.owner && (
-                <Link href="/admin-ak" className="ws-mob-tab">
-                  {t("Admin", "Admin")}
-                </Link>
-              )}
-            </nav>
+            {view !== "editor" && (
+              <nav
+                className="workspace-mobile-nav"
+                aria-label={t("Navigasi ruang kerja mobile", "Mobile workspace navigation")}
+              >
+                {mobileTabs.map(({ key, icon: Icon, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={view === key ? "ws-mob-tab is-active" : "ws-mob-tab"}
+                    aria-current={view === key ? "page" : undefined}
+                    onClick={() => void navigate(key)}
+                  >
+                    <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{word(lang, label)}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
             <Notice>{status}</Notice>
             {view === "docs" && (
               <Documents

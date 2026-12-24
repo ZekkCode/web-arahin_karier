@@ -89,7 +89,7 @@ export default async function CvExamplesIndexPage() {
             )}
           </p>
           <div className="subpage-hero-actions">
-            <Link href="/?intent=template:classic" className="btn-tactile">
+            <Link href="/?intent=template:classic" className="button btn-tactile">
               <FileText size={16} strokeWidth={2.2} aria-hidden="true" />
               <span>{t("Buka Editor CV Gratis", "Open Free CV Editor")}</span>
             </Link>

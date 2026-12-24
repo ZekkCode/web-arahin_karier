@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { tr, type Locale } from "@/lib/model";
 import { LanguageToggle } from "./common";
+import { MobileMenu } from "./mobile-menu";
 
 export type PublicActiveNav =
   | "templates"
@@ -44,7 +45,7 @@ export function PublicPageShell({
 
   return (
     <div className="public-subpage">
-      <header className="site-header">
+      <header className="site-header has-mobile-menu">
         <Link href="/" className="wordmark has-logo" aria-label="Arahin Karier">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -148,38 +149,35 @@ export function PublicPageShell({
             )}
           </button>
         </div>
+        {mobileMenuOpen && (
+          <MobileMenu
+            lang={lang}
+            onLangChange={switchLang}
+            onClose={() => setMobileMenuOpen(false)}
+            account={
+              signedIn ? (
+                <>
+                  <Link href="/billing" prefetch={false} className="button outline">
+                    {t("Tagihan", "Billing")}
+                  </Link>
+                  <Link href="/?view=docs" prefetch={false} className="button">
+                    {t("Ruang kerja", "Workspace")}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" prefetch={false} className="button outline">
+                    {t("Masuk", "Sign in")}
+                  </Link>
+                  <Link href="/register" prefetch={false} className="button">
+                    {t("Daftar gratis", "Sign up free")}
+                  </Link>
+                </>
+              )
+            }
+          />
+        )}
       </header>
-      {mobileMenuOpen && (
-        <nav
-          className="mobile-nav-drawer"
-          aria-label={t("Menu navigasi mobile", "Mobile navigation menu")}
-        >
-          <Link href="/templates" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Template ATS", "ATS Templates")}
-          </Link>
-          <Link href="/contoh-cv" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Contoh CV ATS", "ATS CV Examples")}
-          </Link>
-          <Link href="/pricing" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Harga & Paket", "Pricing & Plans")}
-          </Link>
-          <Link href="/services" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Jasa CV & LinkedIn", "CV & LinkedIn Services")}
-          </Link>
-          <Link href="/order-form" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Form Data CV (A-N)", "CV Intake Form (A-N)")}
-          </Link>
-          <Link href="/track" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Lacak Pesanan", "Track Order")}
-          </Link>
-          <Link href="/about" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Tentang", "About")}
-          </Link>
-          <Link href="/contact" prefetch={false} onClick={() => setMobileMenuOpen(false)}>
-            {t("Kontak", "Contact")}
-          </Link>
-        </nav>
-      )}
 
       <main className="subpage-main">{children}</main>
 

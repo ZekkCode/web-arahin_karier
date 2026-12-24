@@ -9,6 +9,7 @@ import {
   Camera,
   Check,
   Compass,
+  Eye,
   FileEdit,
   Lightbulb,
   Palette,
@@ -68,7 +69,7 @@ const EDITOR_TOUR_STEPS: readonly TourStep[] = [
     id: "editor-form",
     selector: '[data-tour="editor-form"]',
     badge: ["Langkah 1", "Step 1"],
-    title: ["Isi Data CV di Sisi Kiri", "Fill Your CV Details on the Left"],
+    title: ["Isi Data CV", "Fill In Your CV Details"],
     body: [
       "Ketik biodata, pengalaman, pendidikan, hingga skill di panel ini. Perubahan langsung tersimpan otomatis jadi kamu tidak perlu takut hilang.",
       "Type your identity, experience, education, and skills here. Every change auto-saves so you never lose your progress.",
@@ -2062,7 +2063,8 @@ export function Editor({
             );
           }}
         >
-          {t("Edit", "Edit")}
+          <FileEdit size={19} strokeWidth={2} aria-hidden="true" />
+          <span>{data.kind === "cv" ? t("Edit CV", "Edit CV") : t("Edit surat", "Edit letter")}</span>
         </button>
         {data.kind === "cv" && (
           <button
@@ -2077,9 +2079,12 @@ export function Editor({
               );
             }}
           >
-            {atsQuick
-              ? t(`Skor ATS (${atsQuick.score})`, `ATS (${atsQuick.score})`)
-              : t("Skor ATS", "ATS Score")}
+            <Sparkles size={19} strokeWidth={2} aria-hidden="true" />
+            <span>
+              {atsQuick
+                ? t(`Skor ${atsQuick.score}`, `Score ${atsQuick.score}`)
+                : t("Skor ATS", "ATS score")}
+            </span>
           </button>
         )}
         <button
@@ -2094,7 +2099,8 @@ export function Editor({
             );
           }}
         >
-          {t("Pratinjau A4", "A4 Preview")}
+          <Eye size={19} strokeWidth={2} aria-hidden="true" />
+          <span>{t("Lihat hasil", "See result")}</span>
         </button>
       </div>
       <div className="editor-grid" data-screen={screen}>

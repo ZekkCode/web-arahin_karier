@@ -4,7 +4,7 @@ import { App } from "@/components/app";
 import { mergeServiceConfigFromCms } from "@/lib/cms";
 import { buildPageMetadata } from "@/lib/seo";
 import {
-  brandRootUrl,
+  founder,
   siteDescription,
   siteName,
   siteTitle,
@@ -62,12 +62,8 @@ export default async function Home({
           height: 256,
         },
         slogan: "Career Guidance & Personal Branding",
-        sameAs: [brandRootUrl, "https://instagram.com/arahin.karir"],
-        parentOrganization: {
-          "@type": "Organization",
-          name: "Arahin",
-          url: brandRootUrl,
-        },
+        sameAs: ["https://instagram.com/arahin.karir"],
+        founder: founder.jsonLd,
       },
       {
         "@type": "WebSite",

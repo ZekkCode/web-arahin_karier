@@ -2168,7 +2168,7 @@ function LandingContent({
                   <WhatsAppIcon size={17} brand={false} />
                 </button>
                 <a
-                  href="https://zakariamp.my.id"
+                  href="https://www.zakariamp.my.id"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-social-btn"
@@ -2183,12 +2183,12 @@ function LandingContent({
                   />
                 </a>
                 <a
-                  href="https://akv.zakariamp.id"
+                  href="https://karyavisual.arahin.biz.id"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-social-btn"
-                  aria-label="AKV Arah Karya Visual (akv.zakariamp.id)"
-                  title="akv.zakariamp.id"
+                  aria-label="AKV Arah Karya Visual (karyavisual.arahin.biz.id)"
+                  title="karyavisual.arahin.biz.id"
                 >
                   <Layers
                     className="line-icon"
@@ -2221,7 +2221,7 @@ function LandingContent({
               <ul className="footer-eco-links">
                 <li>
                   <a
-                    href="https://zakariamp.my.id"
+                    href="https://www.zakariamp.my.id"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -2236,11 +2236,11 @@ function LandingContent({
                 </li>
                 <li>
                   <a
-                    href="https://akv.zakariamp.id"
+                    href="https://karyavisual.arahin.biz.id"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span>akv.zakariamp.id</span>
+                    <span>karyavisual.arahin.biz.id</span>
                     <ArrowUpRight
                       className="line-icon"
                       size={13}

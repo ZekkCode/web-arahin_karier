@@ -41,10 +41,12 @@ test("public frontend and server source never embed private owner CV contact dat
     // Enforce zero em-dash and en-dash across all public/admin UI, CSS, and library copy
     assert.doesNotMatch(src, /\u2014/, `Em-dash found in ${file}`);
     assert.doesNotMatch(src, /\u2013/, `En-dash found in ${file}`);
-    // Only components/landing.tsx (or components/app.tsx) may credit Zakaria Mujur Prasetyo in the "Di balik Arahin Karier" creator section
+    // Founder name lives in lib/site.ts (`founder`) for /about, llms.txt, and JSON-LD. Besides that, only
+    // components/landing.tsx (or components/app.tsx) may credit it, so it never leaks in from the private owner CV.
     if (
       !file.endsWith(join("components", "app.tsx")) &&
-      !file.endsWith(join("components", "landing.tsx"))
+      !file.endsWith(join("components", "landing.tsx")) &&
+      !file.endsWith(join("lib", "site.ts"))
     ) {
       assert.doesNotMatch(src, /Zakaria Mujur Prasetyo/i);
     }

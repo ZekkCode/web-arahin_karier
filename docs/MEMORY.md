@@ -97,6 +97,12 @@
 
 > **Instruksi Pembaruan:** Tambahkan entri ringkas baru di paling atas daftar setiap selesai sesi coding/edit.
 
+### 2026-12-24: Entitas Pendiri & Pembersihan Tautan Domain Lama
+- JSON-LD `Organization` di `/` dan `/about` kini memuat `founder` (`https://www.zakariamp.my.id/#person`) dari konstanta `founder` di `lib/site.ts`. `parentOrganization` dan `sameAs` ke `arahin.biz.id` dihapus karena domain itu belum punya halaman; pasang lagi setelah domainnya aktif.
+- `/about` menampilkan nama pendiri dengan tautan ke portofolio. `llms.txt`, README, dan `.env.example` memakai `karier.arahin.biz.id`.
+- `tests/integrations.test.ts`: nama pendiri kini boleh ada di `lib/site.ts` (sebelumnya hanya `landing.tsx`/`app.tsx`). Larangan email dan nomor WA pribadi tetap berlaku.
+- Tautan footer AKV diganti dari `akv.zakariamp.id` ke `karyavisual.arahin.biz.id`.
+
 ### 2026-12-12 (Batch 7) — Dua Poster Promo Murni PNG→WebP (Tanpa Tombol UI) untuk Pop-Up CRUD
 - Membuat dua poster promo 4:5 (`1080x1350`) murni tanpa tombol UI di dalam gambar, dengan aktor hero laki-laki & perempuan asli, logo resmi `AK Arahin Karier`, dan palet `#0B4626` / `#1EB963` / `#F9C80E`:
   - Master PNG: `public/assets/promo-poster-cv.png` & `public/assets/promo-poster-branding.png` (siap pakai/upload di CRUD Pop-Up `/admin-ak/content`).

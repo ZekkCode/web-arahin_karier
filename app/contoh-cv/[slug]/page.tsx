@@ -60,10 +60,13 @@ export default async function CvExampleDetailPage({
   }
 
   const paperHtml = renderPaper(example.document, undefined, { preview: true });
-  const related = CV_ROLE_EXAMPLES.filter((item) => item.slug !== example.slug).slice(
-    0,
-    3,
+  // Bergilir, supaya semua contoh mendapat tautan masuk yang sama banyak.
+  const position = CV_ROLE_EXAMPLES.findIndex((item) => item.slug === example.slug);
+  const roleCount = CV_ROLE_EXAMPLES.length;
+  const related = [1, 2, 3].map(
+    (step) => CV_ROLE_EXAMPLES[(position + step) % roleCount],
   );
+  const tipCount = example.recruiterTips.length;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -176,7 +179,7 @@ export default async function CvExampleDetailPage({
             </div>
 
             <div className="cv-example-guide-block">
-              <h2>{t("3 Hal yang Dicari HRD", "3 Things Recruiters Check")}</h2>
+              <h2>{t(`${tipCount} Hal yang Dicari HRD`, `${tipCount} Things Recruiters Check`)}</h2>
               <ol className="cv-example-tips-list">
                 {example.recruiterTips.map((tip) => (
                   <li key={tip.title}>
@@ -207,7 +210,7 @@ export default async function CvExampleDetailPage({
           <div className="cv-example-related-head">
             <h2>{t("Contoh CV Posisi Lainnya", "More Role Examples")}</h2>
             <Link href="/contoh-cv" className="cv-example-read-link">
-              <span>{t("Lihat semua 6 posisi", "View all 6 roles")}</span>
+              <span>{t(`Lihat semua ${roleCount} posisi`, `View all ${roleCount} roles`)}</span>
               <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
             </Link>
           </div>

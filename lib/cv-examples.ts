@@ -45,12 +45,15 @@ function makeDoc({
   templateSlug,
   font,
   profile,
+  first = [],
 }: {
   title: string;
   target: string;
   templateSlug: "classic" | "starter" | "modern";
   font: DocumentData["font"];
   profile: Omit<Profile, "order">;
+  /** Bagian yang harus tampil lebih dulu, misalnya pendidikan di CV akademik. */
+  first?: Profile["order"];
 }): DocumentData {
   const tpl =
     defaultTemplates.find((t) => t.slug === templateSlug) ?? defaultTemplates[0];
@@ -65,7 +68,7 @@ function makeDoc({
     template: tpl,
     profile: {
       ...profile,
-      order: [...entries],
+      order: [...new Set([...first, ...entries])],
     },
     letter: EMPTY_LETTER,
   };
@@ -679,6 +682,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     ],
     document: makeDoc({
       title: "CV Akademik Beasiswa LPDP",
+      first: ["summary", "education", "projects"],
       target: "Kandidat Magister Kebijakan Publik · Peneliti Muda",
       templateSlug: "classic",
       font: "georgia",

@@ -19,7 +19,7 @@ import { siteName, siteUrl } from "@/lib/site";
 export const metadata: Metadata = buildPageMetadata({
   title: "Jasa CV ATS, Review & LinkedIn",
   description:
-    "Pesan Jasa CV ATS, paket Surat Lamaran, Review CV, atau Rebranding LinkedIn mulai Rp10.000. Estimasi 1-2 hari kerja dengan kode lacak.",
+    "Jasa CV ATS dan Review CV mulai Rp10.000, CV + Surat Lamaran Rp15.000, Rebranding LinkedIn Rp20.000. Estimasi 1-2 hari kerja, ada kode lacak.",
   path: "/services",
   keywords: [
     "jasa buat cv ats",

@@ -18,7 +18,7 @@ export const founder = {
   },
 } as const;
 export const siteDescription =
-  "Buat CV ATS dan surat lamaran sendiri dengan 2 ekspor PDF A4 gratis, atau pesan Jasa CV, review CV, dan LinkedIn mulai Rp10.000 dengan kode lacak.";
+  "Buat CV ATS dan surat lamaran sendiri dengan 2 ekspor PDF A4 gratis, atau pesan Jasa CV mulai Rp10.000 dan rebranding LinkedIn mulai Rp20.000.";
 
 /**
  * Bukti sosial di halaman publik. Biarkan `false` sampai ada chat asli dan izin klien.

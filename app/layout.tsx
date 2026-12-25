@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ? "Arahin Karier · Free ATS CV Builder & CV Service from Rp10,000"
     : siteTitle;
   const description = english
-    ? "Build ATS-ready A4 CVs and cover letters with 2 free PDF exports, or order CV writing, review, and LinkedIn makeover from Rp10,000."
+    ? "Build ATS-ready A4 CVs and cover letters with 2 free PDF exports, or order CV writing from Rp10,000 and a LinkedIn makeover from Rp20,000."
     : siteDescription;
 
   return {

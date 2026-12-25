@@ -556,7 +556,7 @@ export const DEFAULT_CMS_PROMO_POPUPS: CmsPromoPopup[] = [
     cta_label_id: "Pesan Jasa CV",
     cta_label_en: "Order CV Service",
     cta_href: "/order-form?product=cv",
-    image_url: "/assets/promo-poster-cv.webp",
+    image_url: "/assets/promo-poster-cv.webp?v=2",
     interval_minutes: 5,
     open_in_new_tab: true,
     sort_order: 1,
@@ -569,13 +569,13 @@ export const DEFAULT_CMS_PROMO_POPUPS: CmsPromoPopup[] = [
     title_id: "Poster Promo 2: Jasa Personal Branding & Rebranding LinkedIn",
     title_en: "Promo Poster 2: Personal Branding & LinkedIn Rebranding",
     description_id:
-      "Optimasi Headline, About, Experience LinkedIn mulai Rp25.000 & Review Bedah CV Rp15.000 agar profilmu makin dilirik rekruter.",
+      "Optimasi Headline, About, Experience LinkedIn mulai Rp20.000 & Review Bedah CV mulai Rp10.000 agar profilmu makin dilirik rekruter.",
     description_en:
-      "Optimize your LinkedIn Headline, About, and Experience from Rp25.000 plus ATS CV Review for Rp15.000 to stand out to recruiters.",
+      "Optimize your LinkedIn Headline, About, and Experience from Rp20.000 plus ATS CV Review from Rp10.000 to stand out to recruiters.",
     cta_label_id: "Pesan Rebranding LinkedIn",
     cta_label_en: "Order LinkedIn Makeover",
     cta_href: "/order-form?product=linkedin",
-    image_url: "/assets/promo-poster-branding.webp",
+    image_url: "/assets/promo-poster-branding.webp?v=2",
     interval_minutes: 5,
     open_in_new_tab: true,
     sort_order: 2,
@@ -610,6 +610,11 @@ const LEGACY_ORDER_COPY = new Map<string, string>([
   ["Upgrade Personal Branding via WhatsApp", "Pesan Rebranding LinkedIn"],
   ["Upgrade Personal Branding on WhatsApp", "Order LinkedIn Makeover"],
   [buildDefaultPromoWhatsAppHref(), "/order-form?product=cv"],
+  ["Optimasi Headline, About, Experience LinkedIn mulai Rp25.000 & Review Bedah CV Rp15.000 agar profilmu makin dilirik rekruter.", "Optimasi Headline, About, Experience LinkedIn mulai Rp20.000 & Review Bedah CV mulai Rp10.000 agar profilmu makin dilirik rekruter."],
+  ["Optimize your LinkedIn Headline, About, and Experience from Rp25.000 plus ATS CV Review for Rp15.000 to stand out to recruiters.", "Optimize your LinkedIn Headline, About, and Experience from Rp20.000 plus ATS CV Review from Rp10.000 to stand out to recruiters."],
+  // Aset disimpan browser setahun, jadi poster yang dibetulkan memakai penanda versi
+  ["/assets/promo-poster-cv.webp", "/assets/promo-poster-cv.webp?v=2"],
+  ["/assets/promo-poster-branding.webp", "/assets/promo-poster-branding.webp?v=2"],
   [
     buildDefaultPromoWhatsAppHref(
       DEFAULT_WHATSAPP_NUMBER,

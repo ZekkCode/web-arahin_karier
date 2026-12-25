@@ -1,0 +1,25 @@
+name: IndexNow
+
+# Kabari Bing, Yandex, dan lainnya setelah versi produksi tayang.
+on:
+  # Vercel melapor lewat status commit di repo ini, bukan deployment.
+  status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+      contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/indexnow.mjs

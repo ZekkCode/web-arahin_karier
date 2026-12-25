@@ -257,8 +257,8 @@ export function OrderRecapLinksCard({
         "Google Form (Public Buyer Link)",
       ),
       desc: t(
-        "Otomatis tampil sebagai opsi alternatif di /order-form dan terhubung 2-arah ke Spreadsheet & database.",
-        "Shown automatically on /order-form and synced 2-way with Google Spreadsheet & database.",
+        "Tidak ditampilkan di situs. Kirim tautannya sendiri lewat WhatsApp bila perlu. Tetap terhubung ke Spreadsheet & database.",
+        "Not shown on the site. Share the link on WhatsApp when needed. Still synced with Google Spreadsheet & database.",
       ),
       url: links.formPublicUrl,
       cta: t("Buka Form Pembeli", "Open Buyer Form"),
@@ -442,7 +442,7 @@ export function OrderRecapLinksCard({
               />
             </div>
             <div className="admin-field">
-              <label>{t("URL Google Form Pembeli (tampil di /order-form)", "Public Buyer Google Form URL")}</label>
+              <label>{t("URL Google Form Pembeli (tidak tampil di situs)", "Public Buyer Google Form URL")}</label>
               <input
                 type="url"
                 value={draft.formPublicUrl}

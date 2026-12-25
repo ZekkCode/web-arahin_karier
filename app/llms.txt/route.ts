@@ -21,7 +21,7 @@ export function GET() {
     `- Template CV ATS & Surat Lamaran A4: ${siteUrl}/templates`,
     `- Paket Jasa CV & LinkedIn: ${siteUrl}/services`,
     `- Harga Paket Editor & Jasa: ${siteUrl}/pricing`,
-    `- Form Pemesanan Data CV (A-N): ${siteUrl}/order-form`,
+    `- Form Pesanan (CV, surat lamaran, review CV, LinkedIn): ${siteUrl}/order-form`,
     `- Lacak Status Pesanan: ${siteUrl}/track`,
     `- Tentang Arahin Karier: ${siteUrl}/about`,
     `- Kontak & Bantuan: ${siteUrl}/contact`,

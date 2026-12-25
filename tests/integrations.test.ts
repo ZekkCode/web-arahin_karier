@@ -348,8 +348,8 @@ test("service-config centralizes WhatsApp number, prices, and encoded order draf
   const {
     DEFAULT_SERVICE_CONFIG,
     DEFAULT_WHATSAPP_NUMBER,
-    buildWhatsAppOrderMessage,
-    buildWhatsAppOrderUrl,
+    buildWhatsAppAskMessage,
+    buildWhatsAppAskUrl,
     formatHeroStartingPrice,
     formatServicePackagePrice,
     normalizeWhatsAppNumber,
@@ -383,12 +383,12 @@ test("service-config centralizes WhatsApp number, prices, and encoded order draf
     ["review", "Review & Bedah CV ATS"],
     ["linkedin", "Rebranding LinkedIn"],
   ] as const) {
-    const draft = buildWhatsAppOrderMessage(product, "id", "id");
+    const draft = buildWhatsAppAskMessage(product, "id");
     assert.equal(
       draft,
-      `Halo Kak Zakaria, saya mau pesan ${expectedPkg} Arahin Karier. Bahasa dokumen: Indonesia. Bisa info data yang perlu saya siapkan dan estimasi pengerjaannya?`,
+      `Halo Kak Zakaria, saya mau tanya dulu soal ${expectedPkg} Arahin Karier sebelum pesan.`,
     );
-    const url = buildWhatsAppOrderUrl(DEFAULT_SERVICE_CONFIG, product, "id", "id");
+    const url = buildWhatsAppAskUrl(DEFAULT_SERVICE_CONFIG, product, "id");
     assert.ok(url.startsWith("https://wa.me/62881081772005?text="));
     const parsed = new URL(url);
     assert.equal(parsed.origin, "https://wa.me");
@@ -396,16 +396,15 @@ test("service-config centralizes WhatsApp number, prices, and encoded order draf
     assert.equal(parsed.searchParams.get("text"), draft);
   }
 
-  const enBundleUrl = buildWhatsAppOrderUrl(
+  const enBundleUrl = buildWhatsAppAskUrl(
     DEFAULT_SERVICE_CONFIG,
     "bundle",
-    "en",
     "en",
   );
   const enParsed = new URL(enBundleUrl);
   assert.match(
     enParsed.searchParams.get("text") ?? "",
-    /CV \+ Cover Letter on Arahin Karier\. Document language: English\./,
+    /question about CV \+ Cover Letter on Arahin Karier/,
   );
 });
 

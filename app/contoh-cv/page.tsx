@@ -93,7 +93,7 @@ export default async function CvExamplesIndexPage() {
               <FileText size={16} strokeWidth={2.2} aria-hidden="true" />
               <span>{t("Buka Editor CV Gratis", "Open Free CV Editor")}</span>
             </Link>
-            <Link href="/order-form" className="button outline">
+            <Link href="/order-form?product=cv" className="button outline">
               <span>{t("Pesan Jasa CV Mulai Rp10.000", "Order CV Service from Rp10k")}</span>
               <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
             </Link>
@@ -145,8 +145,8 @@ export default async function CvExamplesIndexPage() {
               <Link href="/templates" className="button outline">
                 {t("Lihat Semua Template", "Browse All Templates")}
               </Link>
-              <Link href="/order-form" className="button">
-                {t("Kirim Data CV", "Submit CV Details")}
+              <Link href="/order-form?product=cv" className="button">
+                {t("Pesan Jasa CV", "Order a CV")}
                 <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
               </Link>
             </div>

@@ -6855,6 +6855,41 @@ button.intake-step-tab.is-done .intake-step-idx {
   line-height: 1.4;
   color: #b91c1c;
 }
+.intake-field-hint {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #475569;
+}
+.intake-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.intake-fieldset legend {
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 620;
+  color: #1e293b;
+}
+.intake-check-list.is-two {
+  grid-template-columns: 1fr 1fr;
+  margin: 0.5rem 0;
+}
+.intake-field-full-row {
+  grid-column: 1 / -1;
+}
+.intake-service-note {
+  align-self: end;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #334155;
+}
+.intake-grid + .intake-service-note {
+  margin-top: 0.8rem;
+}
 .intake-repeat-item {
   padding: 0.85rem 0.92rem;
   background: #fafcfb;

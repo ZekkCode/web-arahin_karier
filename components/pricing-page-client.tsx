@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Copy, FileText, Tag } from "lucide-react";
@@ -14,21 +13,11 @@ import {
 } from "@/lib/local-demo-store";
 import { tr, type Locale, type Plan } from "@/lib/model";
 import {
+  orderFormHref,
   formatRupiahCompact,
-  type CareerServiceId,
-  type ServiceCatalogConfig,
 } from "@/lib/service-config";
 import { DEFAULT_PROMO_VOUCHERS, type PromoVoucher } from "@/lib/vouchers";
-import { WhatsAppIcon } from "./common";
 import { PublicPageShell } from "./public-page-shell";
-
-const WhatsAppOrderModal = dynamic(
-  () =>
-    import("./whatsapp-order-modal").then((mod) => ({
-      default: mod.WhatsAppOrderModal,
-    })),
-  { ssr: false },
-);
 
 type PricingFilter = "all" | "editor" | "service";
 
@@ -39,7 +28,6 @@ export function PricingPageClient({
   initialPlans,
   initialServices,
   initialVouchers = DEFAULT_PROMO_VOUCHERS,
-  serviceConfig,
   faqs,
 }: {
   initialLang: Locale;
@@ -48,7 +36,6 @@ export function PricingPageClient({
   initialPlans: Plan[];
   initialServices: CmsService[];
   initialVouchers?: PromoVoucher[];
-  serviceConfig: ServiceCatalogConfig;
   faqs: CmsFaq[];
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
@@ -58,8 +45,6 @@ export function PricingPageClient({
   const [services, setServices] = useState<CmsService[]>(initialServices);
   const [vouchers, setVouchers] = useState<PromoVoucher[]>(initialVouchers);
   const [copiedCode, setCopiedCode] = useState("");
-  const [waProduct, setWaProduct] = useState<CareerServiceId | null>(null);
-  const [waSeq, setWaSeq] = useState(0);
 
   const t = (id: string, en: string) => tr(lang, id, en);
 
@@ -79,16 +64,6 @@ export function PricingPageClient({
   const weekly = plans.find((p) => p.code === "weekly") ?? initialPlans[0];
   const monthly = plans.find((p) => p.code === "monthly") ?? initialPlans[1];
   const publishedServices = services.filter((s) => s.published);
-
-  const effectiveServiceConfig: ServiceCatalogConfig = {
-    ...serviceConfig,
-    prices: {
-      cv: publishedServices.find((s) => s.product === "cv")?.price ?? serviceConfig.prices.cv,
-      bundle:
-        publishedServices.find((s) => s.product === "bundle")?.price ??
-        serviceConfig.prices.bundle,
-    },
-  };
 
   const weeklySave = calcDiscountPercent(weekly?.price, weekly?.compare_at_price);
   const monthlySave = calcDiscountPercent(monthly?.price, monthly?.compare_at_price);
@@ -439,21 +414,17 @@ export function PricingPageClient({
                       </li>
                     </ul>
 
-                    <button
-                      type="button"
+                    <Link
+                      href={orderFormHref(svc.product)}
+                      prefetch={false}
                       className={
                         svc.highlight
-                          ? "btn-tactile pricing-cta-btn"
-                          : "outline pricing-cta-btn"
+                          ? "button btn-tactile pricing-cta-btn"
+                          : "button outline pricing-cta-btn"
                       }
-                      onClick={() => {
-                        setWaProduct(svc.product);
-                        setWaSeq((n) => n + 1);
-                      }}
                     >
-                      <WhatsAppIcon size={16} brand={!svc.highlight} />
                       <span>{t(svc.cta_id, svc.cta_en)}</span>
-                    </button>
+                    </Link>
                   </article>
                 );
               })}
@@ -533,16 +504,6 @@ export function PricingPageClient({
         </section>
       )}
 
-      {waProduct && (
-        <WhatsAppOrderModal
-          key={`${waProduct}-${waSeq}-${lang}`}
-          open
-          initialProduct={waProduct}
-          lang={lang}
-          serviceConfig={effectiveServiceConfig}
-          onClose={() => setWaProduct(null)}
-        />
-      )}
     </PublicPageShell>
   );
 }

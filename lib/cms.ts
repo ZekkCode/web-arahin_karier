@@ -434,12 +434,12 @@ export const DEFAULT_CMS_FAQS: CmsFaq[] = [
   },
   {
     id: "00000000-0000-4000-8000-200000000004",
-    question_id: "Pesan lewat WhatsApp perlu akun?",
-    question_en: "Do WhatsApp orders require an account?",
+    question_id: "Pesan jasa perlu akun?",
+    question_en: "Do I need an account to order?",
     answer_id:
-      "Tidak. Pilih paket dan bahasa langsung di popup WhatsApp tanpa login.",
+      "Tidak. Pilih paket, isi formnya, lalu kamu langsung dapat kode lacak. Pembayaran dikonfirmasi lewat WhatsApp.",
     answer_en:
-      "No. Pick your package and language in the WhatsApp popup without signing in.",
+      "No. Pick a package, fill in the form, and you get a tracking code right away. Payment is confirmed on WhatsApp.",
     sort_order: 4,
     published: true,
   },
@@ -523,9 +523,9 @@ export const DEFAULT_CMS_SITE_SETTINGS: CmsSiteSettings = {
   closing_title_id: "Siap kirim lamaran berikutnya?",
   closing_title_en: "Ready to send your next application?",
   closing_lead_id:
-    "Mulai gratis 2 ekspor PDF di editor atau pesan langsung via WhatsApp.",
+    "Mulai gratis 2 ekspor PDF di editor, atau isi form dan biarkan tim kami yang menulis.",
   closing_lead_en:
-    "Start with 2 free PDF exports or order directly via WhatsApp.",
+    "Start with 2 free PDF exports, or fill in the form and let our team write it.",
   footer_desc_id:
     "Editor CV ATS, surat lamaran, dan jasa penulisan karier siap kirim. Bagian dari ekosistem ZekkTech di Mojokerto, Indonesia.",
   footer_desc_en:
@@ -550,12 +550,12 @@ export const DEFAULT_CMS_PROMO_POPUPS: CmsPromoPopup[] = [
     title_id: "Poster Promo 1: Jasa Pembuatan CV ATS & Surat Lamaran",
     title_en: "Promo Poster 1: ATS CV & Cover Letter Service",
     description_id:
-      "Kirim data pengalamanmu lewat WhatsApp, kami rapikan jadi CV ATS A4 mulai Rp10.000 atau Bundel CV + Surat Lamaran Rp15.000.",
+      "Isi form pesanan, kami rapikan jadi CV ATS A4 mulai Rp10.000 atau CV + Surat Lamaran mulai Rp15.000.",
     description_en:
-      "Send your experience notes on WhatsApp and we will craft an A4 ATS CV from Rp10.000 or CV + Cover Letter Bundle for Rp15.000.",
-    cta_label_id: "Pesan Jasa CV via WhatsApp",
-    cta_label_en: "Order CV Service on WhatsApp",
-    cta_href: buildDefaultPromoWhatsAppHref(DEFAULT_WHATSAPP_NUMBER),
+      "Fill in the order form and we will craft an A4 ATS CV from Rp10.000 or a CV + Cover Letter from Rp15.000.",
+    cta_label_id: "Pesan Jasa CV",
+    cta_label_en: "Order CV Service",
+    cta_href: "/order-form?product=cv",
     image_url: "/assets/promo-poster-cv.webp",
     interval_minutes: 5,
     open_in_new_tab: true,
@@ -572,12 +572,9 @@ export const DEFAULT_CMS_PROMO_POPUPS: CmsPromoPopup[] = [
       "Optimasi Headline, About, Experience LinkedIn mulai Rp25.000 & Review Bedah CV Rp15.000 agar profilmu makin dilirik rekruter.",
     description_en:
       "Optimize your LinkedIn Headline, About, and Experience from Rp25.000 plus ATS CV Review for Rp15.000 to stand out to recruiters.",
-    cta_label_id: "Upgrade Personal Branding via WhatsApp",
-    cta_label_en: "Upgrade Personal Branding on WhatsApp",
-    cta_href: buildDefaultPromoWhatsAppHref(
-      DEFAULT_WHATSAPP_NUMBER,
-      "Halo Kak, saya tertarik pesan jasa Personal Branding & Rebranding LinkedIn di Arahin Karier.",
-    ),
+    cta_label_id: "Pesan Rebranding LinkedIn",
+    cta_label_en: "Order LinkedIn Makeover",
+    cta_href: "/order-form?product=linkedin",
     image_url: "/assets/promo-poster-branding.webp",
     interval_minutes: 5,
     open_in_new_tab: true,
@@ -594,6 +591,51 @@ export const DEFAULT_PUBLIC_CMS: PublicCmsData = {
   promoPopups: DEFAULT_CMS_PROMO_POPUPS,
   settings: DEFAULT_CMS_SITE_SETTINGS,
 };
+
+/**
+ * Teks bawaan lama yang masih tersimpan di database dari masa pemesanan lewat
+ * WhatsApp. Hanya teks yang sama persis yang diganti, jadi suntingan admin aman.
+ */
+const LEGACY_ORDER_COPY = new Map<string, string>([
+  ["Pesan lewat WhatsApp perlu akun?", "Pesan jasa perlu akun?"],
+  ["Do WhatsApp orders require an account?", "Do I need an account to order?"],
+  ["Tidak. Pilih paket dan bahasa langsung di popup WhatsApp tanpa login.", "Tidak. Pilih paket, isi formnya, lalu kamu langsung dapat kode lacak. Pembayaran dikonfirmasi lewat WhatsApp."],
+  ["No. Pick your package and language in the WhatsApp popup without signing in.", "No. Pick a package, fill in the form, and you get a tracking code right away. Payment is confirmed on WhatsApp."],
+  ["Mulai gratis 2 ekspor PDF di editor atau pesan langsung via WhatsApp.", "Mulai gratis 2 ekspor PDF di editor, atau isi form dan biarkan tim kami yang menulis."],
+  ["Start with 2 free PDF exports or order directly via WhatsApp.", "Start with 2 free PDF exports, or fill in the form and let our team write it."],
+  ["Kirim data pengalamanmu lewat WhatsApp, kami rapikan jadi CV ATS A4 mulai Rp10.000 atau Bundel CV + Surat Lamaran Rp15.000.", "Isi form pesanan, kami rapikan jadi CV ATS A4 mulai Rp10.000 atau CV + Surat Lamaran mulai Rp15.000."],
+  ["Send your experience notes on WhatsApp and we will craft an A4 ATS CV from Rp10.000 or CV + Cover Letter Bundle for Rp15.000.", "Fill in the order form and we will craft an A4 ATS CV from Rp10.000 or a CV + Cover Letter from Rp15.000."],
+  ["Pesan Jasa CV via WhatsApp", "Pesan Jasa CV"],
+  ["Order CV Service on WhatsApp", "Order CV Service"],
+  ["Upgrade Personal Branding via WhatsApp", "Pesan Rebranding LinkedIn"],
+  ["Upgrade Personal Branding on WhatsApp", "Order LinkedIn Makeover"],
+  [buildDefaultPromoWhatsAppHref(), "/order-form?product=cv"],
+  [
+    buildDefaultPromoWhatsAppHref(
+      DEFAULT_WHATSAPP_NUMBER,
+      "Halo Kak, saya tertarik pesan jasa Personal Branding & Rebranding LinkedIn di Arahin Karier.",
+    ),
+    "/order-form?product=linkedin",
+  ],
+]);
+
+function refreshFields<T extends object>(row: T): T {
+  return Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key,
+      typeof value === "string" ? (LEGACY_ORDER_COPY.get(value) ?? value) : value,
+    ]),
+  ) as T;
+}
+
+export function refreshLegacyOrderCopy(cms: PublicCmsData): PublicCmsData {
+  return {
+    ...cms,
+    faqs: cms.faqs.map(refreshFields),
+    promoPopups: cms.promoPopups.map(refreshFields),
+    settings: refreshFields(cms.settings),
+  };
+}
 
 export function mergeServiceConfigFromCms(
   base: ServiceCatalogConfig,

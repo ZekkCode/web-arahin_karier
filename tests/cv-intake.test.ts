@@ -11,6 +11,7 @@ import {
   EXPERIENCE_POINT_EXAMPLES,
   formatCvIntakeAsSheetPayload,
   formatCvIntakeAsWhatsApp,
+  getServiceFieldIssues,
   isValidGpaOrScore,
   isValidOptionalUrl,
   isValidPersonName,
@@ -177,4 +178,78 @@ test("Anti-gibberish and conditional form validators block random/invalid inputs
     domicile: "aaaaa",
   });
   assert.equal(badResult.success, false, "Garbage submission must be rejected by server schema");
+});
+
+const contactOnly = {
+  ...DEFAULT_CV_INTAKE,
+  targetRole: "Digital Marketing",
+  fullName: "Nadia Putri",
+  phone: "081234567891",
+  email: "nadia@example.com",
+};
+
+test("LinkedIn orders skip CV-only fields and ask for the profile link", () => {
+  const parsed = cvIntakeSchema.parse({
+    ...contactOnly,
+    serviceProduct: "linkedin",
+    linkedinUrl: "https://linkedin.com/in/nadia",
+    linkedinGoal: "Cari klien / proyek",
+    linkedinSections: ["Headline"],
+    achievements: "Menaikkan jangkauan 40%",
+  });
+  assert.deepEqual(getServiceFieldIssues(parsed), []);
+  const wa = formatCvIntakeAsWhatsApp(parsed, "AK-2026-1111");
+  assert.ok(wa.includes("linkedin.com/in/nadia"));
+  assert.ok(wa.includes("Cari klien / proyek"));
+  assert.ok(wa.includes("Menaikkan jangkauan 40%"));
+  assert.equal(/PENDIDIKAN|ORGANISASI|FORM DATA PEMBUATAN CV/.test(wa), false);
+  assert.equal(
+    formatCvIntakeAsSheetPayload(parsed, "AK-2026-1111").rowValues.length,
+    SHEET_COLUMN_HEADERS.length,
+  );
+
+  const noLink = { ...parsed, linkedinUrl: "" };
+  assert.deepEqual(getServiceFieldIssues(noLink).map((i) => i.field), ["linkedinUrl"]);
+  assert.deepEqual(
+    getServiceFieldIssues({ ...noLink, linkedinStatus: "Belum punya akun" }),
+    [],
+  );
+});
+
+test("Review orders need the CV itself, as a link or a WhatsApp file", () => {
+  const parsed = cvIntakeSchema.parse({
+    ...contactOnly,
+    serviceProduct: "review",
+    reviewFocus: "Apakah lolos ATS?",
+  });
+  assert.deepEqual(getServiceFieldIssues(parsed).map((i) => i.field), ["oldCvLink"]);
+  assert.deepEqual(
+    getServiceFieldIssues({ ...parsed, attachments: [ATTACHMENT_OPTIONS[0]] }),
+    [],
+  );
+  assert.ok(formatCvIntakeAsWhatsApp(parsed, "AK-2026-2222").includes("Apakah lolos ATS?"));
+});
+
+test("Cover letter answers reach WhatsApp and the sheet only for the bundle", () => {
+  const base = {
+    ...contactOnly,
+    domicile: "Surabaya",
+    letterCompany: "PT Contoh Sejahtera",
+  };
+  const bundle = cvIntakeSchema.parse({ ...base, serviceProduct: "bundle" });
+  assert.deepEqual(getServiceFieldIssues(bundle), []);
+  assert.deepEqual(
+    getServiceFieldIssues({ ...bundle, letterCompany: "" }).map((i) => i.field),
+    ["letterCompany"],
+  );
+  assert.ok(formatCvIntakeAsWhatsApp(bundle, "AK-2026-3333").includes("PT Contoh Sejahtera"));
+  const sheet = formatCvIntakeAsSheetPayload(bundle, "AK-2026-3333");
+  assert.ok(sheet.rowValues[11].includes("PT Contoh Sejahtera"));
+
+  const cvOnly = cvIntakeSchema.parse({ ...base, serviceProduct: "cv" });
+  assert.equal(
+    formatCvIntakeAsWhatsApp(cvOnly, "AK-2026-4444").includes("PT Contoh Sejahtera"),
+    false,
+  );
+  assert.equal(cvIntakeSchema.safeParse({ ...base, serviceProduct: "cv", domicile: "" }).success, false);
 });

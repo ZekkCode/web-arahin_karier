@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { tr, word, type Locale } from "@/lib/model";
 import { WhatsAppIcon } from "./common";
 import {
-  buildWhatsAppOrderMessage,
-  buildWhatsAppOrderUrl,
+  buildWhatsAppAskUrl,
   CAREER_SERVICE_PACKAGES,
   formatCareerServicePrice,
   getCareerServiceSpec,
+  orderFormHref,
   type CareerServiceId,
   type ServiceCatalogConfig,
 } from "@/lib/service-config";
@@ -30,8 +30,6 @@ export function WhatsAppOrderModal({
 }) {
   const [selectedProduct, setSelectedProduct] =
     useState<CareerServiceId>(initialProduct);
-  const [docLang, setDocLang] = useState<Locale>(lang);
-  const [chatOpened, setChatOpened] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   const t = (id: string, en: string) => tr(lang, id, en);
@@ -65,18 +63,6 @@ export function WhatsAppOrderModal({
     serviceConfig,
     lang,
   );
-  const draftMessage = buildWhatsAppOrderMessage(
-    selectedProduct,
-    docLang,
-    lang,
-  );
-  const whatsappUrl = buildWhatsAppOrderUrl(
-    serviceConfig,
-    selectedProduct,
-    docLang,
-    lang,
-  );
-
   return (
     <div
       className="modal-backdrop"
@@ -93,12 +79,12 @@ export function WhatsAppOrderModal({
         <div className="modal-head">
           <div>
             <h2 id="wa-modal-title">
-              {t("Pesan jasa lewat WhatsApp", "Order via WhatsApp")}
+              {t("Mau pesan apa?", "What would you like to order?")}
             </h2>
             <p className="muted">
               {t(
-                "Tanpa login. Pesan otomatis disiapkan untuk kamu tinjau dulu di WhatsApp.",
-                "No login needed. Your draft opens in WhatsApp to review before sending.",
+                "Pilih satu, lalu isi formnya. Tidak perlu buat akun.",
+                "Pick one, then fill in the form. No account needed.",
               )}
             </p>
           </div>
@@ -139,7 +125,6 @@ export function WhatsAppOrderModal({
                     aria-pressed={active}
                     onClick={() => {
                       setSelectedProduct(pkg.product);
-                      setChatOpened(false);
                     }}
                   >
                     <span className="pkg-choice-top">
@@ -154,63 +139,6 @@ export function WhatsAppOrderModal({
               })}
             </div>
           </div>
-
-          <div className="wa-inline-bar">
-            <span className="wa-label">
-              {t("Bahasa dokumen", "Document language")}
-            </span>
-            <div
-              className="wa-lang-row"
-              role="group"
-              aria-label={t("Pilihan bahasa dokumen", "Document language choice")}
-            >
-              <button
-                type="button"
-                className={
-                  docLang === "id" ? "wa-lang-btn active" : "wa-lang-btn"
-                }
-                aria-pressed={docLang === "id"}
-                onClick={() => {
-                  setDocLang("id");
-                  setChatOpened(false);
-                }}
-              >
-                Indonesia
-              </button>
-              <button
-                type="button"
-                className={
-                  docLang === "en" ? "wa-lang-btn active" : "wa-lang-btn"
-                }
-                aria-pressed={docLang === "en"}
-                onClick={() => {
-                  setDocLang("en");
-                  setChatOpened(false);
-                }}
-              >
-                English
-              </button>
-            </div>
-          </div>
-
-          <details className="wa-draft-details">
-            <summary>
-              {t("Pratinjau pesan WhatsApp", "Preview WhatsApp message")}
-              {serviceConfig.estimate ? ` · ${serviceConfig.estimate}` : ""}
-            </summary>
-            <div className="wa-draft-preview">
-              <p className="plain-text">{draftMessage}</p>
-            </div>
-          </details>
-
-          {chatOpened && (
-            <p className="notice" role="status">
-              {t(
-                "Tab WhatsApp sudah dibuka. Kirim pesan langsung agar admin bisa membalas detail pengerjaan.",
-                "WhatsApp opened in a new tab. Send the message so the admin can confirm details.",
-              )}
-            </p>
-          )}
         </div>
 
         <div className="modal-foot">
@@ -226,29 +154,23 @@ export function WhatsAppOrderModal({
             </span>
           </div>
           <div className="wa-modal-foot-actions">
-            <Link
-              href={`/order-form?product=${selectedProduct}`}
-              className="button outline"
-              onClick={onClose}
-            >
-              {t("Isi Form (A-N)", "Fill Form (A-N)")}
-            </Link>
             <a
-              href={whatsappUrl}
+              href={buildWhatsAppAskUrl(serviceConfig, selectedProduct, lang)}
               target="_blank"
               rel="noopener noreferrer"
-              className="button btn-tactile wa-launch-btn"
-              onClick={() => setChatOpened(true)}
+              className="button outline"
             >
-              <WhatsAppIcon size={16} brand={false} />
-              {t("Lanjut ke WhatsApp", "Open WhatsApp")}
-              <ExternalLink
-                className="line-icon"
-                size={14}
-                strokeWidth={1.85}
-                aria-hidden="true"
-              />
+              <WhatsAppIcon size={16} brand />
+              {t("Tanya dulu", "Ask first")}
             </a>
+            <Link
+              href={orderFormHref(selectedProduct)}
+              className="button btn-tactile wa-launch-btn"
+              onClick={onClose}
+            >
+              {t("Isi form pesanan", "Fill in the order form")}
+              <ArrowRight className="line-icon" size={15} strokeWidth={2.1} aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>

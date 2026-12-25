@@ -173,31 +173,29 @@ export function formatHeroStartingPrice(
   return `${tr(lang, "Mulai ", "From ")}${formatRupiahCompact(amount, lang)}.`;
 }
 
-export function buildWhatsAppOrderMessage(
-  product: CareerServiceId,
-  documentLanguage: Locale,
-  uiLang: Locale,
-): string {
-  const spec = getCareerServiceSpec(product);
-  const packageName = word(uiLang, spec.name);
-  const docLangLabel =
-    documentLanguage === "id"
-      ? tr(uiLang, "Indonesia", "Indonesian")
-      : "English";
-
-  if (uiLang === "en") {
-    return `Hi Kak Zakaria, I would like to order ${packageName} on Arahin Karier. Document language: ${docLangLabel}. Could you let me know what details I need to prepare and the estimated turnaround time?`;
-  }
-  return `Halo Kak Zakaria, saya mau pesan ${packageName} Arahin Karier. Bahasa dokumen: ${docLangLabel}. Bisa info data yang perlu saya siapkan dan estimasi pengerjaannya?`;
+/** Halaman form pesanan dengan paket yang sudah terpilih. */
+export function orderFormHref(product: CareerServiceId): string {
+  return `/order-form?product=${product}`;
 }
 
-export function buildWhatsAppOrderUrl(
+/** Pesan WhatsApp untuk yang ingin bertanya sebelum mengisi form pesanan. */
+export function buildWhatsAppAskMessage(
+  product: CareerServiceId | null,
+  uiLang: Locale,
+): string {
+  const topic = product
+    ? word(uiLang, getCareerServiceSpec(product).name)
+    : tr(uiLang, "layanan", "the services");
+  return uiLang === "en"
+    ? `Hi Kak Zakaria, I have a question about ${topic} on Arahin Karier before ordering.`
+    : `Halo Kak Zakaria, saya mau tanya dulu soal ${topic} Arahin Karier sebelum pesan.`;
+}
+
+export function buildWhatsAppAskUrl(
   config: Pick<ServiceCatalogConfig, "whatsappNumber">,
-  product: CareerServiceId,
-  documentLanguage: Locale,
+  product: CareerServiceId | null,
   uiLang: Locale,
 ): string {
   const phone = normalizeWhatsAppNumber(config.whatsappNumber);
-  const text = buildWhatsAppOrderMessage(product, documentLanguage, uiLang);
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppAskMessage(product, uiLang))}`;
 }

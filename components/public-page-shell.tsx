@@ -86,7 +86,7 @@ export function PublicPageShell({
             prefetch={false}
             className={activeNav === "order-form" ? "is-current" : undefined}
           >
-            {t("Form CV", "CV Form")}
+            {t("Form Pesanan", "Order Form")}
           </Link>
           <Link
             href="/track"
@@ -222,7 +222,7 @@ export function PublicPageShell({
             >
               <h3>{t("Layanan", "Services")}</h3>
               <Link href="/services" prefetch={false}>{t("Jasa CV & LinkedIn", "CV & LinkedIn Service")}</Link>
-              <Link href="/order-form" prefetch={false}>{t("Form Data CV", "CV Intake Form")}</Link>
+              <Link href="/order-form" prefetch={false}>{t("Form Pesanan", "Order Form")}</Link>
               <Link href="/track" prefetch={false}>{t("Lacak Pesanan", "Track Order")}</Link>
             </nav>
 

@@ -133,6 +133,24 @@ export const intakeOrganizationSchema = z.object({
   impact: z.string().trim().max(800).default(""),
 });
 
+export const LINKEDIN_STATUS_OPTIONS = [
+  "Sudah punya akun",
+  "Belum punya akun",
+] as const;
+
+export const LINKEDIN_GOAL_OPTIONS = [
+  "Cari kerja",
+  "Cari klien / proyek",
+  "Personal branding",
+] as const;
+
+export const LINKEDIN_SECTION_OPTIONS = [
+  "Headline",
+  "Tentang (About)",
+  "Pengalaman",
+  "Keahlian (Skills)",
+] as const;
+
 export const cvIntakeSchema = z.object({
   mode: z.enum(["quick", "full"]).default("full"),
   serviceProduct: z.enum(["cv", "bundle", "review", "linkedin"]).default("bundle"),
@@ -151,7 +169,8 @@ export const cvIntakeSchema = z.object({
   headline: z.string().trim().max(200).default(""),
   phone: z.string().trim().min(8).max(40),
   email: z.string().trim().email().max(160),
-  domicile: z.string().trim().min(2).max(160),
+  // Wajib untuk CV dan surat lamaran saja (lihat superRefine).
+  domicile: z.string().trim().max(160).default(""),
   linkedinUrl: z.string().trim().max(300).default(""),
   portfolioUrl: z.string().trim().max(300).default(""),
   oldCvLink: z.string().trim().max(500).default(""),
@@ -208,6 +227,22 @@ export const cvIntakeSchema = z.object({
   deadline: z.string().trim().max(100).default(""),
   attachments: z.array(z.string().trim().max(120)).max(10).default([]),
 
+  // Khusus Rebranding LinkedIn
+  linkedinStatus: z.enum(LINKEDIN_STATUS_OPTIONS).default("Sudah punya akun"),
+  linkedinGoal: z.string().trim().max(120).default("Cari kerja"),
+  linkedinSections: z.array(z.string().trim().max(80)).max(8).default([]),
+  linkedinAbout: z.string().trim().max(3000).default(""),
+
+  // Khusus paket yang memuat surat lamaran
+  letterCompany: z.string().trim().max(180).default(""),
+  letterRecipient: z.string().trim().max(180).default(""),
+  letterJobSource: z.string().trim().max(300).default(""),
+  letterReason: z.string().trim().max(1500).default(""),
+  letterStartDate: z.string().trim().max(120).default(""),
+
+  // Khusus Review & Bedah CV
+  reviewFocus: z.string().trim().max(1500).default(""),
+
   // Voucher Promo & Estimasi Total (diverifikasi ulang di server)
   voucherCode: z.string().trim().max(32).default(""),
   estimatedTotalIdr: z.number().int().min(0).max(10_000_000).optional(),
@@ -238,9 +273,10 @@ export const cvIntakeSchema = z.object({
     });
   }
   if (
-    data.domicile.trim().length < 3 ||
-    !/[a-zA-Z]/.test(data.domicile) ||
-    looksLikeGibberish(data.domicile)
+    !isSinglePageService(data.serviceProduct) &&
+    (data.domicile.trim().length < 3 ||
+      !/[a-zA-Z]/.test(data.domicile) ||
+      looksLikeGibberish(data.domicile))
   ) {
     ctx.addIssue({
       code: "custom",
@@ -272,6 +308,73 @@ export const cvIntakeSchema = z.object({
 });
 
 export type CvIntakeData = z.infer<typeof cvIntakeSchema>;
+
+/** Layanan yang cukup satu halaman, tanpa riwayat pendidikan sampai organisasi. */
+export function isSinglePageService(product: string): boolean {
+  return product === "linkedin" || product === "review";
+}
+
+export function includesCoverLetter(product: string): boolean {
+  return product === "bundle";
+}
+
+export type ServiceFieldIssue = {
+  field: "linkedinUrl" | "oldCvLink" | "letterCompany";
+  id: string;
+  en: string;
+};
+
+/**
+ * Isian wajib per layanan. Dipakai form dan API pesanan web. Kiriman Google
+ * Form tidak melewati ini karena pertanyaannya belum memuat kolom khusus.
+ */
+export function getServiceFieldIssues(
+  data: Pick<
+    CvIntakeData,
+    | "serviceProduct"
+    | "linkedinStatus"
+    | "linkedinUrl"
+    | "oldCvLink"
+    | "attachments"
+    | "letterCompany"
+  >,
+): ServiceFieldIssue[] {
+  if (data.serviceProduct === "linkedin") {
+    return data.linkedinStatus === "Sudah punya akun" && !data.linkedinUrl.trim()
+      ? [
+          {
+            field: "linkedinUrl",
+            id: "Tempel tautan profil LinkedIn kamu, atau pilih 'Belum punya akun'.",
+            en: "Paste your LinkedIn profile link, or choose 'No account yet'.",
+          },
+        ]
+      : [];
+  }
+  if (data.serviceProduct === "review") {
+    return !data.oldCvLink.trim() && !data.attachments.includes(ATTACHMENT_OPTIONS[0])
+      ? [
+          {
+            field: "oldCvLink",
+            id: "Tempel tautan CV kamu, atau centang bahwa filenya akan kamu kirim lewat WhatsApp.",
+            en: "Paste your CV link, or tick that you will send the file on WhatsApp.",
+          },
+        ]
+      : [];
+  }
+  if (includesCoverLetter(data.serviceProduct)) {
+    const company = data.letterCompany.trim();
+    return company.length < 2 || looksLikeGibberish(company)
+      ? [
+          {
+            field: "letterCompany",
+            id: "Tulis nama perusahaan atau instansi yang dituju surat lamaran.",
+            en: "Enter the company or institution the cover letter is for.",
+          },
+        ]
+      : [];
+  }
+  return [];
+}
 
 export type StoredCvIntake = {
   tracking_code: string;
@@ -428,6 +531,16 @@ export const DEFAULT_CV_INTAKE: CvIntakeData = {
   specialNotes: "",
   deadline: "",
   attachments: [],
+  linkedinStatus: "Sudah punya akun",
+  linkedinGoal: "Cari kerja",
+  linkedinSections: [],
+  linkedinAbout: "",
+  letterCompany: "",
+  letterRecipient: "",
+  letterJobSource: "",
+  letterReason: "",
+  letterStartDate: "",
+  reviewFocus: "",
   voucherCode: "",
 };
 
@@ -458,6 +571,75 @@ const dash = (v?: string) => (v && v.trim() ? v.trim() : "-");
 const formatIdrPlain = (amount: number) =>
   `Rp${new Intl.NumberFormat("id-ID").format(Math.max(0, Math.round(amount)))}`;
 
+function describeFillMode(data: CvIntakeData): string {
+  if (data.serviceProduct === "linkedin") return "Form LinkedIn";
+  if (data.serviceProduct === "review") return "Form Review CV";
+  return data.mode === "quick" ? "Mode CV Lama" : "Mode Form Lengkap";
+}
+
+function coverLetterLines(data: CvIntakeData): string[] {
+  if (!includesCoverLetter(data.serviceProduct)) return [];
+  return [
+    "",
+    "*SURAT LAMARAN*",
+    `- Perusahaan / instansi tujuan: ${dash(data.letterCompany)}`,
+    `- Ditujukan kepada: ${dash(data.letterRecipient)}`,
+    `- Sumber info lowongan: ${dash(data.letterJobSource)}`,
+    `- Alasan melamar: ${dash(data.letterReason)}`,
+    `- Bisa mulai kerja: ${dash(data.letterStartDate)}`,
+  ];
+}
+
+function singlePageLines(data: CvIntakeData): string[] {
+  const contact = [
+    "*KONTAK*",
+    `- Nama lengkap: ${dash(data.fullName)}`,
+    `- Nomor WhatsApp: ${dash(data.phone)}`,
+    `- Email: ${dash(data.email)}`,
+  ];
+  const closing = [
+    "",
+    "*CATATAN*",
+    `- Catatan khusus: ${dash(data.specialNotes)}`,
+    `- Dibutuhkan kapan: ${dash(data.deadline)}`,
+  ];
+  if (data.serviceProduct === "linkedin") {
+    return [
+      "*FORM REBRANDING LINKEDIN | ARAHIN KARIER*",
+      "",
+      "*PROFIL LINKEDIN*",
+      `- Akun: ${data.linkedinStatus}`,
+      `- Tautan profil: ${data.linkedinStatus === "Belum punya akun" ? "-" : dash(data.linkedinUrl)}`,
+      `- Posisi yang dituju: ${dash(data.targetRole)}`,
+      `- Tujuan: ${dash(data.linkedinGoal)}`,
+      `- Bagian yang dirombak: ${data.linkedinSections.join(", ") || "Serahkan ke tim"}`,
+      `- Bahasa profil: ${data.cvLanguage}`,
+      "",
+      "*BAHAN PENULISAN*",
+      `- Teks Tentang (About) sekarang: ${dash(data.linkedinAbout)}`,
+      `- Pencapaian: ${dash(data.achievements)}`,
+      "",
+      ...contact,
+      ...closing,
+      "",
+      "Hasil dikirim sebagai teks siap tempel. Kami tidak pernah meminta kata sandi.",
+    ];
+  }
+  return [
+    "*FORM REVIEW CV | ARAHIN KARIER*",
+    "",
+    "*CV YANG DIREVIEW*",
+    `- Tautan CV: ${dash(data.oldCvLink)}`,
+    `- File CV dikirim lewat WhatsApp: ${data.attachments.includes(ATTACHMENT_OPTIONS[0]) ? "Ya" : "Tidak"}`,
+    `- Posisi yang dituju: ${dash(data.targetRole)}`,
+    `- Link / syarat lowongan: ${dash(data.jobDescription)}`,
+    `- Yang ingin dinilai: ${dash(data.reviewFocus)}`,
+    "",
+    ...contact,
+    ...closing,
+  ];
+}
+
 export function formatCvIntakeAsWhatsApp(
   data: CvIntakeData,
   trackingCode: string,
@@ -470,13 +652,19 @@ export function formatCvIntakeAsWhatsApp(
     typeof data.estimatedTotalIdr === "number" && data.estimatedTotalIdr >= 0
       ? `Estimasi Total: *${formatIdrPlain(data.estimatedTotalIdr)}*`
       : null;
-  const lines: string[] = [
-    `Halo Tim *Arahin Karier*! Saya sudah mengisi form data CV di website.`,
+  const intro: string[] = [
+    `Halo Tim *Arahin Karier*! Saya sudah mengisi form pesanan di website.`,
     `Kode Order: *${trackingCode}*`,
-    `Paket: *${pkgLabel}* (${data.mode === "quick" ? "Mode Isi Cepat" : "Mode Lengkap A-N"})`,
+    `Paket: *${pkgLabel}* (${describeFillMode(data)})`,
     ...(voucherLine ? [voucherLine] : []),
     ...(estimateLine ? [estimateLine] : []),
     "",
+  ];
+  if (isSinglePageService(data.serviceProduct)) {
+    return [...intro, ...singlePageLines(data)].join("\n").replace(/\u2014/g, "-");
+  }
+  const lines: string[] = [
+    ...intro,
     "====================================",
     "*FORM DATA PEMBUATAN CV | ARAHIN KARIER*",
     "====================================",
@@ -490,6 +678,7 @@ export function formatCvIntakeAsWhatsApp(
     `- Bahasa CV: ${data.cvLanguage}`,
     `- Target jumlah halaman: ${dash(data.targetPages)}`,
     `- Foto formal: ${data.includePhoto}`,
+    ...coverLetterLines(data),
     "",
     "*B. IDENTITAS & TAUTAN PROFESIONAL*",
     `- Nama lengkap: ${dash(data.fullName)}`,
@@ -729,23 +918,34 @@ export function formatCvIntakeAsSheetPayload(
     )
     .join("\n\n");
 
+  const single = isSinglePageService(data.serviceProduct);
+  const isLinkedIn = data.serviceProduct === "linkedin";
+  const letterText = coverLetterLines(data).join("\n").trim();
+  const profileText = isLinkedIn
+    ? `Akun: ${data.linkedinStatus} | Tujuan: ${dash(data.linkedinGoal)} | Bagian: ${data.linkedinSections.join(", ") || "Serahkan ke tim"}\nTentang (About) sekarang: ${dash(data.linkedinAbout)}`
+    : data.serviceProduct === "review"
+      ? `Yang ingin dinilai: ${dash(data.reviewFocus)}`
+      : `Status: ${dash(data.currentStatus)} | Keahlian: ${dash(data.topStrengths)} | Fokus: ${dash(data.careerFocus)} | Gaya: ${data.summaryStyle}`;
+
   const rowValues = [
     new Date().toISOString(),
     trackingCode,
     source === "google_form" ? "Google Form" : "Website (/order-form)",
-    data.mode === "quick" ? "Isi Cepat" : "Lengkap A-N",
+    describeFillMode(data),
     SERVICE_PRODUCT_LABELS[data.serviceProduct].id,
     data.fullName,
     /^0\d+$/.test(data.phone.replace(/[\s-]/g, "")) ? `'${data.phone}` : data.phone,
     data.email,
-    data.domicile,
-    `${data.targetRole}${data.altRole ? ` / Alt: ${data.altRole}` : ""} (${data.purpose}${data.industry ? `, ${data.industry}` : ""})`,
-    `${data.cvLanguage} | ${data.targetPages} | ${data.includePhoto}`,
-    dash(data.jobDescription),
+    dash(data.domicile),
+    `${data.targetRole}${data.altRole ? ` / Alt: ${data.altRole}` : ""} (${isLinkedIn ? data.linkedinGoal : data.purpose}${data.industry ? `, ${data.industry}` : ""})`,
+    single
+      ? data.cvLanguage
+      : `${data.cvLanguage} | ${data.targetPages} | ${data.includePhoto}`,
+    [data.jobDescription.trim(), letterText].filter(Boolean).join("\n\n") || "-",
     [data.linkedinUrl, data.portfolioUrl, data.oldCvLink]
       .filter(Boolean)
       .join(" | ") || "-",
-    `Status: ${dash(data.currentStatus)} | Keahlian: ${dash(data.topStrengths)} | Fokus: ${dash(data.careerFocus)} | Gaya: ${data.summaryStyle}`,
+    profileText,
     eduText || "-",
     expText || "-",
     projText || "-",
@@ -787,9 +987,9 @@ export function buildTrackingRecordFromIntake(
     stage: "queued",
     estimated_done_at: data.deadline.trim() || "1-2 hari kerja",
     note_id:
-      "Form data CV sudah diterima melalui website. Tim sedang memverifikasi kelengkapan data & lampiran WhatsApp.",
+      "Data pesanan sudah diterima melalui website. Tim sedang memeriksa kelengkapan data & lampiran WhatsApp.",
     note_en:
-      "CV intake form received from website. Our team is reviewing your details and WhatsApp attachments.",
+      "Order details received from the website. Our team is reviewing your details and WhatsApp attachments.",
     updated_at: new Date().toISOString(),
   };
 }

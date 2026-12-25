@@ -251,9 +251,9 @@ export function TemplatesPageClient({
               </p>
             </div>
             <div className="subpage-callout-actions">
-              <Link href="/order-form" className="button">
+              <Link href="/order-form?product=cv" className="button">
                 <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-                <span>{t("Isi Form Jasa CV", "Fill CV Service Form")}</span>
+                <span>{t("Pesan Jasa CV", "Order a CV")}</span>
               </Link>
               <Link href="/pricing" className="button outline">
                 {t("Lihat Harga", "View Pricing")}

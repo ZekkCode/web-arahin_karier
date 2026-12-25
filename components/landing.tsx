@@ -2096,6 +2096,9 @@ function LandingContent({
                   <Link href="/templates" prefetch={false}>{t("Template ATS", "ATS Templates")}</Link>
                 </li>
                 <li>
+                  <Link href="/contoh-cv" prefetch={false}>{t("Contoh CV ATS", "CV Examples")}</Link>
+                </li>
+                <li>
                   <Link href="/pricing" prefetch={false}>{t("Harga & Paket", "Pricing & Plans")}</Link>
                 </li>
                 <li>

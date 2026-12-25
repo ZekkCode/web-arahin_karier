@@ -1335,7 +1335,7 @@ export function OrderFormClient({
                             onChange={(e) => patch("purpose", e.target.value)}
                           >
                             <option value="Kerja Full-time">Kerja Full-time</option>
-                            <option value="Magang / MBKM">Magang / MBKM</option>
+                            <option value="Magang / MBKM">Magang / Magang Berdampak</option>
                             <option value="Beasiswa">Beasiswa</option>
                             <option value="Pertukaran Pelajar / Mahasiswa">
                               Pertukaran Pelajar / Mahasiswa

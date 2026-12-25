@@ -258,3 +258,19 @@ test("Old WhatsApp-first defaults are refreshed while admin edits stay untouched
   assert.equal(out.faqs[0].answer_id, "Jawaban buatan admin.");
   assert.equal(out.promoPopups[0].cta_href, "/order-form?product=cv");
 });
+
+test("Promo popup prices match the service catalog, including copy still stored in the database", async () => {
+  const { DEFAULT_PUBLIC_CMS, optionalSafeAssetUrl, refreshLegacyOrderCopy } = await import("../lib/cms");
+  const [, linkedin] = refreshLegacyOrderCopy({
+    ...DEFAULT_PUBLIC_CMS,
+    promoPopups: DEFAULT_PUBLIC_CMS.promoPopups.map((p) => ({
+      ...p,
+      description_id:
+        "Optimasi Headline, About, Experience LinkedIn mulai Rp25.000 & Review Bedah CV Rp15.000 agar profilmu makin dilirik rekruter.",
+      image_url: "/assets/promo-poster-branding.webp",
+    })),
+  }).promoPopups;
+  assert.match(linkedin.description_id, /LinkedIn mulai Rp20\.000 & Review Bedah CV mulai Rp10\.000/);
+  assert.equal(linkedin.image_url, "/assets/promo-poster-branding.webp?v=2");
+  assert.ok(optionalSafeAssetUrl.safeParse(linkedin.image_url).success);
+});

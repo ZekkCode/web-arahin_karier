@@ -241,3 +241,20 @@ test("CMS & admin_roles SQL migration enforces RLS and supports full service_rol
     await db.close();
   }
 });
+
+test("Old WhatsApp-first defaults are refreshed while admin edits stay untouched", async () => {
+  const { buildDefaultPromoWhatsAppHref, DEFAULT_PUBLIC_CMS, refreshLegacyOrderCopy } =
+    await import("../lib/cms");
+  const [faq] = DEFAULT_PUBLIC_CMS.faqs;
+  const [promo] = DEFAULT_PUBLIC_CMS.promoPopups;
+  const out = refreshLegacyOrderCopy({
+    ...DEFAULT_PUBLIC_CMS,
+    faqs: [
+      { ...faq, question_id: "Pesan lewat WhatsApp perlu akun?", answer_id: "Jawaban buatan admin." },
+    ],
+    promoPopups: [{ ...promo, cta_href: buildDefaultPromoWhatsAppHref() }],
+  });
+  assert.equal(out.faqs[0].question_id, "Pesan jasa perlu akun?");
+  assert.equal(out.faqs[0].answer_id, "Jawaban buatan admin.");
+  assert.equal(out.promoPopups[0].cta_href, "/order-form?product=cv");
+});

@@ -12,6 +12,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  ClipboardList,
   Eye,
   FileText,
   Globe,
@@ -47,7 +48,9 @@ import {
   formatCareerServicePrice,
   formatHeroStartingPrice,
   formatRupiahCompact,
+  buildWhatsAppAskUrl,
   formatServicePackagePrice,
+  orderFormHref,
   type CareerServiceId,
   type ServiceCatalogConfig,
 } from "@/lib/service-config";
@@ -624,6 +627,8 @@ function LandingContent({
     };
   }, [publishedPromos.length]);
 
+  const askUrl = buildWhatsAppAskUrl(serviceConfig, null, lang);
+
   const openWaModal = (
     product: CareerServiceId,
     trigger?: HTMLElement | null,
@@ -992,7 +997,7 @@ function LandingContent({
                       onPointerMove={handleSpotlightMove}
                       onClick={(event) => openWaModal("cv", event.currentTarget)}
                     >
-                      <WhatsAppIcon size={19} brand />
+                      <ClipboardList className="line-icon" size={19} strokeWidth={1.9} aria-hidden="true" />
                       <span>{t("Pesan jasa CV", "Order CV service")}</span>
                     </button>
                     <p className="hero-choice-meta">
@@ -1265,8 +1270,8 @@ function LandingContent({
                   aria-pressed={workflowMode === "service"}
                   onClick={() => setWorkflowMode("service")}
                 >
-                  <WhatsAppIcon size={16} brand />
-                  <span>{t("Pesan Jasa CV (WhatsApp)", "Order CV Service (WhatsApp)")}</span>
+                  <ClipboardList className="line-icon" size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t("Pesan jasa CV", "Order CV service")}</span>
                 </button>
               </div>
             </div>
@@ -1311,10 +1316,10 @@ function LandingContent({
                       },
                       {
                         num: "02",
-                        title: t("Kirim data via WhatsApp", "Send notes on WhatsApp"),
+                        title: t("Isi form pesanan", "Fill in the order form"),
                         body: t(
-                          "Pilih bahasa ID/EN, draf chat langsung terbuka.",
-                          "Pick ID/EN and open your pre-filled chat.",
+                          "Tanpa akun. Kode lacak langsung kamu terima.",
+                          "No account needed. You get a tracking code right away.",
                         ),
                       },
                       {
@@ -1364,8 +1369,8 @@ function LandingContent({
                             "Male candidate holding a laptop ready to build an ATS CV in three steps",
                           )
                         : t(
-                            "Kandidat wanita memegang ponsel dan map CV hijau siap memesan jasa CV lewat WhatsApp",
-                            "Female candidate holding a smartphone and emerald CV folder ready to order via WhatsApp",
+                            "Kandidat wanita memegang ponsel dan map CV hijau siap memesan jasa CV",
+                            "Female candidate holding a smartphone and emerald CV folder ready to order",
                           )
                     }
                   />
@@ -1383,8 +1388,8 @@ function LandingContent({
                             "2 free PDF exports, zero watermark",
                           )
                         : t(
-                            "Kirim catatan via WhatsApp, terima file siap kirim",
-                            "Send notes via WhatsApp, get ready files",
+                            "Isi form, terima file siap kirim",
+                            "Fill in the form, get ready files",
                           )}
                     </span>
                   </div>
@@ -1714,7 +1719,7 @@ function LandingContent({
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>{t("Isi Form Data CV (A-N)", "Fill CV Intake Form (A-N)")}</span>
+                  <span>{t("Isi form pesanan", "Fill in the order form")}</span>
                 </Link>
                 <Link href="/track" prefetch={false} className="button outline">
                   <span>{t("Lacak Progres Pesanan", "Track Order Progress")}</span>
@@ -1818,18 +1823,15 @@ function LandingContent({
                               {t("Lihat contoh hasil", "View sample output")}
                             </button>
                           )}
-                          <button
-                            type="button"
+                          <Link
+                            href={orderFormHref(pkg.product)}
+                            prefetch={false}
                             className={
                               pkg.product === "bundle"
-                                ? "btn-tactile service-pkg-cta"
-                                : "outline service-pkg-cta"
+                                ? "button btn-tactile service-pkg-cta"
+                                : "button outline service-pkg-cta"
                             }
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setFeaturedService(pkg.product);
-                              openWaModal(pkg.product, event.currentTarget);
-                            }}
+                            onClick={(event) => event.stopPropagation()}
                           >
                             {pkgCta}
                             <ArrowUpRight
@@ -1838,7 +1840,7 @@ function LandingContent({
                               strokeWidth={1.85}
                               aria-hidden="true"
                             />
-                          </button>
+                          </Link>
                         </div>
                       </article>
                     );
@@ -1909,7 +1911,7 @@ function LandingContent({
               </h2>
               <p className="muted faq-intro-lead">
                 {t(
-                  "Jawaban singkat soal editor CV ATS gratis, ekspor PDF, dan pemesanan jasa lewat WhatsApp.",
+                  "Jawaban singkat soal editor CV ATS gratis, ekspor PDF, dan cara memesan jasa.",
                   "Quick answers about our free ATS CV builder, PDF exports, and WhatsApp career services.",
                 )}
               </p>
@@ -1982,7 +1984,7 @@ function LandingContent({
                   onPointerMove={handleSpotlightMove}
                   onClick={(event) => openWaModal("cv", event.currentTarget)}
                 >
-                  <WhatsAppIcon size={18} brand />
+                  <ClipboardList className="line-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
                   <span>{t("Pesan jasa CV", "Order CV service")}</span>
                   <ArrowUpRight
                     className="line-icon"
@@ -2059,10 +2061,11 @@ function LandingContent({
               <p className="footer-brand-desc">
                 {t(cms.settings.footer_desc_id, cms.settings.footer_desc_en)}
               </p>
-              <button
-                type="button"
+              <a
+                href={askUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="footer-direct-wa"
-                onClick={(event) => openWaModal("cv", event.currentTarget)}
               >
                 <WhatsAppIcon size={16} brand={false} />
                 <span>{t("Konsultasi WhatsApp", "WhatsApp Consultation")}</span>
@@ -2072,7 +2075,7 @@ function LandingContent({
                   strokeWidth={2}
                   aria-hidden="true"
                 />
-              </button>
+              </a>
             </div>
 
             <nav
@@ -2144,19 +2147,10 @@ function LandingContent({
                   <Link href="/services" prefetch={false}>{t("Paket Jasa CV & LinkedIn", "CV & LinkedIn Services")}</Link>
                 </li>
                 <li>
-                  <Link href="/order-form" prefetch={false}>{t("Form Data CV (A-N)", "CV Intake Form (A-N)")}</Link>
+                  <Link href="/order-form" prefetch={false}>{t("Form Pesanan", "Order Form")}</Link>
                 </li>
                 <li>
                   <Link href="/track" prefetch={false}>{t("Lacak Pesanan", "Track Order")}</Link>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className="footer-link-btn"
-                    onClick={(event) => openWaModal("bundle", event.currentTarget)}
-                  >
-                    {t("Pesan via WhatsApp", "Order on WhatsApp")}
-                  </button>
                 </li>
               </ul>
             </div>
@@ -2166,15 +2160,16 @@ function LandingContent({
                 {t("Ekosistem & Kanal", "Ecosystem & Channels")}
               </h3>
               <div className="footer-social-row">
-                <button
-                  type="button"
+                <a
+                  href={askUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="footer-social-btn"
-                  aria-label={t("Pesan lewat WhatsApp", "Order via WhatsApp")}
+                  aria-label={t("Tanya lewat WhatsApp", "Ask on WhatsApp")}
                   title="WhatsApp"
-                  onClick={(event) => openWaModal("cv", event.currentTarget)}
                 >
                   <WhatsAppIcon size={17} brand={false} />
-                </button>
+                </a>
                 <a
                   href="https://www.zakariamp.my.id"
                   target="_blank"
@@ -2501,15 +2496,10 @@ function LandingContent({
                     : ""}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn-tactile"
-                onClick={() => {
-                  const chosen = sampleModal;
-                  waTriggerRef.current = sampleTriggerRef.current;
-                  closeSampleModal(false);
-                  openWaModal(chosen);
-                }}
+              <Link
+                href={orderFormHref(sampleModal)}
+                prefetch={false}
+                className="button btn-tactile"
               >
                 {t("Pilih paket ini", "Choose this package")}
                 <ArrowUpRight
@@ -2518,7 +2508,7 @@ function LandingContent({
                   strokeWidth={1.85}
                   aria-hidden="true"
                 />
-              </button>
+              </Link>
             </div>
           </div>
         </div>

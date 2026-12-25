@@ -393,13 +393,13 @@ export function TrackPageClient({
               <h2>{t("Belum punya kode pesanan?", "Do not have an order code yet?")}</h2>
               <p className="muted">
                 {t(
-                  "Isi Form Data CV secara online untuk langsung menerima kode pesanan, atau lihat pilihan paket Jasa CV kami.",
-                  "Submit our online CV intake form to receive an order code right away, or browse our CV service packages.",
+                  "Isi form pesanan untuk langsung menerima kodenya, atau lihat dulu pilihan paket kami.",
+                  "Fill in the order form to get a code right away, or browse our packages first.",
                 )}
               </p>
               <div className="track-empty-actions">
                 <Link href="/order-form" className="button">
-                  {t("Isi Form Data CV", "Fill CV Intake Form")}
+                  {t("Isi form pesanan", "Fill in the order form")}
                 </Link>
                 <Link href="/services" className="quiet">
                   {t("Lihat Paket Jasa CV", "Browse CV Services")}

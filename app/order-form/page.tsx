@@ -5,7 +5,6 @@ import { mergeServiceConfigFromCms } from "@/lib/cms";
 import type { CvIntakeData } from "@/lib/cv-intake";
 import {
   configured,
-  getGoogleIntegrationConfig,
   getPublicCmsData,
   publicServiceConfig,
   publicTurnstileSiteKey,
@@ -16,9 +15,9 @@ import { buildPageMetadata } from "@/lib/seo";
 import { siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Kirim Data CV ATS",
+  title: "Form Pesan Jasa CV & LinkedIn",
   description:
-    "Isi data CV atau kirim CV lama untuk Jasa CV ATS, surat lamaran, review CV, dan LinkedIn. Langsung dapat kode lacak pesanan.",
+    "Pesan CV ATS, surat lamaran, review CV, atau rebranding LinkedIn. Isiannya menyesuaikan layanan dan kamu langsung dapat kode lacak pesanan.",
   path: "/order-form",
 });
 
@@ -45,10 +44,7 @@ export default async function OrderFormPage({
     }
   }
 
-  const [cms, googleCfg] = await Promise.all([
-    getPublicCmsData(),
-    getGoogleIntegrationConfig(),
-  ]);
+  const cms = await getPublicCmsData();
   const svcCfg = mergeServiceConfigFromCms(publicServiceConfig(), cms);
   const validProducts = new Set<CvIntakeData["serviceProduct"]>([
     "cv",
@@ -56,9 +52,10 @@ export default async function OrderFormPage({
     "review",
     "linkedin",
   ]);
-  const initialProduct = validProducts.has(
+  const productChosen = validProducts.has(
     params.product as CvIntakeData["serviceProduct"],
-  )
+  );
+  const initialProduct = productChosen
     ? (params.product as CvIntakeData["serviceProduct"])
     : "bundle";
   const initialMode = params.mode === "quick" ? "quick" : "full";
@@ -66,7 +63,6 @@ export default async function OrderFormPage({
     typeof params.voucher === "string"
       ? params.voucher.trim().toUpperCase().slice(0, 32)
       : "";
-  const googleFormUrl = googleCfg.formPublicUrl;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -76,7 +72,7 @@ export default async function OrderFormPage({
       {
         "@type": "ListItem",
         position: 2,
-        name: lang === "en" ? "Order CV Form" : "Kirim Data CV",
+        name: lang === "en" ? "Order Form" : "Form Pesanan",
         item: `${siteUrl}/order-form`,
       },
     ],
@@ -95,12 +91,12 @@ export default async function OrderFormPage({
         initialSignedIn={signedIn}
         setupMode={setupMode}
         initialProduct={initialProduct}
+        productChosen={productChosen}
         initialMode={initialMode}
         initialVoucher={initialVoucher}
         servicePrices={resolveCareerServicePrices(svcCfg)}
         serviceEstimate={svcCfg.estimate || "1-2 hari kerja"}
         whatsappNumber={svcCfg.whatsappNumber}
-        googleFormUrl={googleFormUrl}
         turnstileSiteKey={publicTurnstileSiteKey()}
       />
     </>

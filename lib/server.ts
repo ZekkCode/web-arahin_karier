@@ -10,6 +10,7 @@ import {
   type AdminPermission,
 } from "./admin-auth";
 import {
+  refreshLegacyOrderCopy,
   DEFAULT_PUBLIC_CMS,
   type AdminRole,
   type CmsCompany,
@@ -393,14 +394,14 @@ async function loadPublicCmsUncached(): Promise<PublicCmsData> {
         ? { ...DEFAULT_PUBLIC_CMS.settings, ...setRes.data }
         : DEFAULT_PUBLIC_CMS.settings;
 
-    return {
+    return refreshLegacyOrderCopy({
       testimonials,
       faqs,
       services,
       companies,
       promoPopups,
       settings: settingsRow,
-    };
+    });
   } catch {
     return DEFAULT_PUBLIC_CMS;
   }

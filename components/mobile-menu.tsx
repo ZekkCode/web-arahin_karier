@@ -90,7 +90,7 @@ export function MobileMenu({
         {
           href: "/order-form",
           icon: ClipboardList,
-          label: t("Isi form data CV", "Fill in the CV form"),
+          label: t("Isi form pesanan", "Fill in the order form"),
           hint: t("Tanpa perlu buat akun", "No account needed"),
         },
         {

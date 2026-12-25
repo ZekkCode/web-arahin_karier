@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { PricingPageClient } from "@/components/pricing-page-client";
-import { mergeServiceConfigFromCms } from "@/lib/cms";
 import {
   configured,
   getPublicCmsData,
   getPublicPlans,
   getPublicVouchers,
-  publicServiceConfig,
   sessionClient,
 } from "@/lib/server";
 import {
@@ -42,7 +40,6 @@ export default async function PricingPage() {
     getPublicPlans(),
     getPublicVouchers(),
   ]);
-  const serviceConfig = mergeServiceConfigFromCms(publicServiceConfig(), cms);
 
   let signedIn = false;
   if (!setupMode) {
@@ -108,7 +105,6 @@ export default async function PricingPage() {
         initialPlans={plans}
         initialServices={cms.services}
         initialVouchers={vouchers}
-        serviceConfig={serviceConfig}
         faqs={publishedFaqs}
       />
     </>

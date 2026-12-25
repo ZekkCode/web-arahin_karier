@@ -4,6 +4,7 @@ import { mergeServiceConfigFromCms } from "@/lib/cms";
 import {
   buildTrackingRecordFromIntake,
   cvIntakeSchema,
+  getServiceFieldIssues,
   formatCvIntakeAsSheetPayload,
   generateTrackingCode,
 } from "@/lib/cv-intake";
@@ -147,6 +148,9 @@ export async function POST(request: Request) {
     }
 
     const parsedRaw = cvIntakeSchema.parse(raw.data ?? raw);
+    if (!isGoogleFormSync && getServiceFieldIssues(parsedRaw).length > 0) {
+      throw new Problem(400, "INVALID_INPUT");
+    }
 
     // Server-side authoritative pricing & cached voucher re-validation (never trust client math)
     const [cms, vouchers] = await Promise.all([

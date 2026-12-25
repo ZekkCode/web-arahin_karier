@@ -1392,7 +1392,7 @@ export function OrdersManager({
                   </div>
                 </div>
                 <details className="intake-wa-preview">
-                  <summary>{t("Lihat isian lengkap A-N", "View full A-N submission")}</summary>
+                  <summary>{t("Lihat isian lengkap", "View full submission")}</summary>
                   <pre>{entry.waSummary}</pre>
                 </details>
               </div>

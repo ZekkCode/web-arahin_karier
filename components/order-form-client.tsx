@@ -25,6 +25,9 @@ import {
   EMPTY_ORGANIZATION,
   EMPTY_PROJECT,
   EXPERIENCE_POINT_EXAMPLES,
+  getServiceFieldIssues,
+  includesCoverLetter,
+  isSinglePageService,
   isValidGpaOrScore,
   isValidOptionalUrl,
   isValidPersonName,
@@ -49,6 +52,11 @@ import {
 } from "@/lib/service-config";
 import type { PublicOrderTracking, VoucherEvaluation } from "@/lib/vouchers";
 import { WhatsAppIcon } from "./common";
+import {
+  CoverLetterFields,
+  LinkedInOrderFields,
+  ReviewOrderFields,
+} from "./order-form-service-fields";
 import { PhoneFold } from "./phone-fold";
 import { PublicPageShell } from "./public-page-shell";
 import { TurnstileWidget } from "./turnstile-widget";
@@ -147,6 +155,36 @@ const STEP_EXAMPLES: Record<
   },
 };
 
+const FORM_HEADINGS: Record<
+  CvIntakeData["serviceProduct"],
+  { titleId: string; titleEn: string; introId: string; introEn: string }
+> = {
+  cv: {
+    titleId: "Pesan Jasa CV",
+    titleEn: "Order a CV",
+    introId: "Isi yang kamu punya, tim kami yang menulis CV-nya.",
+    introEn: "Fill in what you have and our team writes the CV.",
+  },
+  bundle: {
+    titleId: "Pesan CV + Surat Lamaran",
+    titleEn: "Order a CV + Cover Letter",
+    introId: "Isi yang kamu punya, tim kami yang menulis CV dan surat lamarannya.",
+    introEn: "Fill in what you have and our team writes your CV and cover letter.",
+  },
+  review: {
+    titleId: "Pesan Review CV",
+    titleEn: "Order a CV Review",
+    introId: "Kirim CV kamu dan posisi yang dituju, kami beri catatan perbaikannya.",
+    introEn: "Send your CV and target role, and we send back what to improve.",
+  },
+  linkedin: {
+    titleId: "Pesan Rebranding LinkedIn",
+    titleEn: "Order a LinkedIn Makeover",
+    introId: "Cukup satu halaman. Kami kirim teks profil yang siap kamu tempel.",
+    introEn: "Just one page. We send profile text that is ready to paste.",
+  },
+};
+
 type SubmitResult = {
   trackingCode: string;
   trackingRecord: PublicOrderTracking;
@@ -171,24 +209,25 @@ export function OrderFormClient({
   initialSignedIn,
   setupMode,
   initialProduct,
+  productChosen,
   initialMode,
   initialVoucher = "",
   servicePrices,
   serviceEstimate,
   whatsappNumber,
-  googleFormUrl,
   turnstileSiteKey = "",
 }: {
   initialLang: Locale;
   initialSignedIn: boolean;
   setupMode: boolean;
   initialProduct: CvIntakeData["serviceProduct"];
+  /** Paket dipilih lewat tombol sebelumnya, jadi mengalahkan paket di draf lama. */
+  productChosen: boolean;
   initialMode: "quick" | "full";
   initialVoucher?: string;
   servicePrices: Record<CareerServiceId, number>;
   serviceEstimate: string;
   whatsappNumber: string;
-  googleFormUrl: string;
   turnstileSiteKey?: string;
 }) {
   const [lang, setLang] = useState<Locale>(initialLang);
@@ -222,6 +261,10 @@ export function OrderFormClient({
   const [mobileVoucherOpen, setMobileVoucherOpen] = useState(Boolean(initialVoucher));
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const singlePage = isSinglePageService(form.serviceProduct);
+  // Layanan satu halaman tidak punya langkah, apa pun cara isi yang tersimpan di draf.
+  const fillMode = singlePage ? "quick" : form.mode;
+  const heading = FORM_HEADINGS[form.serviceProduct];
   const idempotencyKeyRef = useRef<string>("");
   const alertRef = useRef<HTMLParagraphElement | null>(null);
   const formTopRef = useRef<HTMLDivElement | null>(null);
@@ -229,7 +272,7 @@ export function OrderFormClient({
   const showTurnstile =
     Boolean(turnstileSiteKey) &&
     !result &&
-    (form.mode === "quick" || step === 5);
+    (fillMode === "quick" || step === 5);
 
   function getOrCreateIdempotencyKey(): string {
     if (!idempotencyKeyRef.current) {
@@ -389,7 +432,11 @@ export function OrderFormClient({
         if (exp.pointOptional.trim()) optMap[idx] = true;
       });
       setShowOptionalPoint(optMap);
-      setForm({ ...saved, experiences: normalizedExperiences });
+      setForm({
+        ...saved,
+        serviceProduct: productChosen ? initialProduct : saved.serviceProduct,
+        experiences: normalizedExperiences,
+      });
       if (initialVoucher) {
         setVoucherInput(initialVoucher);
       } else if (saved.voucherCode) {
@@ -399,7 +446,7 @@ export function OrderFormClient({
       setHydrated(true);
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [initialMode, initialProduct, initialVoucher, setupMode]);
+  }, [initialMode, initialProduct, initialVoucher, productChosen, setupMode]);
 
   useEffect(() => {
     if (!hydrated || !initialVoucher) return;
@@ -446,7 +493,7 @@ export function OrderFormClient({
   }, [form, hydrated, result]);
 
   useEffect(() => {
-    if (form.mode !== "full" || result) return;
+    if (fillMode !== "full" || result) return;
     const tabEl = stepTabRefs.current[step];
     if (tabEl && typeof tabEl.scrollIntoView === "function") {
       tabEl.scrollIntoView({
@@ -455,7 +502,7 @@ export function OrderFormClient({
         block: "nearest",
       });
     }
-  }, [form.mode, result, step]);
+  }, [fillMode, result, step]);
 
   const patch = <K extends keyof CvIntakeData>(
     key: K,
@@ -483,6 +530,15 @@ export function OrderFormClient({
       return next;
     });
   };
+
+  function changeProduct(nextProduct: CvIntakeData["serviceProduct"]) {
+    patch("serviceProduct", nextProduct);
+    // Isian wajib tiap layanan berbeda, jadi pesan salah yang lama tidak berlaku.
+    setFieldErrors({});
+    if (appliedVoucher) {
+      void applyVoucherCode(appliedVoucher.code, nextProduct);
+    }
+  }
 
   function toggleAttachment(label: string) {
     setForm((prev) => {
@@ -524,34 +580,41 @@ export function OrderFormClient({
       looksLikeGibberish(emailLocal)
     ) {
       errs.email = t(
-        "Gunakan alamat email aktif yang benar agar hasil CV bisa dikirim (contoh: nama@gmail.com).",
-        "Use a valid active email address so we can deliver your CV.",
+        "Gunakan alamat email aktif yang benar agar hasilnya bisa dikirim (contoh: nama@gmail.com).",
+        "Use a valid active email address so we can send you the result.",
       );
     }
     const dom = form.domicile.trim();
-    if (dom.length < 3 || !/[a-zA-Z]/.test(dom) || looksLikeGibberish(dom)) {
+    if (!singlePage && (dom.length < 3 || !/[a-zA-Z]/.test(dom) || looksLikeGibberish(dom))) {
       errs.domicile = t(
         "Tulis nama kota domisili yang jelas (contoh: Surabaya, Jawa Timur).",
         "Enter your city name clearly (e.g. Jakarta, Indonesia).",
       );
     }
-    if (!isValidOptionalUrl(form.linkedinUrl, "linkedin.com")) {
+    const linkedinShown =
+      form.serviceProduct === "linkedin"
+        ? form.linkedinStatus === "Sudah punya akun"
+        : form.serviceProduct !== "review";
+    if (linkedinShown && !isValidOptionalUrl(form.linkedinUrl, "linkedin.com")) {
       errs.linkedinUrl = t(
-        "Format link LinkedIn belum tepat (contoh: https://linkedin.com/in/namamu) atau kosongkan jika belum ada.",
-        "Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname) or leave blank.",
+        "Format link LinkedIn belum tepat (contoh: https://linkedin.com/in/namamu).",
+        "Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname).",
       );
     }
-    if (!isValidOptionalUrl(form.portfolioUrl)) {
+    if (!singlePage && !isValidOptionalUrl(form.portfolioUrl)) {
       errs.portfolioUrl = t(
         "Periksa format link portofolio (contoh: https://github.com/namamu) atau kosongkan.",
         "Check your portfolio URL format or leave it blank.",
       );
     }
-    if (!isValidOptionalUrl(form.oldCvLink)) {
+    if (form.serviceProduct !== "linkedin" && !isValidOptionalUrl(form.oldCvLink)) {
       errs.oldCvLink = t(
         "Periksa format link CV lama / Drive (contoh: https://drive.google.com/...) atau kosongkan.",
         "Check your old CV / Drive URL format or leave it blank.",
       );
+    }
+    for (const issue of getServiceFieldIssues(form)) {
+      errs[issue.field] ??= t(issue.id, issue.en);
     }
     return errs;
   }
@@ -634,6 +697,7 @@ export function OrderFormClient({
   function validateCoreFields(): string | null {
     const errs = collectStep1Errors();
     if (
+      !singlePage &&
       form.mode === "quick" &&
       !form.oldCvLink.trim() &&
       !form.linkedinUrl.trim() &&
@@ -683,11 +747,11 @@ export function OrderFormClient({
     const err1 = validateCoreFields();
     if (err1) {
       setErrorMsg(err1);
-      if (form.mode === "full") setStep(1);
+      if (fillMode === "full") setStep(1);
       scrollToFirstError();
       return;
     }
-    if (form.mode === "full") {
+    if (fillMode === "full") {
       const err2 = validateStep(2);
       if (err2) {
         setErrorMsg(err2);
@@ -713,6 +777,17 @@ export function OrderFormClient({
       return;
     }
 
+    // Isian layanan lain bisa tertinggal dari draf. Kosongkan yang tidak tampil.
+    const orderData: CvIntakeData = { ...form, mode: fillMode };
+    if (singlePage) orderData.portfolioUrl = "";
+    if (
+      form.serviceProduct === "review" ||
+      (form.serviceProduct === "linkedin" && form.linkedinStatus === "Belum punya akun")
+    ) {
+      orderData.linkedinUrl = "";
+    }
+    if (form.serviceProduct === "linkedin") orderData.oldCvLink = "";
+
     setBusy(true);
     setErrorMsg("");
     try {
@@ -725,7 +800,7 @@ export function OrderFormClient({
         },
         body: JSON.stringify({
           data: {
-            ...form,
+            ...orderData,
             voucherCode: appliedVoucher?.code || "",
             estimatedTotalIdr: effectiveTotal,
           },
@@ -753,8 +828,8 @@ export function OrderFormClient({
                 )
               : payload.error === "ORDER_PAUSED"
                 ? t(
-                    "Antrean Jasa CV sedang ditutup sementara karena kapasitas penuh. Silakan hubungi WhatsApp atau coba lagi nanti.",
-                    "CV Service orders are temporarily paused at full capacity. Reach us on WhatsApp or try again shortly.",
+                    "Antrean pesanan sedang ditutup sementara karena kapasitas penuh. Silakan hubungi WhatsApp atau coba lagi nanti.",
+                    "Orders are temporarily paused at full capacity. Reach us on WhatsApp or try again shortly.",
                   )
                 : payload.error === "ORDER_BUSY"
                 ? t(
@@ -772,10 +847,11 @@ export function OrderFormClient({
                   "Server is busy right now. Your draft is safe, retry in a moment.",
                 )
               : t(
-                  "Belum bisa dikirim. Periksa lagi isian wajib di Target & Kontak.",
-                  "Could not submit. Check the required fields in Target & Contact.",
+                  "Belum bisa dikirim. Periksa lagi isian yang bertanda *.",
+                  "Could not submit. Check the fields marked with *.",
                 ),
         );
+        scrollToFirstError();
         return;
       }
 
@@ -791,7 +867,7 @@ export function OrderFormClient({
         source: "web",
         created_at: new Date().toISOString(),
         sheetSynced: payload.sheetSynced,
-        data: form,
+        data: orderData,
         waSummary: payload.waSummary,
       });
       clearLocalIntakeDraft();
@@ -805,6 +881,7 @@ export function OrderFormClient({
           "Connection dropped while sending. Your draft is still saved locally.",
         ),
       );
+      scrollToFirstError();
     } finally {
       setBusy(false);
     }
@@ -814,7 +891,7 @@ export function OrderFormClient({
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
         result.waSummary.length <= 1800
           ? result.waSummary
-          : `Halo Tim *Arahin Karier*! Saya sudah kirim data CV di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}${result.voucherCode ? `\nVoucher Promo: *${result.voucherCode}*` : ""}${typeof result.estimatedTotalIdr === "number" ? `\nEstimasi Total: *${fmtRp(result.estimatedTotalIdr)}*` : ""}\nTarget Posisi: ${form.targetRole}\n\nBerikut lampiran CV lama / foto saya.`,
+          : `Halo Tim *Arahin Karier*! Saya sudah mengisi form pesanan di website.\nKode Order: *${result.trackingCode}*\nNama: ${form.fullName}\nPaket: ${SERVICE_PRODUCT_LABELS[form.serviceProduct].id}${result.voucherCode ? `\nVoucher Promo: *${result.voucherCode}*` : ""}${typeof result.estimatedTotalIdr === "number" ? `\nEstimasi Total: *${fmtRp(result.estimatedTotalIdr)}*` : ""}\nTarget Posisi: ${form.targetRole}`,
       )}`
     : `https://wa.me/${whatsappNumber}`;
 
@@ -906,24 +983,26 @@ export function OrderFormClient({
       onLangChange={setLang}
     >
       <header
-        className={`intake-header${form.mode === "full" && step > 1 && !result ? " is-later-step" : ""}`}
+        className={`intake-header${fillMode === "full" && step > 1 && !result ? " is-later-step" : ""}`}
       >
         <div className="landing-inner intake-header-inner">
           <div className="intake-header-copy">
-            <h1>{t("Kirim Data CV", "Send CV Details")}</h1>
+            <h1>{t(heading.titleId, heading.titleEn)}</h1>
             <p>
-              {t(
-                "Isi yang kamu punya, tim kami yang menulis CV-nya (mulai Rp10.000). Konfirmasi lewat WhatsApp. Mau bikin sendiri gratis? ",
-                "Fill in what you have and our team writes the CV (from Rp10,000). Confirm on WhatsApp. Prefer to make it yourself for free? ",
+              {t(heading.introId, heading.introEn)}
+              {!singlePage && (
+                <>
+                  {t(" Mau bikin sendiri gratis? ", " Prefer to make it yourself for free? ")}
+                  <Link href={signedIn ? "/?view=docs" : "/register"} className="intake-diy-link">
+                    {t("Buka Editor CV Gratis", "Open Free CV Editor")}
+                  </Link>
+                  .
+                </>
               )}
-              <Link href={signedIn ? "/?view=docs" : "/register"} className="intake-diy-link">
-                {t("Buka Editor CV Gratis", "Open Free CV Editor")}
-              </Link>
-              .
             </p>
           </div>
 
-          {!result && (
+          {!result && !singlePage && (
             <div className="intake-header-controls">
               <div
                 className="intake-segmented"
@@ -933,8 +1012,8 @@ export function OrderFormClient({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={form.mode === "full"}
-                  className={`intake-seg-btn${form.mode === "full" ? " is-active" : ""}`}
+                  aria-selected={fillMode === "full"}
+                  className={`intake-seg-btn${fillMode === "full" ? " is-active" : ""}`}
                   onClick={() => patch("mode", "full")}
                 >
                   {t("Isi Form (5 Langkah)", "Fill Form (5 Steps)")}
@@ -942,24 +1021,13 @@ export function OrderFormClient({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={form.mode === "quick"}
-                  className={`intake-seg-btn${form.mode === "quick" ? " is-active" : ""}`}
+                  aria-selected={fillMode === "quick"}
+                  className={`intake-seg-btn${fillMode === "quick" ? " is-active" : ""}`}
                   onClick={() => patch("mode", "quick")}
                 >
                   {t("Pakai CV Lama", "Use Old CV")}
                 </button>
               </div>
-
-              {googleFormUrl && (
-                <a
-                  href={googleFormUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="intake-gform-btn"
-                >
-                  {t("Isi via Google Form", "Use Google Form")}
-                </a>
-              )}
             </div>
           )}
         </div>
@@ -972,12 +1040,12 @@ export function OrderFormClient({
               <div className="intake-success-head">
                 <span className="track-code-badge">{result.trackingCode}</span>
                 <h2>
-                  {t("Data kamu sudah kami terima", "We received your CV details")}
+                  {t("Pesananmu sudah kami terima", "We received your order")}
                 </h2>
                 <p className="muted">
                   {t(
-                    "Simpan kode pesanan di atas untuk memantau progres di halaman Lacak Order. Lanjut ke WhatsApp sekarang untuk konfirmasi pembayaran dan kirim foto atau CV lama bila ada.",
-                    "Keep the order code above to check progress on Track Order. Continue to WhatsApp now to confirm payment and send your photo or old CV if needed.",
+                    "Simpan kode pesanan di atas untuk memantau progres di halaman Lacak Order. Lanjut ke WhatsApp sekarang untuk konfirmasi pembayaran dan kirim berkas pendukung bila ada.",
+                    "Keep the order code above to check progress on Track Order. Continue to WhatsApp now to confirm payment and send any supporting files.",
                   )}
                 </p>
               </div>
@@ -1115,7 +1183,7 @@ export function OrderFormClient({
               <div className="intake-main-col" ref={formTopRef}>
                 {/* Compact Mobile Package, Price & Voucher Bar */}
                 <div
-                  className={`intake-mobile-pkg-bar${form.mode !== "full" || step === 5 ? "" : step > 1 ? " is-later-step" : " is-first-step"}`}
+                  className={`intake-mobile-pkg-bar${fillMode !== "full" || step === 5 ? "" : step > 1 ? " is-later-step" : " is-first-step"}`}
                 >
                   <div className="intake-mobile-pkg-top">
                     <label className="intake-mobile-pkg-select">
@@ -1123,14 +1191,7 @@ export function OrderFormClient({
                       <select
                         aria-label={t("Pilih paket layanan", "Select service package")}
                         value={form.serviceProduct}
-                        onChange={(e) => {
-                          const nextProd = e.target
-                            .value as CvIntakeData["serviceProduct"];
-                          patch("serviceProduct", nextProd);
-                          if (appliedVoucher) {
-                            void applyVoucherCode(appliedVoucher.code, nextProd);
-                          }
-                        }}
+                        onChange={(e) => changeProduct(e.target.value as CvIntakeData["serviceProduct"])}
                       >
                         <option value="cv">
                           {t("CV PDF ATS", "ATS CV PDF")}
@@ -1236,7 +1297,7 @@ export function OrderFormClient({
                   </div>
                 </div>
 
-                {form.mode === "full" && (
+                {fillMode === "full" && (
                   <div className="intake-progress-shell">
                     <nav
                       className="intake-step-bar"
@@ -1296,8 +1357,15 @@ export function OrderFormClient({
                   </p>
                 )}
 
+                {form.serviceProduct === "linkedin" && (
+                  <LinkedInOrderFields form={form} patch={patch} errors={fieldErrors} t={t} />
+                )}
+                {form.serviceProduct === "review" && (
+                  <ReviewOrderFields form={form} patch={patch} errors={fieldErrors} t={t} />
+                )}
+
                 {/* STEP 1 (or Quick Mode): Target & Kontak */}
-                {(form.mode === "quick" || step === 1) && (
+                {!singlePage && (fillMode === "quick" || step === 1) && (
                   <>
                     <section className="intake-group is-first">
                       <div className="intake-group-head">
@@ -1320,7 +1388,7 @@ export function OrderFormClient({
                             value={form.targetRole}
                             onChange={(e) => patch("targetRole", e.target.value)}
                             placeholder={t(
-                              "Misal: Staff Administrasi, Frontend Developer",
+                              "Misal: Staff Administrasi",
                               "e.g. Admin Staff, Frontend Developer",
                             )}
                           />
@@ -1431,6 +1499,10 @@ export function OrderFormClient({
                       </div>
                     </section>
 
+                    {includesCoverLetter(form.serviceProduct) && (
+                      <CoverLetterFields form={form} patch={patch} errors={fieldErrors} t={t} />
+                    )}
+
                     <section className="intake-group">
                       <div className="intake-group-head">
                         <h2>{t("Kontak & Tautan", "Contact & Links")}</h2>
@@ -1501,7 +1573,7 @@ export function OrderFormClient({
                           hint={t("LinkedIn, portofolio, atau CV lama kalau ada", "LinkedIn, portfolio, or old CV if you have them")}
                           closeLabel={t("Tutup bagian ini", "Hide this part")}
                           filled={Boolean(form.headline || form.linkedinUrl || form.portfolioUrl || form.oldCvLink)}
-                          forceOpen={form.mode === "quick" || Boolean(fieldErrors.linkedinUrl || fieldErrors.portfolioUrl || fieldErrors.oldCvLink)}
+                          forceOpen={fillMode === "quick" || Boolean(fieldErrors.linkedinUrl || fieldErrors.portfolioUrl || fieldErrors.oldCvLink)}
                         >
                           <label className="intake-field">
                             <span>{t("Titel singkat di bawah nama", "Headline under name")}</span>
@@ -1562,7 +1634,7 @@ export function OrderFormClient({
                 )}
 
                 {/* STEP 2: Profil & Pendidikan */}
-                {form.mode === "full" && step === 2 && (
+                {fillMode === "full" && step === 2 && (
                   <>
                     <section className="intake-group is-first">
                       <div className="intake-group-head">
@@ -1760,7 +1832,7 @@ export function OrderFormClient({
                 )}
 
                 {/* STEP 3: Pengalaman & Proyek */}
-                {form.mode === "full" && step === 3 && (
+                {fillMode === "full" && step === 3 && (
                   <>
                     <section className="intake-group is-first">
                       <div className="intake-group-head is-row">
@@ -2281,7 +2353,7 @@ export function OrderFormClient({
                 )}
 
                 {/* STEP 4: Organisasi, Duta, Prestasi & Publikasi */}
-                {form.mode === "full" && step === 4 && (
+                {fillMode === "full" && step === 4 && (
                   <>
                     <section className="intake-group is-first">
                       <div className="intake-group-head is-row">
@@ -2479,7 +2551,7 @@ export function OrderFormClient({
                 )}
 
                 {/* STEP 5: Skills, Sertifikasi, Referensi */}
-                {form.mode === "full" && step === 5 && (
+                {fillMode === "full" && step === 5 && (
                   <>
                     <section className="intake-group is-first">
                       <div className="intake-group-head">
@@ -2567,7 +2639,7 @@ export function OrderFormClient({
                 )}
 
                 {/* Catatan & Lampiran (Quick Mode or Step 5) */}
-                {(form.mode === "quick" || step === 5) && (
+                {!singlePage && (fillMode === "quick" || step === 5) && (
                   <section className="intake-group">
                     <div className="intake-group-head">
                       <h2>{t("Catatan & Lampiran", "Notes & Attachments")}</h2>
@@ -2630,7 +2702,7 @@ export function OrderFormClient({
 
                 {/* Navigation / Submit Footer */}
                 <div className="intake-footer-bar">
-                  {form.mode === "full" && step > 1 ? (
+                  {fillMode === "full" && step > 1 ? (
                     <button
                       type="button"
                       className="outline intake-back-btn"
@@ -2645,13 +2717,13 @@ export function OrderFormClient({
                     </button>
                   ) : (
                     <span className="intake-step-meta">
-                      {form.mode === "quick"
-                        ? t("Mode ringkas · 1 halaman", "Quick form · 1 page")
+                      {fillMode === "quick"
+                        ? t("Cukup 1 halaman", "Just 1 page")
                         : t(`Langkah ${step} dari 5`, `Step ${step} of 5`)}
                     </span>
                   )}
 
-                  {form.mode === "full" && step < 5 ? (
+                  {fillMode === "full" && step < 5 ? (
                     <button
                       key="btn-next-step"
                       type="button"
@@ -2676,8 +2748,8 @@ export function OrderFormClient({
                       <Check size={16} strokeWidth={2.4} aria-hidden="true" />
                       <span>
                         {busy
-                          ? t("Mengirim data...", "Sending details...")
-                          : t("Kirim Data Pesanan", "Submit Order Details")}
+                          ? t("Mengirim pesanan...", "Sending order...")
+                          : t("Kirim Pesanan", "Send Order")}
                       </span>
                     </button>
                   )}
@@ -2694,14 +2766,7 @@ export function OrderFormClient({
                     <span>{t("Paket layanan *", "Service package *")}</span>
                     <select
                       value={form.serviceProduct}
-                      onChange={(e) => {
-                        const nextProd = e.target
-                          .value as CvIntakeData["serviceProduct"];
-                        patch("serviceProduct", nextProd);
-                        if (appliedVoucher) {
-                          void applyVoucherCode(appliedVoucher.code, nextProd);
-                        }
-                      }}
+                      onChange={(e) => changeProduct(e.target.value as CvIntakeData["serviceProduct"])}
                     >
                       <option value="cv">
                         {t("CV PDF ATS · Mulai", "CV PDF · From")} {fmtRp(servicePrices.cv)}
@@ -2733,8 +2798,8 @@ export function OrderFormClient({
                   </div>
                   <p className="intake-price-note">
                     {t(
-                      "Harga final disesuaikan jumlah halaman & kebutuhan saat konfirmasi WhatsApp.",
-                      "Final quote is confirmed on WhatsApp based on page length and scope.",
+                      "Harga final disesuaikan kebutuhan saat konfirmasi WhatsApp.",
+                      "Final quote is confirmed on WhatsApp based on scope.",
                     )}
                   </p>
                   {appliedVoucher && appliedVoucher.discountAmount > 0 && (

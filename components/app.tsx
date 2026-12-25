@@ -1662,7 +1662,7 @@ export function App({
               <a href="#template">{t("Template", "Templates")}</a>
               <Link href="/pricing" prefetch={false}>{t("Harga", "Pricing")}</Link>
               <a href="#services">{t("Jasa CV", "CV Service")}</a>
-              <Link href="/order-form" prefetch={false}>{t("Form CV", "CV Form")}</Link>
+              <Link href="/order-form" prefetch={false}>{t("Form Pesanan", "Order Form")}</Link>
               <Link href="/track" prefetch={false}>{t("Lacak Order", "Track Order")}</Link>
             </nav>
           )}

@@ -4,7 +4,7 @@ import { socialProof } from "@/lib/site";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, ClipboardList } from "lucide-react";
 import type { CmsFaq, CmsService, CmsTestimonial } from "@/lib/cms";
 import {
   calcDiscountPercent,
@@ -13,6 +13,8 @@ import {
 } from "@/lib/local-demo-store";
 import { tr, type Locale } from "@/lib/model";
 import {
+  buildWhatsAppAskUrl,
+  orderFormHref,
   formatRupiahCompact,
   type CareerServiceId,
   type ServiceCatalogConfig,
@@ -105,12 +107,18 @@ export function ServicesPageClient({
                   setWaSeq((n) => n + 1);
                 }}
               >
-                <WhatsAppIcon size={17} brand={true} />
-                <span>{t("Pesan via WhatsApp", "Order on WhatsApp")}</span>
+                <ClipboardList size={17} strokeWidth={2} aria-hidden="true" />
+                <span>{t("Pilih paket & pesan", "Choose a package & order")}</span>
               </button>
-              <Link href="/order-form" className="services-cta-secondary">
-                <span>{t("Isi Form Data CV", "Fill CV Intake Form")}</span>
-              </Link>
+              <a
+                href={buildWhatsAppAskUrl(effectiveServiceConfig, null, lang)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="services-cta-secondary"
+              >
+                <WhatsAppIcon size={17} brand={true} />
+                <span>{t("Tanya dulu", "Ask first")}</span>
+              </a>
             </div>
             <div className="services-hero-sublink">
               <Link href="/pricing">
@@ -126,8 +134,8 @@ export function ServicesPageClient({
               width={523}
               height={960}
               alt={t(
-                "Kandidat memegang ponsel dan map CV hijau siap pesan lewat WhatsApp",
-                "Candidate holding a smartphone and emerald CV folder ready to order on WhatsApp",
+                "Kandidat memegang ponsel dan map CV hijau siap pesan jasa CV",
+                "Candidate holding a smartphone and emerald CV folder ready to order",
               )}
             />
           </div>
@@ -205,21 +213,17 @@ export function ServicesPageClient({
                       <span>{t(svc.languages_id, svc.languages_en)}</span>
                     </li>
                   </ul>
-                  <button
-                    type="button"
+                  <Link
+                    href={orderFormHref(svc.product)}
+                    prefetch={false}
                     className={
                       svc.highlight
-                        ? "btn-tactile pricing-cta-btn"
-                        : "outline pricing-cta-btn"
+                        ? "button btn-tactile pricing-cta-btn"
+                        : "button outline pricing-cta-btn"
                     }
-                    onClick={() => {
-                      setWaProduct(svc.product);
-                      setWaSeq((n) => n + 1);
-                    }}
                   >
-                    <WhatsAppIcon size={16} brand={!svc.highlight} />
                     <span>{t(svc.cta_id, svc.cta_en)}</span>
-                  </button>
+                  </Link>
                 </article>
               );
             })}
@@ -235,31 +239,31 @@ export function ServicesPageClient({
           <ol className="services-steps-flat">
             <li>
               <span className="services-step-index">01</span>
-              <h3>{t("Pilih paket & bahasa", "Pick package & language")}</h3>
+              <h3>{t("Pilih paket", "Pick a package")}</h3>
               <p className="muted">
                 {t(
-                  "Tentukan CV PDF, paket CV + Surat Lamaran, Review CV, atau Rebranding LinkedIn (ID/EN).",
-                  "Choose CV PDF, Cover Letter Bundle, CV Review, or LinkedIn Makeover (ID/EN).",
+                  "Tentukan CV PDF, paket CV + Surat Lamaran, Review CV, atau Rebranding LinkedIn.",
+                  "Choose CV PDF, Cover Letter Bundle, CV Review, or LinkedIn Makeover.",
                 )}
               </p>
             </li>
             <li>
               <span className="services-step-index">02</span>
-              <h3>{t("Kirim data & konfirmasi di WA", "Send details & confirm on WA")}</h3>
+              <h3>{t("Isi form, lalu konfirmasi", "Fill in the form, then confirm")}</h3>
               <p className="muted">
                 {t(
-                  "Isi Form Data CV online atau langsung kirim riwayat pengalaman dan CV lama lewat chat.",
-                  "Fill in our online intake form or send your background notes and old CV via chat.",
+                  "Isiannya menyesuaikan paket. Setelah terkirim kamu dapat kode lacak, lalu konfirmasi dan bayar lewat WhatsApp.",
+                  "The form adapts to your package. You get a tracking code, then confirm and pay on WhatsApp.",
                 )}
               </p>
             </li>
             <li>
               <span className="services-step-index">03</span>
-              <h3>{t("Terima PDF A4 siap lamar", "Receive ready A4 PDF")}</h3>
+              <h3>{t("Terima hasilnya", "Receive the result")}</h3>
               <p className="muted">
                 {t(
-                  "Pantau progres lewat Kode Lacak di /track, lalu terima berkas rapi langsung di WhatsApp.",
-                  "Follow progress with your Tracking Code on /track, then receive final files on WhatsApp.",
+                  "Pantau progres di Lacak Order, lalu terima hasilnya lewat WhatsApp.",
+                  "Follow progress on Track Order, then receive the result on WhatsApp.",
                 )}
               </p>
             </li>

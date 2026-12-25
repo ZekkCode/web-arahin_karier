@@ -313,13 +313,13 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
   },
   {
     slug: "magang-bumn",
-    role: "Magang BUMN & MBKM",
+    role: "Magang BUMN & Magang Berdampak",
     category: "Magang & Mahasiswa",
     templateSlug: "classic",
-    seoTitle: "Contoh CV ATS Magang BUMN & MBKM",
+    seoTitle: "Contoh CV ATS Magang BUMN & Magang Berdampak",
     seoDescription:
-      "Contoh CV ATS mahasiswa untuk seleksi Magang BUMN (FHCI/MAGENTA) dan MSIB MBKM lengkap dengan prestasi akademik, organisasi, dan proyek kampus.",
-    headline: "Contoh CV ATS Magang BUMN & MBKM",
+      "Contoh CV ATS mahasiswa untuk Magang BUMN (MAGENTA) dan Magang Berdampak, penerus MSIB, lengkap dengan prestasi, organisasi, dan proyek kampus.",
+    headline: "Contoh CV ATS Magang BUMN & Magang Berdampak",
     lead: "Format formal klasik satu kolom yang menonjolkan IPK, keaktifan organisasi, dan proyek perkuliahan untuk lolos seleksi berkas BUMN.",
     targetKeywords: [
       "Analisis Data & Pelaporan",
@@ -334,7 +334,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     recruiterTips: [
       {
         title: "Letakkan Pendidikan dan IPK di bagian atas",
-        body: "Untuk seleksi mahasiswa magang BUMN dan MBKM, tim seleksi memverifikasi semester aktif, jurusan, dan IPK sebagai syarat utama pertama.",
+        body: "Tulis jurusan, semester aktif, dan IPK dengan jelas agar panitia cepat mencocokkannya dengan syarat lowongan. Pastikan angkanya sama dengan transkrip nilai.",
       },
       {
         title: "Tonjolkan skala kepanitiaan dan organisasi",
@@ -347,8 +347,12 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     ],
     faqs: [
       {
-        q: "Semester berapa mahasiswa biasanya mulai melamar Magang BUMN atau MBKM?",
-        a: "Mayoritas program membuka seleksi mulai semester 5 hingga semester 7. Pastikan mencantumkan semester aktif atau perkiraan tahun lulus di bagian Pendidikan.",
+        q: "Semester berapa mahasiswa bisa melamar Magang BUMN?",
+        a: "Tidak ada satu angka yang berlaku untuk semua. Syarat semester, jurusan, dan IPK ditentukan tiap lowongan, jadi baca syaratnya sebelum mendaftar. Cantumkan semester aktif atau perkiraan tahun lulus di bagian Pendidikan.",
+      },
+      {
+        q: "Apakah MSIB masih ada?",
+        a: "Sejak 2025, program Magang dan Studi Independen Bersertifikat (MSIB) diteruskan dengan nama Magang Berdampak oleh Kemdiktisaintek. Untuk jadwal dan syarat terbaru, cek pengumuman resmi Kemdiktisaintek atau tanyakan ke kampusmu.",
       },
       {
         q: "Apa yang ditulis jika belum pernah magang sebelumnya?",
@@ -360,7 +364,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
       },
     ],
     document: makeDoc({
-      title: "CV ATS Magang BUMN & MBKM",
+      title: "CV ATS Magang BUMN & Magang Berdampak",
       target: "Mahasiswa Aktif · Kandidat Magang Operasional & Bisnis",
       templateSlug: "classic",
       font: "times-new-roman",
@@ -639,7 +643,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     templateSlug: "classic",
     seoTitle: "Contoh CV ATS Beasiswa LPDP",
     seoDescription:
-      "Contoh CV akademik untuk pendaftaran Beasiswa LPDP, IISMA, dan studi lanjut lengkap dengan publikasi ilmiah, riset, kontribusi sosial, dan skor IELTS.",
+      "Contoh CV akademik untuk persiapan Beasiswa LPDP dan studi lanjut, lengkap dengan publikasi ilmiah, riset, kontribusi sosial, dan skor IELTS.",
     headline: "Contoh CV Akademik Beasiswa LPDP & Studi Lanjut",
     lead: "Struktur CV akademik formal yang menonjolkan rekam jejak riset, publikasi ilmiah, kepemimpinan sosial, dan sertifikasi bahasa.",
     targetKeywords: [
@@ -663,17 +667,21 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
       },
       {
         title: "Cantumkan skor bahasa resmi beserta tahun tes",
-        body: "Tulis skor IELTS, TOEFL iBT, atau TOEFL ITP beserta tahun berlaku agar reviewer langsung memastikan kelayakan syarat bahasa.",
+        body: "Tulis nama tes, skor, dan tahunnya. Pada ketentuan LPDP 2026, TOEFL ITP hanya tercantum untuk tujuan dalam negeri, sedangkan tujuan luar negeri memakai tes seperti IELTS atau TOEFL iBT. Cek lagi syarat di periode pendaftaranmu.",
       },
     ],
     faqs: [
+      {
+        q: "Apakah pendaftaran LPDP meminta unggah CV?",
+        a: "Pada daftar dokumen resmi LPDP 2026 yang kami periksa (Beasiswa SHARE dan LPDP-UCD), CV tidak tercantum sebagai berkas unggahan. Profil diri diisi di formulir online. CV akademik tetap berguna sebagai bahan mengisi formulir, melamar ke kampus tujuan, dan meminta surat rekomendasi.",
+      },
       {
         q: "Apakah CV Beasiswa LPDP boleh lebih dari 1 halaman?",
         a: "Boleh. Untuk CV akademik yang memuat publikasi, pengalaman riset, pengabdian, dan prestasi, panjang 1 sampai 2 halaman A4 masih sangat ideal.",
       },
       {
-        q: "Apakah CV LPDP harus dalam Bahasa Inggris?",
-        a: "Untuk tujuan kampus luar negeri, wajib Bahasa Inggris. Untuk tujuan dalam negeri, Bahasa Indonesia formal atau Inggris sama-sama diterima selama konsisten.",
+        q: "Apakah CV akademik harus dalam Bahasa Inggris?",
+        a: "Ikuti permintaan kampus atau program yang kamu tuju. Untuk melamar ke kampus luar negeri, siapkan versi Bahasa Inggris. Untuk kampus dalam negeri, Bahasa Indonesia formal biasanya cukup. Jangan mencampur dua bahasa dalam satu CV.",
       },
       {
         q: "Apakah pengalaman kerja tetap dimasukkan di CV Beasiswa?",
@@ -763,7 +771,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "Driver Operasional & Logistik (SIM B1/A)",
     category: "Operasional & Logistik",
     templateSlug: "classic",
-    seoTitle: "Contoh CV ATS Driver Operasional & Logistik SIM B1/A",
+    seoTitle: "Contoh CV ATS Driver & Logistik",
     seoDescription:
       "Contoh CV ATS rapi untuk Driver Operasional, Kurir Distribusi, dan Driver Truk SIM A/B1 lengkap dengan jenis armada, rute, surat jalan, dan K3.",
     headline: "Contoh CV ATS Driver Operasional & Logistik (SIM A / B1)",
@@ -877,7 +885,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "Staff Accounting & Finance",
     category: "Keuangan & Akuntansi",
     templateSlug: "classic",
-    seoTitle: "Contoh CV ATS Staff Accounting & Finance Indonesia",
+    seoTitle: "Contoh CV ATS Staff Accounting & Finance",
     seoDescription:
       "Contoh CV ATS untuk Staff Accounting, Finance, dan Tax lengkap dengan keyword Accurate, jurnal akuntansi, rekonsiliasi bank, dan pelaporan pajak.",
     headline: "Contoh CV ATS Staff Accounting & Finance",
@@ -986,7 +994,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "Data Analyst & Business Intelligence",
     category: "Teknologi & Data",
     templateSlug: "modern",
-    seoTitle: "Contoh CV ATS Data Analyst (SQL, Python, Dashboard BI)",
+    seoTitle: "Contoh CV ATS Data Analyst SQL & Python",
     seoDescription:
       "Contoh CV ATS Data Analyst & BI lengkap dengan proyek portofolio GitHub, query SQL, Python Pandas, Power BI/Tableau, dan dampak bisnis terukur.",
     headline: "Contoh CV ATS Data Analyst & Business Intelligence",
@@ -1010,11 +1018,23 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
         title: "Sertakan link GitHub atau Tableau Public",
         body: "Perekrut data ingin melihat langsung query SQL, notebook Python, dan desain dashboard yang pernah kamu buat.",
       },
+      {
+        title: "Tulis alat bersama kegunaannya",
+        body: "Daftar seperti SQL, Python, Power BI belum menunjukkan kemampuan. Tambahkan pemakaiannya, misalnya SQL untuk menggabungkan tabel transaksi dan pelanggan, atau Pandas untuk membersihkan data ganda.",
+      },
     ],
     faqs: [
       {
         q: "Apakah proyek kuliah atau Kaggle boleh masuk ke CV Data Analyst?",
         a: "Boleh sekali, terutama bagi mahasiswa magang atau career switcher. Pastikan proyek memakai dataset nyata, pertanyaan bisnis jelas, dan link repositori aktif.",
+      },
+      {
+        q: "Bagaimana menulis CV Data Analyst jika belum punya pengalaman kerja?",
+        a: "Dahulukan bagian proyek. Untuk tiap proyek, tulis pertanyaan yang ingin dijawab, sumber dan jumlah data, alat yang dipakai, lalu temuan utamanya. Dua proyek yang bisa kamu jelaskan saat wawancara lebih berguna daripada banyak proyek hasil menyalin tutorial.",
+      },
+      {
+        q: "Apakah boleh mencantumkan angka dari data perusahaan lama?",
+        a: "Hati-hati dengan data rahasia. Pakai persentase atau kisaran yang memang boleh dibagikan, dan jangan menampilkan nama klien, data pelanggan, atau tangkapan layar dashboard internal tanpa izin.",
       },
     ],
     document: makeDoc({
@@ -1093,7 +1113,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "Kasir, Pramuniaga & Crew Store Ritel",
     category: "Ritel & F&B",
     templateSlug: "starter",
-    seoTitle: "Contoh CV ATS Kasir, Pramuniaga & Crew Store Ritel",
+    seoTitle: "Contoh CV ATS Kasir & Pramuniaga",
     seoDescription:
       "Contoh CV ATS 1 halaman untuk Kasir, Pramuniaga, Barista, dan Crew Store minimarket/ritel lengkap dengan mesin POS, stock opname, dan pelayanan pelanggan.",
     headline: "Contoh CV ATS Kasir, Pramuniaga & Crew Store",
@@ -1116,11 +1136,23 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
         title: "Cantumkan kesiapan sistem kerja shift",
         body: "Menyebutkan siap bekerja shift dan akhir pekan secara eksplisit di bagian Tentang Saya mempercepat panggilan wawancara.",
       },
+      {
+        title: "Tulis jenis toko dan tugas harianmu",
+        body: "Minimarket, toko pakaian, dan kedai kopi punya tugas yang berbeda. Sebutkan jenis tokonya, perkiraan jumlah transaksi per shift, dan tugas lain seperti menata display, menerima barang, atau stock opname.",
+      },
     ],
     faqs: [
       {
         q: "Bagaimana jika baru lulus SMA/SMK dan belum pernah jadi kasir?",
         a: "Masukkan pengalaman PKL/magang sekolah, membantu usaha keluarga, atau panitia bazar yang melibatkan pencatatan uang dan pelayanan pembeli.",
+      },
+      {
+        q: "Apakah CV kasir perlu mencantumkan foto?",
+        a: "Ikuti permintaan di lowongan. Jika foto diminta, pakai foto formal terbaru dengan latar polos. Jika tidak disebutkan, CV tanpa foto tetap boleh dan memberi ruang lebih untuk pengalaman.",
+      },
+      {
+        q: "Bagaimana jika pernah ada selisih kas?",
+        a: "Jangan menulis tanpa selisih kalau kenyataannya tidak begitu, karena perusahaan bisa mengecek ke tempat kerja lama. Tulis hal yang benar, misalnya terbiasa menghitung ulang kas dan membuat laporan tutup kasir setiap akhir shift.",
       },
     ],
     document: makeDoc({
@@ -1184,7 +1216,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "Operator Produksi & Quality Control (SMK/SMA)",
     category: "Manufaktur & Pabrik",
     templateSlug: "classic",
-    seoTitle: "Contoh CV ATS Operator Produksi & Quality Control Pabrik",
+    seoTitle: "Contoh CV ATS Operator Produksi & QC",
     seoDescription:
       "Contoh CV ATS 1 halaman untuk Operator Produksi, Gudang, dan QC Pabrik lulusan SMK/SMA lengkap dengan standar 5R, K3, SOP mesin, dan target output.",
     headline: "Contoh CV ATS Operator Produksi & Quality Control",
@@ -1207,11 +1239,23 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
         title: "Tulis pemahaman 5R dan K3 secara jelas",
         body: "Dua kata kunci ini hampir selalu muncul di sistem penyaringan pelamar manufaktur otomotif, makanan, dan elektronik.",
       },
+      {
+        title: "Sebutkan mesin dan alat ukur yang pernah dipakai",
+        body: "Tulis nama atau jenis mesinnya, misalnya mesin bubut, injection molding, atau conveyor, beserta alat ukur seperti jangka sorong dan mikrometer. Bedakan yang sudah bisa dioperasikan sendiri dan yang baru dipelajari saat PKL.",
+      },
     ],
     faqs: [
       {
         q: "Apakah tinggi badan dan status kesehatan perlu ditulis di CV Operator Produksi?",
         a: "Hanya jika lowongan pabrik secara eksplisit memintanya. Jika tidak diminta, cukup fokus pada pengalaman mesin, PKL SMK, K3, dan kesiapan shift.",
+      },
+      {
+        q: "Bagaimana menulis CV operator produksi untuk lulusan SMK tanpa pengalaman kerja?",
+        a: "Pakai pengalaman PKL dan praktik bengkel. Tulis nama perusahaan atau bengkelnya, lama PKL, mesin yang dipakai, dan tugas harianmu, misalnya memeriksa ukuran benda kerja atau mengemas produk.",
+      },
+      {
+        q: "Apakah sertifikat pelatihan perlu dicantumkan?",
+        a: "Cantumkan yang relevan dengan posisinya, misalnya pelatihan K3, forklift, atau pengelasan, lengkap dengan penyelenggara dan tahunnya. Jika sertifikat atau lisensi punya masa berlaku, pastikan masih aktif.",
       },
     ],
     document: makeDoc({
@@ -1275,7 +1319,7 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
     role: "UI/UX & Product Designer",
     category: "Desain & Produk",
     templateSlug: "modern",
-    seoTitle: "Contoh CV ATS UI/UX & Product Designer Indonesia",
+    seoTitle: "Contoh CV ATS UI/UX & Product Designer",
     seoDescription:
       "Contoh CV ATS UI/UX & Product Designer lengkap dengan link portofolio Figma, design system, usability testing, dan metrik konversi.",
     headline: "Contoh CV ATS UI/UX & Product Designer",
@@ -1298,11 +1342,23 @@ export const CV_ROLE_EXAMPLES: readonly CvRoleExample[] = [
         title: "Ukur dampak desain dengan angka produk",
         body: "Contoh kuat: menyederhanakan alur checkout dari 5 langkah menjadi 3 langkah dan menaikkan tingkat penyelesaian pesanan 22%.",
       },
+      {
+        title: "Jelaskan peranmu di setiap proyek",
+        body: "Desain produk biasanya dikerjakan bersama. Tulis bagian yang benar-benar kamu pegang, misalnya riset pengguna, wireframe, atau design system, serta dengan siapa kamu bekerja.",
+      },
     ],
     faqs: [
       {
         q: "Apakah UI/UX Designer lebih baik pakai CV kreatif 2 kolom atau CV ATS?",
         a: "Gunakan CV ATS 1 kolom saat melamar lewat portal lowongan (LinkedIn, Kalibrr, Glints, Workday) agar teks terbaca 100%, sambil melampirkan link portofolio studi kasus yang kuat.",
+      },
+      {
+        q: "Berapa studi kasus yang sebaiknya ada di portofolio?",
+        a: "Tidak ada jumlah wajib. Pilih beberapa yang paling dekat dengan posisi yang dilamar, lalu jelaskan masalah, proses, keputusan desain, dan hasilnya. Tautkan yang terkuat langsung dari CV.",
+      },
+      {
+        q: "Bagaimana jika proyek desain belum punya angka hasil?",
+        a: "Pakai bukti lain yang jujur, seperti jumlah peserta uji coba, masalah yang ditemukan, dan perubahan yang dibuat setelahnya. Untuk proyek latihan, tulis jelas bahwa itu studi kasus pribadi.",
       },
     ],
     document: makeDoc({

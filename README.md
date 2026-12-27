@@ -209,5 +209,5 @@ All Rights Reserved — see [LICENSE](./LICENSE). This repository is shared for 
 ---
 
 <div align="center">
-  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; Didirikan oleh <a href="https://www.zakariamp.my.id">Zakaria Mujur Prasetyo</a> &middot; License: <a href="./LICENSE">All Rights Reserved</a></sub>
+  <sub>Dibangun dengan fokus pada performa, keamanan, dan kejelasan dokumen karier &middot; <strong>Arahin Karier</strong> &middot; Dikelola oleh <a href="https://www.zakariamp.my.id">Zakaria Mujur Prasetyo</a> &middot; License: <a href="./LICENSE">All Rights Reserved</a></sub>
 </div>

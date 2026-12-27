@@ -10,12 +10,12 @@ import {
   buildPageMetadata,
   serializeJsonLd,
 } from "@/lib/seo";
-import { founder, siteName, siteUrl } from "@/lib/site";
+import { manager, siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Tentang Arahin Karier",
   description:
-    `Arahin Karier didirikan ${founder.name} di Mojokerto. Editor CV ATS gratis dan jasa penulisan lamaran dengan format A4 satu kolom.`,
+    `Arahin Karier dikelola dari Mojokerto oleh ${manager.name}. Editor CV ATS gratis dan jasa penulisan lamaran dengan format A4 satu kolom.`,
   path: "/about",
 });
 
@@ -49,7 +49,7 @@ export default async function AboutPage() {
           "@type": "Organization",
           name: siteName,
           url: siteUrl,
-          founder: founder.jsonLd,
+          member: manager.jsonLd,
         },
       },
     ],
@@ -66,8 +66,8 @@ export default async function AboutPage() {
           <h1>{t("Tentang Arahin Karier", "About Arahin Karier")}</h1>
           <p className="subpage-lead">
             {t(
-              `Editor CV ATS gratis dan jasa penulisan lamaran dari Mojokerto, didirikan oleh ${founder.name}.`,
-              `Free ATS CV editor and career writing service from Mojokerto, founded by ${founder.name}.`,
+              `Editor CV ATS gratis dan jasa penulisan lamaran dari Mojokerto, dikelola oleh ${manager.name}.`,
+              `Free ATS CV editor and career writing service from Mojokerto, managed by ${manager.name}.`,
             )}
           </p>
         </div>
@@ -113,16 +113,15 @@ export default async function AboutPage() {
           <div className="about-ops-strip">
             <dl className="about-ops-dl">
               <div>
-                <dt>{t("Pendiri", "Founder")}</dt>
+                <dt>{t("Dikelola oleh", "Managed by")}</dt>
                 <dd>
-                  <a href={founder.url} target="_blank" rel="noopener">
-                    {founder.name}
+                  <a href={manager.url} target="_blank" rel="noopener">
+                    {manager.name}
                   </a>
-                  {", Founder & CEO"}
                 </dd>
               </div>
               <div>
-                <dt>{t("Pengelola", "Operator")}</dt>
+                <dt>{t("Nama usaha", "Business name")}</dt>
                 <dd>Arahin Karier (ZekkTech)</dd>
               </div>
               <div>

@@ -4,7 +4,7 @@ import { App } from "@/components/app";
 import { mergeServiceConfigFromCms } from "@/lib/cms";
 import { buildPageMetadata } from "@/lib/seo";
 import {
-  founder,
+  manager,
   siteDescription,
   siteName,
   siteTitle,
@@ -63,7 +63,7 @@ export default async function Home({
         },
         slogan: "Career Guidance & Personal Branding",
         sameAs: ["https://instagram.com/arahin.karir"],
-        founder: founder.jsonLd,
+        member: manager.jsonLd,
       },
       {
         "@type": "WebSite",

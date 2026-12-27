@@ -5,15 +5,15 @@ export const siteUrl = "https://karier.arahin.biz.id";
 export const legacySiteUrls = [
   "https://arahin-karier.zakariamp.id",
 ] as const;
-/** Pendiri. `@id` sama dengan node Person di situs portofolio agar mesin pencari mengenali satu orang. */
-export const founder = {
+/** Pengelola. Jabatan pendiri sengaja tidak ditulis di teks publik. `@id` sama dengan node Person di situs portofolio agar mesin pencari mengenali satu orang. */
+export const manager = {
   name: "Zakaria Mujur Prasetyo",
   url: "https://www.zakariamp.my.id",
   jsonLd: {
     "@type": "Person",
     "@id": "https://www.zakariamp.my.id/#person",
     name: "Zakaria Mujur Prasetyo",
-    jobTitle: "Founder & CEO",
+    jobTitle: "UI/UX Designer & Frontend Developer",
     url: "https://www.zakariamp.my.id",
   },
 } as const;

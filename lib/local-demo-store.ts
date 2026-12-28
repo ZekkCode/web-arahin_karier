@@ -484,6 +484,9 @@ export function buildLocalWorkspaceData(
     },
     serviceEstimate: "1-2 hari kerja",
     ai: false,
+    ...(session.role === "owner"
+      ? { clientIntakes: loadLocalIntakeSubmissions() }
+      : {}),
   };
 }
 

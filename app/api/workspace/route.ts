@@ -50,7 +50,8 @@ import {
   settings,
 } from "@/lib/server";
 import { recordSloSample } from "@/lib/slo";
-import { evaluateVoucher, type PromoVoucher } from "@/lib/vouchers";
+import { evaluateVoucher, type PromoVoucher, type TrackingStage } from "@/lib/vouchers";
+import type { CvIntakeData, StoredCvIntake } from "@/lib/cv-intake";
 
 const id = z.object({ id: uuid });
 const input = z.discriminatedUnion("op", [
@@ -248,8 +249,33 @@ export async function GET(request: Request) {
             .eq("id", 1)
             .maybeSingle<ImpactMetrics>()
         : Promise.resolve({ data: null as ImpactMetrics | null, error: null }),
+      owner && want("documents")
+        ? catalogue
+            .from("cv_intake_submissions")
+            .select(
+              "tracking_code,source,stage,estimated_done_at,note_id,payload,wa_summary,sheet_synced,created_at,updated_at",
+            )
+            .order("updated_at", { ascending: false })
+            .limit(60)
+            .returns<
+              {
+                tracking_code: string;
+                source: "web" | "google_form" | "admin";
+                stage: TrackingStage;
+                estimated_done_at: string;
+                note_id: string;
+                payload: CvIntakeData | null;
+                wa_summary: string;
+                sheet_synced: boolean;
+                created_at: string;
+                updated_at: string;
+              }[]
+            >()
+        : Promise.resolve({ data: [], error: null }),
     ]);
-    for (const result of results) if (result.error) throw result.error;
+    for (let i = 0; i < results.length - 1; i += 1) {
+      if (results[i].error) throw results[i].error;
+    }
     const [
       documents,
       bank,
@@ -262,7 +288,38 @@ export async function GET(request: Request) {
       orderDrafts,
       impactRecords,
       impactMetrics,
+      clientIntakesRes,
     ] = results;
+    const clientIntakes: StoredCvIntake[] =
+      owner && want("documents") && !clientIntakesRes.error
+        ? (
+            (clientIntakesRes.data ?? []) as {
+              tracking_code: string;
+              source: "web" | "google_form" | "admin";
+              stage: TrackingStage;
+              estimated_done_at: string;
+              note_id: string;
+              payload: CvIntakeData | null;
+              wa_summary: string;
+              sheet_synced: boolean;
+              created_at: string;
+              updated_at: string;
+            }[]
+          )
+            .filter((row) => Boolean(row.payload && row.payload.fullName))
+            .map((row) => ({
+              tracking_code: row.tracking_code,
+              source: row.source === "google_form" ? "google_form" : "web",
+              created_at: row.created_at,
+              updated_at: row.updated_at,
+              stage: row.stage,
+              estimated_done_at: row.estimated_done_at || "1-2 hari kerja",
+              note_id: row.note_id || "",
+              sheetSynced: Boolean(row.sheet_synced),
+              data: row.payload as CvIntakeData,
+              waSummary: row.wa_summary || "",
+            }))
+        : [];
     return NextResponse.json(
       {
         email: user.email,
@@ -300,6 +357,7 @@ export async function GET(request: Request) {
               exportsTotal: exports.count ?? exports.data?.length ?? 0,
             }
           : {}),
+        ...(owner && want("documents") ? { clientIntakes } : {}),
         fonts: getSystemFontAvailability(),
         ...(owner && want("impact")
           ? {

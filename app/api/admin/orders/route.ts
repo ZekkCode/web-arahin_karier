@@ -63,6 +63,7 @@ const ordersMutation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("impact-update"), id: uuid, data: impactRecordInput }),
   z.object({ op: z.literal("impact-delete"), id: uuid }),
   z.object({ op: z.literal("impact-metrics"), data: impactMetricsInput }),
+  z.object({ op: z.literal("impact-sync-completed") }),
   z.object({ op: z.literal("template-save"), data: template }),
   z.object({ op: z.literal("plan-save"), data: plan }),
   z.object({ op: z.literal("voucher-save"), data: promoVoucherSchema }),
@@ -143,6 +144,47 @@ function escapeCsvCell(value: unknown): string {
   const raw = String(value ?? "");
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function mapProductToImpactService(
+  product: string | undefined,
+): "cv" | "bundle" | "review" {
+  if (product === "bundle") return "bundle";
+  if (product === "review") return "review";
+  return "cv";
+}
+
+async function ensureImpactRecordForCompletedOrder(
+  server: ReturnType<typeof serviceClient>,
+  input: {
+    trackingCode: string;
+    roleTitle: string;
+    serviceProduct?: string;
+    helpedAt?: string;
+  },
+): Promise<boolean> {
+  const cleanRole = (input.roleTitle || "Kandidat Karier ATS").trim().slice(0, 120);
+  const roleTitle = cleanRole.length >= 2 ? cleanRole : "Kandidat Karier ATS";
+  const marker = `[${input.trackingCode}]`;
+  const existing = await server
+    .from("impact_records")
+    .select("id")
+    .ilike("outcome", `%${marker}%`)
+    .limit(1);
+  if (!existing.error && existing.data && existing.data.length > 0) {
+    return false;
+  }
+  const serviceType = mapProductToImpactService(input.serviceProduct);
+  const helpedAt = (input.helpedAt || new Date().toISOString()).slice(0, 10);
+  const { error } = await server.from("impact_records").insert({
+    role_title: roleTitle,
+    service_type: serviceType,
+    docs_count: serviceType === "bundle" ? 2 : 1,
+    outcome: `Dokumen selesai & siap kirim ${marker}`,
+    helped_at: helpedAt,
+    published: true,
+  });
+  return !error;
 }
 
 export async function GET(request: Request) {
@@ -296,7 +338,7 @@ export async function GET(request: Request) {
       server
         .from("cv_intake_submissions")
         .select(
-          "tracking_code,source,product_name_id,product_name_en,client_alias,stage,estimated_done_at,note_id,note_en,payload,wa_summary,sheet_synced,created_at,updated_at",
+          "tracking_code,source,client_name,product_name_id,product_name_en,client_alias,stage,estimated_done_at,note_id,note_en,payload,wa_summary,sheet_synced,created_at,updated_at",
         )
         .order("updated_at", { ascending: false })
         .limit(100)
@@ -304,6 +346,7 @@ export async function GET(request: Request) {
           {
             tracking_code: string;
             source: "web" | "google_form" | "admin";
+            client_name: string;
             product_name_id: string;
             product_name_en: string;
             client_alias: string;
@@ -323,9 +366,24 @@ export async function GET(request: Request) {
     if (ordersRes.error) throw ordersRes.error;
 
     const intakeRows = intakeRes.error ? [] : (intakeRes.data ?? []);
-    const trackingOrders: PublicOrderTracking[] = intakeRows.map((row) => ({
+    const trackingOrders: (PublicOrderTracking & {
+      client_name?: string;
+      phone?: string;
+      email?: string;
+      target_role?: string;
+      service_product?: CvIntakeData["serviceProduct"];
+      estimated_total_idr?: number;
+      source?: "web" | "google_form" | "admin";
+    })[] = intakeRows.map((row) => ({
       tracking_code: row.tracking_code,
-      client_alias: maskClientName(row.client_alias || "Klien"),
+      client_alias: maskClientName(row.client_alias || row.client_name || "Klien"),
+      client_name: row.payload?.fullName || row.client_name || "",
+      phone: row.payload?.phone || "",
+      email: row.payload?.email || "",
+      target_role: row.payload?.targetRole || "",
+      service_product: row.payload?.serviceProduct,
+      estimated_total_idr: row.payload?.estimatedTotalIdr,
+      source: row.source,
       product_name_id: row.product_name_id || "Layanan Arahin Karier",
       product_name_en: row.product_name_en || row.product_name_id || "Arahin Karier Service",
       stage: row.stage,
@@ -340,6 +398,10 @@ export async function GET(request: Request) {
         tracking_code: row.tracking_code,
         source: row.source === "google_form" ? "google_form" : "web",
         created_at: row.created_at,
+        updated_at: row.updated_at,
+        stage: row.stage,
+        estimated_done_at: row.estimated_done_at || "1-2 hari kerja",
+        note_id: row.note_id || "",
         sheetSynced: Boolean(row.sheet_synced),
         data: row.payload as CvIntakeData,
         waSummary: row.wa_summary,
@@ -428,11 +490,29 @@ export async function POST(request: Request) {
     }
 
     if (body.op === "order-done") {
-      const { error } = await server
+      const { data: orderRow, error } = await server
         .from("orders")
-        .update({ status: "done" })
-        .eq("id", body.id);
+        .update({ status: "done", tracking_stage: "ready" })
+        .eq("id", body.id)
+        .select("id,product,tracking_code,brief")
+        .maybeSingle<{
+          id: string;
+          product: string;
+          tracking_code: string | null;
+          brief: string | null;
+        }>();
       if (error) throw error;
+      if (orderRow && (orderRow.product === "cv" || orderRow.product === "bundle")) {
+        await ensureImpactRecordForCompletedOrder(server, {
+          trackingCode: orderRow.tracking_code || orderRow.id.slice(0, 8).toUpperCase(),
+          roleTitle:
+            orderRow.product === "bundle"
+              ? "Paket CV + Surat Lamaran"
+              : "Jasa CV PDF ATS",
+          serviceProduct: orderRow.product,
+        });
+        invalidatePublicCmsCache();
+      }
       await recordAuditEvent({
         actorId: user.id,
         orderId: body.id,
@@ -517,7 +597,43 @@ export async function POST(request: Request) {
         entityType: "impact_metrics",
         entityId: "1",
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true });
+    }
+
+    if (body.op === "impact-sync-completed") {
+      const readyRes = await server
+        .from("cv_intake_submissions")
+        .select("tracking_code,product_name_id,payload,updated_at")
+        .eq("stage", "ready")
+        .limit(100)
+        .returns<
+          {
+            tracking_code: string;
+            product_name_id: string;
+            payload: CvIntakeData | null;
+            updated_at: string;
+          }[]
+        >();
+      let syncedCount = 0;
+      for (const row of readyRes.data ?? []) {
+        const inserted = await ensureImpactRecordForCompletedOrder(server, {
+          trackingCode: row.tracking_code,
+          roleTitle: row.payload?.targetRole || row.product_name_id || "Jasa CV ATS",
+          serviceProduct: row.payload?.serviceProduct,
+          helpedAt: row.updated_at,
+        });
+        if (inserted) syncedCount += 1;
+      }
+      invalidatePublicCmsCache();
+      await recordAuditEvent({
+        actorId: user.id,
+        action: "impact_sync_completed",
+        entityType: "impact_record",
+        entityId: "batch",
+        metadata: { syncedCount },
+      });
+      return NextResponse.json({ ok: true, syncedCount });
     }
 
     if (body.op === "template-save") {
@@ -573,12 +689,14 @@ export async function POST(request: Request) {
       const nowIso = new Date().toISOString();
       const existing = await server
         .from("cv_intake_submissions")
-        .select("tracking_code,client_alias,stage")
+        .select("tracking_code,client_name,client_alias,stage,payload")
         .eq("tracking_code", body.tracking_code)
         .maybeSingle<{
           tracking_code: string;
+          client_name: string;
           client_alias: string;
           stage: TrackingStage;
+          payload: CvIntakeData | null;
         }>();
 
       const prevStage = existing.data?.stage ?? null;
@@ -622,14 +740,28 @@ export async function POST(request: Request) {
         if (error) throw error;
       }
 
+      let impactSynced = false;
+      if (body.stage === "ready") {
+        impactSynced = await ensureImpactRecordForCompletedOrder(server, {
+          trackingCode: body.tracking_code,
+          roleTitle:
+            existing.data?.payload?.targetRole ||
+            body.product_name_id ||
+            "Jasa CV ATS",
+          serviceProduct: existing.data?.payload?.serviceProduct,
+          helpedAt: nowIso,
+        });
+        invalidatePublicCmsCache();
+      }
+
       await recordAuditEvent({
         actorId: user.id,
         action: "public_tracking_upsert",
         entityType: "cv_intake",
         entityId: body.tracking_code,
-        metadata: { fromStage: prevStage, stage: body.stage },
+        metadata: { fromStage: prevStage, stage: body.stage, impactSynced },
       });
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, impactSynced });
     }
 
     if (body.op === "intake-delete") {

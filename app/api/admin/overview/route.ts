@@ -8,7 +8,24 @@ import {
 } from "@/lib/server";
 import { DEFAULT_PUBLIC_CMS } from "@/lib/cms";
 import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags";
+import type { CvIntakeData } from "@/lib/cv-intake";
+import { DEFAULT_SERVICE_CONFIG, resolveCareerServicePrices } from "@/lib/service-config";
 import { getSloSnapshot } from "@/lib/slo";
+import type { TrackingStage } from "@/lib/vouchers";
+
+const DEFAULT_PRICES = resolveCareerServicePrices(DEFAULT_SERVICE_CONFIG);
+
+function estimateIntakeAmount(payload: CvIntakeData | null): number {
+  if (!payload) return DEFAULT_PRICES.bundle;
+  if (typeof payload.estimatedTotalIdr === "number" && payload.estimatedTotalIdr > 0) {
+    return payload.estimatedTotalIdr;
+  }
+  const prod = payload.serviceProduct;
+  if (prod === "cv") return DEFAULT_PRICES.cv;
+  if (prod === "review") return DEFAULT_PRICES.review;
+  if (prod === "linkedin") return DEFAULT_PRICES.linkedin;
+  return DEFAULT_PRICES.bundle;
+}
 
 export async function GET() {
   try {
@@ -20,6 +37,10 @@ export async function GET() {
         kpis: {
           totalOrders: 0,
           pendingOrders: 0,
+          completedOrders: 0,
+          intakeTotal: 0,
+          intakeActive: 0,
+          intakeReady: 0,
           paidRevenue: 0,
           totalExports: 0,
           publishedTestimonials: DEFAULT_PUBLIC_CMS.testimonials.length,
@@ -38,6 +59,7 @@ export async function GET() {
 
     const [
       ordersRes,
+      intakeRes,
       exportsRes,
       testRes,
       faqRes,
@@ -47,6 +69,9 @@ export async function GET() {
       featureFlags,
     ] = await Promise.all([
       server.from("orders").select("status,paid_at,amount"),
+      server
+        .from("cv_intake_submissions")
+        .select("tracking_code,stage,payload"),
       server.from("exports").select("id", { count: "exact", head: true }),
       server
         .from("cms_testimonials")
@@ -74,12 +99,29 @@ export async function GET() {
       paid_at: string | null;
       amount: number;
     }[];
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.status !== "done").length;
-    const paidRevenue = orders.reduce(
+    const intakes = (intakeRes.error ? [] : (intakeRes.data ?? [])) as {
+      tracking_code: string;
+      stage: TrackingStage;
+      payload: CvIntakeData | null;
+    }[];
+
+    const workspacePending = orders.filter((o) => o.status !== "done").length;
+    const workspaceDone = orders.filter((o) => o.status === "done").length;
+    const intakeActive = intakes.filter((row) => row.stage !== "ready").length;
+    const intakeReady = intakes.filter((row) => row.stage === "ready").length;
+
+    const totalOrders = orders.length + intakes.length;
+    const pendingOrders = workspacePending + intakeActive;
+    const completedOrders = workspaceDone + intakeReady;
+
+    const workspacePaidRevenue = orders.reduce(
       (sum, o) => sum + (o.paid_at ? Number(o.amount || 0) : 0),
       0,
     );
+    const intakeReadyRevenue = intakes
+      .filter((row) => row.stage === "ready")
+      .reduce((sum, row) => sum + estimateIntakeAmount(row.payload), 0);
+    const paidRevenue = workspacePaidRevenue + intakeReadyRevenue;
 
     return NextResponse.json(
       {
@@ -89,6 +131,10 @@ export async function GET() {
         kpis: {
           totalOrders,
           pendingOrders,
+          completedOrders,
+          intakeTotal: intakes.length,
+          intakeActive,
+          intakeReady,
           paidRevenue,
           totalExports: exportsRes.count ?? 0,
           publishedTestimonials:

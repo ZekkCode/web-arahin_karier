@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { maskClientName, type PublicOrderTracking } from "./vouchers";
+import {
+  blankProfile,
+  defaultTemplates,
+  entries,
+  type DocumentData,
+  type Item,
+  type Template,
+} from "./model";
+import { maskClientName, type PublicOrderTracking, type TrackingStage } from "./vouchers";
 
 const GIBBERISH_WORDS = new Set([
   "asdf",
@@ -380,6 +388,10 @@ export type StoredCvIntake = {
   tracking_code: string;
   source: "web" | "google_form";
   created_at: string;
+  updated_at?: string;
+  stage?: TrackingStage;
+  estimated_done_at?: string;
+  note_id?: string;
   sheetSynced: boolean;
   data: CvIntakeData;
   waSummary: string;
@@ -992,4 +1004,346 @@ export function buildTrackingRecordFromIntake(
       "Order details received from the website. Our team is reviewing your details and WhatsApp attachments.",
     updated_at: new Date().toISOString(),
   };
+}
+
+function splitNonEmptyLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:\d+[.)]\s*|[-*•]\s*)/, "").trim())
+    .filter(Boolean);
+}
+
+function normalizeUrlHref(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) return `https://${trimmed}`;
+  return "";
+}
+
+/**
+ * Converts a client's submitted Form Data CV (A-N) directly into an editable
+ * Arahin Signature DocumentData draft for the admin/owner CV Editor.
+ */
+export function cvIntakeToDocumentData(
+  intake: StoredCvIntake,
+  template?: Template,
+): DocumentData {
+  const d = intake.data;
+  const lang = d.cvLanguage === "Inggris" ? "en" : "id";
+  const chosenTemplate = template ?? defaultTemplates[0];
+  const links: Item[] = [];
+  if (d.linkedinUrl.trim()) {
+    links.push({
+      title: "LinkedIn",
+      organization: "",
+      detail: "",
+      linkLabel: d.linkedinUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
+      linkUrl: normalizeUrlHref(d.linkedinUrl),
+      body: "",
+      visible: true,
+    });
+  }
+  if (d.portfolioUrl.trim()) {
+    links.push({
+      title: "Portfolio",
+      organization: "",
+      detail: "",
+      linkLabel: d.portfolioUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
+      linkUrl: normalizeUrlHref(d.portfolioUrl),
+      body: "",
+      visible: true,
+    });
+  }
+
+  const summaryParts = [
+    d.currentStatus.trim(),
+    d.topStrengths.trim()
+      ? lang === "en"
+        ? `Core strengths: ${d.topStrengths.trim()}.`
+        : `Keahlian utama: ${d.topStrengths.trim()}.`
+      : "",
+    d.careerFocus.trim(),
+  ].filter(Boolean);
+
+  const summaryItems: Item[] = summaryParts.length
+    ? [
+        {
+          title: d.targetRole.trim() || (lang === "en" ? "Profile Summary" : "Ringkasan Profil"),
+          organization: "",
+          detail: "",
+          linkLabel: "",
+          linkUrl: "",
+          body: summaryParts.join(" ").slice(0, 4800),
+          visible: true,
+        },
+      ]
+    : [];
+
+  const experienceItems: Item[] = d.experiences
+    .filter((exp) => exp.role.trim() || exp.company.trim() || collectExperiencePoints(exp).length > 0)
+    .map((exp) => {
+      const pts = collectExperiencePoints(exp);
+      const bodyLines = pts.map((p) => `- ${p}`);
+      if (exp.tools.trim()) {
+        bodyLines.push(`- Tools: ${exp.tools.trim()}`);
+      }
+      return {
+        title: (exp.role.trim() || exp.kind.trim() || "Pengalaman").slice(0, 240),
+        organization: [exp.company.trim(), exp.location.trim()].filter(Boolean).join(", ").slice(0, 240),
+        detail: exp.period.trim().slice(0, 240),
+        linkLabel: "",
+        linkUrl: "",
+        body: bodyLines.join("\n").slice(0, 4800),
+        visible: true,
+      };
+    });
+
+  const educationItems: Item[] = d.educations
+    .filter((edu) => edu.institution.trim() || edu.major.trim())
+    .map((edu) => {
+      const bodyLines: string[] = [];
+      if (edu.gpa.trim()) bodyLines.push(`IPK / Nilai: ${edu.gpa.trim()}`);
+      if (edu.focus.trim()) bodyLines.push(edu.focus.trim());
+      if (edu.achievements.trim()) bodyLines.push(edu.achievements.trim());
+      return {
+        title: (edu.major.trim() || edu.institution.trim()).slice(0, 240),
+        organization: edu.institution.trim().slice(0, 240),
+        detail: edu.period.trim().slice(0, 240),
+        linkLabel: "",
+        linkUrl: "",
+        body: bodyLines.join("\n").slice(0, 4800),
+        visible: true,
+      };
+    });
+
+  const projectItems: Item[] = d.projects
+    .filter((proj) => proj.name.trim() || proj.description.trim())
+    .map((proj) => {
+      const bodyLines = [proj.description.trim(), proj.impact.trim()].filter(Boolean);
+      if (proj.tools.trim()) bodyLines.push(`Tools: ${proj.tools.trim()}`);
+      return {
+        title: (proj.name.trim() || "Proyek").slice(0, 240),
+        organization: proj.role.trim().slice(0, 240),
+        detail: proj.period.trim().slice(0, 240),
+        linkLabel: proj.link.trim() ? "Link Proyek" : "",
+        linkUrl: normalizeUrlHref(proj.link),
+        body: bodyLines.map((l) => `- ${l}`).join("\n").slice(0, 4800),
+        visible: true,
+      };
+    });
+
+  const organizationItems: Item[] = d.organizations
+    .filter((org) => org.role.trim() || org.organization.trim())
+    .map((org) => {
+      const bodyLines = [org.duties.trim(), org.impact.trim()].filter(Boolean);
+      return {
+        title: (org.role.trim() || "Anggota").slice(0, 240),
+        organization: org.organization.trim().slice(0, 240),
+        detail: org.period.trim().slice(0, 240),
+        linkLabel: "",
+        linkUrl: "",
+        body: bodyLines.map((l) => `- ${l}`).join("\n").slice(0, 4800),
+        visible: true,
+      };
+    });
+
+  const ambassadorItems: Item[] = d.ambassadorProgram.trim()
+    ? [
+        {
+          title: d.ambassadorProgram.trim().slice(0, 240),
+          organization: "",
+          detail: d.ambassadorYearLink.trim().slice(0, 240),
+          linkLabel: "",
+          linkUrl: "",
+          body: d.ambassadorImpact.trim().slice(0, 4800),
+          visible: true,
+        },
+      ]
+    : [];
+
+  const awardItems: Item[] = splitNonEmptyLines(d.achievements).map((line) => {
+    const parts = line.split("|").map((s) => s.trim());
+    return {
+      title: (parts[0] || line).slice(0, 240),
+      organization: (parts[1] || "").slice(0, 240),
+      detail: parts.slice(2).join(" - ").slice(0, 240),
+      linkLabel: "",
+      linkUrl: "",
+      body: "",
+      visible: true,
+    };
+  });
+
+  const publicationItems: Item[] = d.publicationTitle.trim()
+    ? [
+        {
+          title: d.publicationTitle.trim().slice(0, 240),
+          organization: [d.publicationRole.trim(), d.publicationVenue.trim()]
+            .filter(Boolean)
+            .join(" - ")
+            .slice(0, 240),
+          detail: d.publicationDate.trim().slice(0, 240),
+          linkLabel: d.publicationLink.trim() ? "DOI / Link" : "",
+          linkUrl: normalizeUrlHref(d.publicationLink),
+          body: "",
+          visible: true,
+        },
+      ]
+    : [];
+
+  const skillItems: Item[] = [];
+  if (d.hardSkills.trim()) {
+    skillItems.push({
+      title: lang === "en" ? "Hard Skills" : "Keahlian Teknis",
+      organization: "",
+      detail: "",
+      linkLabel: "",
+      linkUrl: "",
+      body: d.hardSkills.trim().slice(0, 4800),
+      visible: true,
+    });
+  }
+  if (d.softwareTools.trim()) {
+    skillItems.push({
+      title: lang === "en" ? "Tools & Software" : "Tools & Software",
+      organization: "",
+      detail: "",
+      linkLabel: "",
+      linkUrl: "",
+      body: d.softwareTools.trim().slice(0, 4800),
+      visible: true,
+    });
+  }
+  if (d.softSkills.trim()) {
+    skillItems.push({
+      title: "Soft Skills",
+      organization: "",
+      detail: "",
+      linkLabel: "",
+      linkUrl: "",
+      body: d.softSkills.trim().slice(0, 4800),
+      visible: true,
+    });
+  }
+
+  const certItems: Item[] = splitNonEmptyLines(d.certifications).map((line) => {
+    const parts = line.split("|").map((s) => s.trim());
+    const maybeUrl = parts.find((p) => /^https?:\/\//i.test(p)) || "";
+    const textParts = parts.filter((p) => p !== maybeUrl);
+    return {
+      title: (textParts[0] || line).slice(0, 240),
+      organization: (textParts[1] || "").slice(0, 240),
+      detail: textParts.slice(2).join(" - ").slice(0, 240),
+      linkLabel: maybeUrl ? "Kredensial" : "",
+      linkUrl: normalizeUrlHref(maybeUrl),
+      body: "",
+      visible: true,
+    };
+  });
+
+  const languageItems: Item[] = d.languages.trim()
+    ? [
+        {
+          title: lang === "en" ? "Languages" : "Bahasa",
+          organization: "",
+          detail: "",
+          linkLabel: "",
+          linkUrl: "",
+          body: d.languages.trim().slice(0, 4800),
+          visible: true,
+        },
+      ]
+    : [];
+
+  const titlePrefix = `${d.fullName.trim()} - ${d.targetRole.trim() || "CV ATS"} (${intake.tracking_code})`;
+  return {
+    kind: "cv",
+    title: titlePrefix.slice(0, 240),
+    language: lang,
+    needsTranslation: false,
+    target: d.targetRole.trim().slice(0, 240),
+    template: chosenTemplate,
+    font: "inter",
+    fontSize: 10,
+    density: "normal",
+    profile: {
+      ...blankProfile,
+      name: d.fullName.trim().slice(0, 240),
+      headline: (d.headline.trim() || d.targetRole.trim()).slice(0, 240),
+      email: d.email.trim().slice(0, 240),
+      phone: d.phone.trim().slice(0, 240),
+      location: d.domicile.trim().slice(0, 240),
+      photo: "",
+      showPhoto: false,
+      items: {
+        links,
+        summary: summaryItems,
+        experience: experienceItems,
+        education: educationItems,
+        projects: projectItems,
+        organizations: organizationItems,
+        ambassador: ambassadorItems,
+        awards: awardItems,
+        publications: publicationItems,
+        skills: skillItems,
+        certificates: certItems,
+        languages: languageItems,
+      },
+      order: [...entries],
+    },
+    letter: {
+      recipient: "",
+      company: "",
+      subject: "",
+      attachmentCount: "",
+      cityDate: d.domicile.trim().slice(0, 240),
+      biodata: "",
+      opening: "",
+      body: "",
+      highlights: "",
+      attachments: "",
+      closing: "",
+      signature: d.fullName.trim().slice(0, 240),
+    },
+  };
+}
+
+export function normalizeClientPhoneForWa(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("8")) return `62${digits}`;
+  return digits;
+}
+
+export function buildClientDeliveryMessage(input: {
+  clientName: string;
+  trackingCode: string;
+  productName: string;
+  stage: TrackingStage;
+  note?: string;
+  trackUrl: string;
+}): string {
+  const name = input.clientName.trim() || "Kak";
+  const readyLine =
+    input.stage === "ready"
+      ? `Pesanan *${input.productName}* kamu (*${input.trackingCode}*) sudah *SELESAI & SIAP DIKIRIM*!`
+      : `Update progres pesanan *${input.productName}* kamu (*${input.trackingCode}*): sedang tahap *Quality Check / Hampir Selesai*.`;
+  const lines = [
+    `Halo ${name},`,
+    "",
+    readyLine,
+    input.note?.trim() ? `Catatan tim: ${input.note.trim()}` : "",
+    "",
+    `Cek status & detail di: ${input.trackUrl}`,
+    "",
+    input.stage === "ready"
+      ? "Dokumen PDF final akan saya kirim tepat di bawah pesan ini. Silakan dicek dulu, kalau ada revisi ringan langsung kabari ya!"
+      : "Sebentar lagi dokumen final siap dikirim. Terima kasih sudah menunggu!",
+    "",
+    "Salam hangat,",
+    "Tim Arahin Karier",
+  ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""));
+  return lines.join("\n").trim();
 }

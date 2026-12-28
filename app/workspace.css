@@ -2204,3 +2204,42 @@
     margin-top: 0.85rem;
   }
 }
+
+/* Admin Client Intake Queue inside /?view=docs */
+.ws-client-intakes-section {
+  border-color: #c7e1d3;
+  background: #f9fcfa;
+}
+.ws-client-intake-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.88rem;
+}
+.ws-intake-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.46rem;
+  border-radius: 6px;
+  background: #e8f5ee;
+  border: 1px solid #c3e0d1;
+  color: #064e3b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 760;
+}
+.ws-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.ws-stage-pill.is-ready {
+  background: #ecfdf5;
+  color: #065f46;
+}

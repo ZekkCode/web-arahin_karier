@@ -30,6 +30,10 @@ type OverviewPayload = {
   kpis: {
     totalOrders: number;
     pendingOrders: number;
+    completedOrders?: number;
+    intakeTotal?: number;
+    intakeActive?: number;
+    intakeReady?: number;
     paidRevenue: number;
     totalExports: number;
     publishedTestimonials: number;
@@ -186,21 +190,24 @@ export function AdminDashboard({
         </div>
       )}
 
-      {/* Single flat 4-column metric strip (replaces 8+4 oversized boxes) */}
+      {/* Single flat 4-column metric strip (synced with Form Data CV + Workspace Orders) */}
       <div className="admin-kpi-strip">
-        <div className="admin-kpi-cell">
+        <Link href="/admin-ak/orders" className="admin-kpi-cell admin-kpi-link">
           <span className="admin-kpi-label">{t("Pesanan Aktif", "Active Orders")}</span>
           <strong className="admin-kpi-value">{data?.kpis.pendingOrders ?? 0}</strong>
           <span className="admin-kpi-meta">
+            {data?.kpis.completedOrders ?? 0} {t("selesai", "done")} ·{" "}
             {data?.kpis.totalOrders ?? 0} {t("total masuk", "total")}
           </span>
-        </div>
+        </Link>
         <div className="admin-kpi-cell">
           <span className="admin-kpi-label">{t("Omzet Masuk", "Confirmed Revenue")}</span>
           <strong className="admin-kpi-value">
             {formatRupiahCompact(data?.kpis.paidRevenue ?? 0, lang)}
           </strong>
-          <span className="admin-kpi-meta">{t("terkonfirmasi", "paid")}</span>
+          <span className="admin-kpi-meta">
+            {t("terkonfirmasi & selesai", "paid & delivered")}
+          </span>
         </div>
         <div className="admin-kpi-cell">
           <span className="admin-kpi-label">{t("Ekspor PDF", "PDF Exports")}</span>

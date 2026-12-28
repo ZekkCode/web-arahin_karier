@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ImpactMetrics, ImpactRecord } from "./impact";
+import type { StoredCvIntake } from "./cv-intake";
 
 // Disable Zod v4 JIT `new Function()` probe so strict CSP (without 'unsafe-eval') emits zero violations.
 z.config({ jitless: true });
@@ -543,6 +544,7 @@ export type WorkspaceData = {
   fonts?: FontAvailability;
   impactRecords?: ImpactRecord[];
   impactMetrics?: ImpactMetrics;
+  clientIntakes?: StoredCvIntake[];
 };
 export type OwnerCvData = {
   email: string;

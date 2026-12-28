@@ -4,9 +4,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ATTACHMENT_OPTIONS,
+  buildClientDeliveryMessage,
   buildTrackingRecordFromIntake,
   collectExperiencePoints,
   cvIntakeSchema,
+  cvIntakeToDocumentData,
   DEFAULT_CV_INTAKE,
   EXPERIENCE_POINT_EXAMPLES,
   formatCvIntakeAsSheetPayload,
@@ -17,8 +19,10 @@ import {
   isValidPersonName,
   isValidWhatsAppPhone,
   looksLikeGibberish,
+  normalizeClientPhoneForWa,
   SHEET_COLUMN_HEADERS,
 } from "../lib/cv-intake";
+import { documentData } from "../lib/model";
 
 test("CV intake schema validates quick and full modes and produces zero-em-dash WhatsApp & 27-col Sheet payloads", () => {
   const parsed = cvIntakeSchema.parse({
@@ -252,4 +256,80 @@ test("Cover letter answers reach WhatsApp and the sheet only for the bundle", ()
     false,
   );
   assert.equal(cvIntakeSchema.safeParse({ ...base, serviceProduct: "cv", domicile: "" }).success, false);
+});
+
+test("cvIntakeToDocumentData maps client A-N submission to valid Editor DocumentData and delivery message", () => {
+  const parsed = cvIntakeSchema.parse({
+    ...DEFAULT_CV_INTAKE,
+    mode: "full",
+    serviceProduct: "bundle",
+    purpose: "Kerja Full-time",
+    targetRole: "Staff Administrasi",
+    fullName: "Nadia Pratama",
+    headline: "Administrasi & Operasional",
+    phone: "081234567890",
+    email: "nadia@example.com",
+    domicile: "Surabaya, Jawa Timur",
+    linkedinUrl: "https://linkedin.com/in/nadiapratama",
+    currentStatus: "Fresh graduate S1 Manajemen",
+    topStrengths: "Excel, Rekap Keuangan",
+    educations: [
+      {
+        institution: "Universitas Airlangga",
+        major: "S1 Manajemen",
+        period: "2022 - 2026",
+        gpa: "3.74/4.00",
+        focus: "Skripsi Arus Kas UMKM",
+        achievements: "Cumlaude",
+      },
+    ],
+    experiences: [
+      {
+        kind: "Magang",
+        role: "Admin Intern",
+        company: "PT Karya Nusantara",
+        location: "Surabaya",
+        period: "Jan 2025 - Jun 2025",
+        point1: "Mengelola 35+ invoice bulanan memakai Excel.",
+        point2: "Mempercepat rekonsiliasi laporan sebesar 30%.",
+        pointOptional: "Koordinasi 4 divisi operasional.",
+        tools: "Excel, Google Workspace",
+      },
+    ],
+    hardSkills: "Administrasi, Rekap Kas",
+    softwareTools: "Excel, Canva",
+  });
+
+  const doc = cvIntakeToDocumentData({
+    tracking_code: "AK-2026-9988",
+    source: "web",
+    created_at: new Date().toISOString(),
+    stage: "ready",
+    sheetSynced: true,
+    data: parsed,
+    waSummary: "",
+  });
+
+  const validated = documentData.parse(doc);
+  assert.equal(validated.profile.name, "Nadia Pratama");
+  assert.ok(validated.title.includes("Nadia Pratama"));
+  assert.ok(validated.title.includes("AK-2026-9988"));
+  assert.equal(validated.profile.items.education?.length, 1);
+  assert.equal(validated.profile.items.experience?.length, 1);
+  assert.ok(validated.profile.items.experience?.[0].body.includes("35+ invoice"));
+  assert.equal(validated.profile.items.skills?.length, 2);
+
+  assert.equal(normalizeClientPhoneForWa("0812-3456-7890"), "6281234567890");
+  const delivery = buildClientDeliveryMessage({
+    clientName: "Nadia Pratama",
+    trackingCode: "AK-2026-9988",
+    productName: "Paket CV + Surat Lamaran",
+    stage: "ready",
+    note: "File PDF sudah dicek ATS.",
+    trackUrl: "https://karier.arahin.biz.id/track?code=AK-2026-9988",
+  });
+  assert.ok(delivery.includes("Nadia Pratama"));
+  assert.ok(delivery.includes("SELESAI & SIAP DIKIRIM"));
+  assert.ok(delivery.includes("AK-2026-9988"));
+  assert.equal(/[\u2013\u2014]/.test(delivery), false, "Delivery text must never contain em/en-dash");
 });

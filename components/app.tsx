@@ -63,6 +63,12 @@ import {
   type ServiceCatalogConfig,
 } from "@/lib/service-config";
 import {
+  cvIntakeToDocumentData,
+  SERVICE_PRODUCT_LABELS,
+  type StoredCvIntake,
+} from "@/lib/cv-intake";
+import { TRACKING_STAGES } from "@/lib/vouchers";
+import {
   auth,
   DownloadIcon,
   Field,
@@ -719,6 +725,8 @@ function Documents({
   rename,
   duplicate,
   openOrders,
+  openClientIntake,
+  busy,
 }: {
   lang: Locale;
   data: WorkspaceData;
@@ -728,6 +736,8 @@ function Documents({
   rename: (draft: Draft, title: string) => Promise<boolean>;
   duplicate: (draft: Draft) => void;
   openOrders: () => void;
+  openClientIntake: (intake: StoredCvIntake) => void;
+  busy: boolean;
 }) {
   const t = (id: string, en: string) => tr(lang, id, en);
   const [query, setQuery] = useState("");
@@ -738,6 +748,25 @@ function Documents({
   const [renameValue, setRenameValue] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
+  const clientIntakes = data.owner ? (data.clientIntakes ?? []) : [];
+  const visibleIntakes = clientIntakes.filter((item) => {
+    if (!normalizedQuery) return true;
+    return (
+      item.data.fullName.toLowerCase().includes(normalizedQuery) ||
+      item.tracking_code.toLowerCase().includes(normalizedQuery) ||
+      item.data.targetRole.toLowerCase().includes(normalizedQuery)
+    );
+  });
+  const findDraftForIntake = (intake: StoredCvIntake): Draft | undefined => {
+    const code = intake.tracking_code.toLowerCase();
+    const fullName = intake.data.fullName.trim().toLowerCase();
+    return data.documents.find(
+      (doc) =>
+        doc.data.title.toLowerCase().includes(code) ||
+        (fullName.length >= 3 &&
+          doc.data.profile.name.trim().toLowerCase() === fullName),
+    );
+  };
   const visibleDrafts = data.documents.filter((item) => {
     if (kindFilter !== "all" && item.data.kind !== kindFilter) return false;
     if (!normalizedQuery) return true;
@@ -857,6 +886,76 @@ function Documents({
           </div>
         </div>
       </div>
+      {data.owner && clientIntakes.length > 0 && (
+        <section className="rows ws-sheet-section ws-client-intakes-section">
+          <div className="crud-section-head">
+            <div>
+              <h2>
+                {t(
+                  `Antrean CV Klien dari Form Data (${clientIntakes.length})`,
+                  `Client CV Queue from Intake Forms (${clientIntakes.length})`,
+                )}
+              </h2>
+              <p className="muted" style={{ margin: "0.12rem 0 0", fontSize: "0.79rem" }}>
+                {t(
+                  "Klik Buat Draf CV untuk otomatis mengisi seluruh data A-N klien ke Editor, atau Buka Draf CV bila sudah dibuat.",
+                  "Click Create CV Draft to auto-fill all A-N client details into the Editor, or Open Draft if ready.",
+                )}
+              </p>
+            </div>
+            <Link href="/admin-ak/orders" prefetch={false} className="button outline">
+              {t("Kelola Pesanan & /track", "Manage Orders & /track")}
+            </Link>
+          </div>
+          {visibleIntakes.length === 0 ? (
+            <p className="empty">
+              {t("Tidak ada klien yang cocok dengan pencarian.", "No matching clients.")}
+            </p>
+          ) : (
+            visibleIntakes.map((intake) => {
+              const linkedDraft = findDraftForIntake(intake);
+              const stageInfo =
+                TRACKING_STAGES.find((s) => s.key === intake.stage) ??
+                TRACKING_STAGES[0];
+              return (
+                <div className="row ws-client-intake-row" key={intake.tracking_code}>
+                  <div>
+                    <div className="ws-client-intake-head">
+                      <span className="ws-intake-code">{intake.tracking_code}</span>
+                      <strong>{intake.data.fullName}</strong>
+                      <span
+                        className={
+                          intake.stage === "ready"
+                            ? "ws-stage-pill is-ready"
+                            : "ws-stage-pill"
+                        }
+                      >
+                        {stageInfo.step}. {t(stageInfo.label_id, stageInfo.label_en)}
+                      </span>
+                    </div>
+                    <p className="muted">
+                      {SERVICE_PRODUCT_LABELS[intake.data.serviceProduct].id} ·{" "}
+                      {intake.data.targetRole} · {intake.data.phone}
+                    </p>
+                  </div>
+                  <div className="action-row">
+                    <button
+                      type="button"
+                      className={linkedDraft ? "outline" : ""}
+                      disabled={busy}
+                      onClick={() => openClientIntake(intake)}
+                    >
+                      {linkedDraft
+                        ? t("Buka Draf CV", "Open CV Draft")
+                        : t("Buat Draf CV", "Create CV Draft")}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+      )}
       <section className="rows ws-sheet-section">
         <div className="crud-section-head">
           <h2>{t("Draf", "Drafts")}</h2>
@@ -1052,6 +1151,76 @@ function Documents({
           </div>
         ))}
       </section>
+      {data.owner && clientIntakes.length > 0 && (
+        <section className="rows ws-sheet-section ws-client-intakes-section">
+          <div className="crud-section-head">
+            <div>
+              <h2>
+                {t(
+                  `Antrean CV Klien dari Form Data (${clientIntakes.length})`,
+                  `Client CV Queue from Intake Forms (${clientIntakes.length})`,
+                )}
+              </h2>
+              <p className="muted" style={{ margin: "0.12rem 0 0", fontSize: "0.79rem" }}>
+                {t(
+                  "Klik Buat Draf CV untuk otomatis mengisi seluruh data A-N klien ke Editor, atau Buka Draf CV bila sudah dibuat.",
+                  "Click Create CV Draft to auto-fill all A-N client details into the Editor, or Open Draft if ready.",
+                )}
+              </p>
+            </div>
+            <Link href="/admin-ak/orders" prefetch={false} className="button outline">
+              {t("Kelola Pesanan & /track", "Manage Orders & /track")}
+            </Link>
+          </div>
+          {visibleIntakes.length === 0 ? (
+            <p className="empty">
+              {t("Tidak ada klien yang cocok dengan pencarian.", "No matching clients.")}
+            </p>
+          ) : (
+            visibleIntakes.map((intake) => {
+              const linkedDraft = findDraftForIntake(intake);
+              const stageInfo =
+                TRACKING_STAGES.find((s) => s.key === intake.stage) ??
+                TRACKING_STAGES[0];
+              return (
+                <div className="row ws-client-intake-row" key={intake.tracking_code}>
+                  <div>
+                    <div className="ws-client-intake-head">
+                      <span className="ws-intake-code">{intake.tracking_code}</span>
+                      <strong>{intake.data.fullName}</strong>
+                      <span
+                        className={
+                          intake.stage === "ready"
+                            ? "ws-stage-pill is-ready"
+                            : "ws-stage-pill"
+                        }
+                      >
+                        {stageInfo.step}. {t(stageInfo.label_id, stageInfo.label_en)}
+                      </span>
+                    </div>
+                    <p className="muted">
+                      {SERVICE_PRODUCT_LABELS[intake.data.serviceProduct].id} ·{" "}
+                      {intake.data.targetRole} · {intake.data.phone}
+                    </p>
+                  </div>
+                  <div className="action-row">
+                    <button
+                      type="button"
+                      className={linkedDraft ? "outline" : ""}
+                      disabled={busy}
+                      onClick={() => openClientIntake(intake)}
+                    >
+                      {linkedDraft
+                        ? t("Buka Draf CV", "Open CV Draft")
+                        : t("Buat Draf CV", "Create CV Draft")}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+      )}
       <section className="rows ws-sheet-section">
         <h2>{t("PDF tersimpan", "Saved PDFs")}</h2>
         {data.exports.length === 0 && (
@@ -1376,6 +1545,7 @@ export function App({
     const rawViewParam = params?.get("view");
     const viewParam = rawViewParam === "documents" ? "docs" : rawViewParam;
     const draftParam = params?.get("draft");
+    const intakeParam = params?.get("intake")?.trim().toUpperCase() || "";
     const nextParam = safeInternalPath(params?.get("next"));
     const needsWorkspaceNow =
       force ||
@@ -1383,6 +1553,7 @@ export function App({
       Boolean(
         activeIntent ||
           draftParam ||
+          intakeParam ||
           (nextParam && nextParam !== "/") ||
           (viewParam && viewParam !== "home"),
       );
@@ -1410,6 +1581,35 @@ export function App({
       if (activeIntent) {
         await applyAuthenticatedIntent(activeIntent, ws);
         return;
+      }
+
+      if (intakeParam && ws.owner && ws.clientIntakes?.length) {
+        const matchedIntake = ws.clientIntakes.find(
+          (item) => item.tracking_code.toUpperCase() === intakeParam,
+        );
+        if (matchedIntake) {
+          const existingDraft = ws.documents.find(
+            (doc) =>
+              doc.data.title.toUpperCase().includes(intakeParam) ||
+              (matchedIntake.data.fullName.trim().length >= 3 &&
+                doc.data.profile.name.trim().toLowerCase() ===
+                  matchedIntake.data.fullName.trim().toLowerCase()),
+          );
+          if (existingDraft) {
+            setDraft(existingDraft);
+            setView("editor");
+            replaceUrlClean("/?view=docs");
+            return;
+          }
+          const tpl = resolveTemplateFromCatalog(ws.templates, "classic");
+          const generated = cvIntakeToDocumentData(matchedIntake, tpl);
+          const saved = await workspace<Draft>({ op: "save", data: generated });
+          await refresh();
+          setDraft(saved);
+          setView("editor");
+          replaceUrlClean("/?view=docs");
+          return;
+        }
       }
 
       if (draftParam) {
@@ -1577,6 +1777,28 @@ export function App({
         next.template = resolveTemplateFromCatalog(data.templates, templateSlug);
       }
       const saved = await workspace<Draft>({ op: "save", data: next });
+      await refresh();
+      open(saved);
+    });
+  }
+  async function openOrCreateClientIntake(intake: StoredCvIntake) {
+    if (!data || busy) return;
+    const code = intake.tracking_code.toLowerCase();
+    const fullName = intake.data.fullName.trim().toLowerCase();
+    const existing = data.documents.find(
+      (doc) =>
+        doc.data.title.toLowerCase().includes(code) ||
+        (fullName.length >= 3 &&
+          doc.data.profile.name.trim().toLowerCase() === fullName),
+    );
+    if (existing) {
+      open(existing);
+      return;
+    }
+    await mutate(async () => {
+      const tpl = resolveTemplateFromCatalog(data.templates, "classic");
+      const generated = cvIntakeToDocumentData(intake, tpl);
+      const saved = await workspace<Draft>({ op: "save", data: generated });
       await refresh();
       open(saved);
     });
@@ -2008,6 +2230,8 @@ export function App({
                 rename={(item, title) => rename(item, title)}
                 remove={(id) => remove(id)}
                 openOrders={() => void navigate("orders")}
+                openClientIntake={(intake) => void openOrCreateClientIntake(intake)}
+                busy={busy}
               />
             )}
             {view === "editor" && draft && (

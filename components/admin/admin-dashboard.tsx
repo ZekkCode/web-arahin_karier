@@ -41,6 +41,11 @@ type OverviewPayload = {
     publishedCompanies: number;
     adminCount: number;
   };
+  syncHealth?: {
+    unsyncedSheets: number;
+    readyMissingImpact: number;
+    impactRecordsCount: number;
+  };
   recentAudit: AuditRow[];
   slo?: SloSnapshot;
   featureFlags?: FeatureFlag[];
@@ -189,6 +194,29 @@ export function AdminDashboard({
           {error}
         </div>
       )}
+
+      {data?.syncHealth &&
+        (data.syncHealth.unsyncedSheets > 0 ||
+          data.syncHealth.readyMissingImpact > 0) && (
+          <div className="admin-setup-banner" role="status">
+            <strong>{t("Perlu sinkronisasi:", "Sync needed:")}</strong>{" "}
+            {data.syncHealth.unsyncedSheets > 0 && (
+              <span>
+                {data.syncHealth.unsyncedSheets}{" "}
+                {t("order belum tersinkron ke Google Sheet.", "orders pending Google Sheet sync.")}{" "}
+              </span>
+            )}
+            {data.syncHealth.readyMissingImpact > 0 && (
+              <span>
+                {data.syncHealth.readyMissingImpact}{" "}
+                {t("order selesai belum masuk Catatan Dampak.", "completed orders missing from Impact Log.")}{" "}
+              </span>
+            )}
+            <Link href="/admin-ak/orders" className="admin-inline-link">
+              {t("Buka Pesanan & Sinkronkan ->", "Open Orders & Sync ->")}
+            </Link>
+          </div>
+        )}
 
       {/* Single flat 4-column metric strip (synced with Form Data CV + Workspace Orders) */}
       <div className="admin-kpi-strip">

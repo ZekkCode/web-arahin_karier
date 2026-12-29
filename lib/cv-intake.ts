@@ -422,14 +422,16 @@ export const EMPTY_EXPERIENCE: z.infer<typeof intakeExperienceSchema> = {
 
 export type IntakeExperience = z.infer<typeof intakeExperienceSchema>;
 
-export function collectExperiencePoints(exp: IntakeExperience): string[] {
+export function collectExperiencePoints(
+  exp: Partial<IntakeExperience> | null | undefined,
+): string[] {
+  if (!exp) return [];
+  const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const structured = [exp.point1, exp.point2, exp.pointOptional]
-    .map((item) => item.trim())
+    .map(clean)
     .filter(Boolean);
   if (structured.length > 0) return structured;
-  return [exp.duties, exp.metrics]
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return [exp.duties, exp.metrics].map(clean).filter(Boolean);
 }
 
 export const EXPERIENCE_POINT_EXAMPLES = [
@@ -1029,47 +1031,48 @@ export function cvIntakeToDocumentData(
   intake: StoredCvIntake,
   template?: Template,
 ): DocumentData {
-  const d = intake.data;
+  const d = (intake.data ?? {}) as Partial<CvIntakeData>;
+  const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const lang = d.cvLanguage === "Inggris" ? "en" : "id";
   const chosenTemplate = template ?? defaultTemplates[0];
   const links: Item[] = [];
-  if (d.linkedinUrl.trim()) {
+  if (s(d.linkedinUrl)) {
     links.push({
       title: "LinkedIn",
       organization: "",
       detail: "",
-      linkLabel: d.linkedinUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
-      linkUrl: normalizeUrlHref(d.linkedinUrl),
+      linkLabel: s(d.linkedinUrl).replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
+      linkUrl: normalizeUrlHref(s(d.linkedinUrl)),
       body: "",
       visible: true,
     });
   }
-  if (d.portfolioUrl.trim()) {
+  if (s(d.portfolioUrl)) {
     links.push({
       title: "Portfolio",
       organization: "",
       detail: "",
-      linkLabel: d.portfolioUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
-      linkUrl: normalizeUrlHref(d.portfolioUrl),
+      linkLabel: s(d.portfolioUrl).replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60),
+      linkUrl: normalizeUrlHref(s(d.portfolioUrl)),
       body: "",
       visible: true,
     });
   }
 
   const summaryParts = [
-    d.currentStatus.trim(),
-    d.topStrengths.trim()
+    s(d.currentStatus),
+    s(d.topStrengths)
       ? lang === "en"
-        ? `Core strengths: ${d.topStrengths.trim()}.`
-        : `Keahlian utama: ${d.topStrengths.trim()}.`
+        ? `Core strengths: ${s(d.topStrengths)}.`
+        : `Keahlian utama: ${s(d.topStrengths)}.`
       : "",
-    d.careerFocus.trim(),
+    s(d.careerFocus),
   ].filter(Boolean);
 
   const summaryItems: Item[] = summaryParts.length
     ? [
         {
-          title: d.targetRole.trim() || (lang === "en" ? "Profile Summary" : "Ringkasan Profil"),
+          title: s(d.targetRole) || (lang === "en" ? "Profile Summary" : "Ringkasan Profil"),
           organization: "",
           detail: "",
           linkLabel: "",
@@ -1080,18 +1083,18 @@ export function cvIntakeToDocumentData(
       ]
     : [];
 
-  const experienceItems: Item[] = d.experiences
-    .filter((exp) => exp.role.trim() || exp.company.trim() || collectExperiencePoints(exp).length > 0)
+  const experienceItems: Item[] = (Array.isArray(d.experiences) ? d.experiences : [])
+    .filter((exp) => s(exp?.role) || s(exp?.company) || collectExperiencePoints(exp).length > 0)
     .map((exp) => {
       const pts = collectExperiencePoints(exp);
       const bodyLines = pts.map((p) => `- ${p}`);
-      if (exp.tools.trim()) {
-        bodyLines.push(`- Tools: ${exp.tools.trim()}`);
+      if (s(exp?.tools)) {
+        bodyLines.push(`- Tools: ${s(exp?.tools)}`);
       }
       return {
-        title: (exp.role.trim() || exp.kind.trim() || "Pengalaman").slice(0, 240),
-        organization: [exp.company.trim(), exp.location.trim()].filter(Boolean).join(", ").slice(0, 240),
-        detail: exp.period.trim().slice(0, 240),
+        title: (s(exp?.role) || s(exp?.kind) || "Pengalaman").slice(0, 240),
+        organization: [s(exp?.company), s(exp?.location)].filter(Boolean).join(", ").slice(0, 240),
+        detail: s(exp?.period).slice(0, 240),
         linkLabel: "",
         linkUrl: "",
         body: bodyLines.join("\n").slice(0, 4800),
@@ -1099,17 +1102,17 @@ export function cvIntakeToDocumentData(
       };
     });
 
-  const educationItems: Item[] = d.educations
-    .filter((edu) => edu.institution.trim() || edu.major.trim())
+  const educationItems: Item[] = (Array.isArray(d.educations) ? d.educations : [])
+    .filter((edu) => s(edu?.institution) || s(edu?.major))
     .map((edu) => {
       const bodyLines: string[] = [];
-      if (edu.gpa.trim()) bodyLines.push(`IPK / Nilai: ${edu.gpa.trim()}`);
-      if (edu.focus.trim()) bodyLines.push(edu.focus.trim());
-      if (edu.achievements.trim()) bodyLines.push(edu.achievements.trim());
+      if (s(edu?.gpa)) bodyLines.push(`IPK / Nilai: ${s(edu?.gpa)}`);
+      if (s(edu?.focus)) bodyLines.push(s(edu?.focus));
+      if (s(edu?.achievements)) bodyLines.push(s(edu?.achievements));
       return {
-        title: (edu.major.trim() || edu.institution.trim()).slice(0, 240),
-        organization: edu.institution.trim().slice(0, 240),
-        detail: edu.period.trim().slice(0, 240),
+        title: (s(edu?.major) || s(edu?.institution)).slice(0, 240),
+        organization: s(edu?.institution).slice(0, 240),
+        detail: s(edu?.period).slice(0, 240),
         linkLabel: "",
         linkUrl: "",
         body: bodyLines.join("\n").slice(0, 4800),
@@ -1117,30 +1120,30 @@ export function cvIntakeToDocumentData(
       };
     });
 
-  const projectItems: Item[] = d.projects
-    .filter((proj) => proj.name.trim() || proj.description.trim())
+  const projectItems: Item[] = (Array.isArray(d.projects) ? d.projects : [])
+    .filter((proj) => s(proj?.name) || s(proj?.description))
     .map((proj) => {
-      const bodyLines = [proj.description.trim(), proj.impact.trim()].filter(Boolean);
-      if (proj.tools.trim()) bodyLines.push(`Tools: ${proj.tools.trim()}`);
+      const bodyLines = [s(proj?.description), s(proj?.impact)].filter(Boolean);
+      if (s(proj?.tools)) bodyLines.push(`Tools: ${s(proj?.tools)}`);
       return {
-        title: (proj.name.trim() || "Proyek").slice(0, 240),
-        organization: proj.role.trim().slice(0, 240),
-        detail: proj.period.trim().slice(0, 240),
-        linkLabel: proj.link.trim() ? "Link Proyek" : "",
-        linkUrl: normalizeUrlHref(proj.link),
+        title: (s(proj?.name) || "Proyek").slice(0, 240),
+        organization: s(proj?.role).slice(0, 240),
+        detail: s(proj?.period).slice(0, 240),
+        linkLabel: s(proj?.link) ? "Link Proyek" : "",
+        linkUrl: normalizeUrlHref(s(proj?.link)),
         body: bodyLines.map((l) => `- ${l}`).join("\n").slice(0, 4800),
         visible: true,
       };
     });
 
-  const organizationItems: Item[] = d.organizations
-    .filter((org) => org.role.trim() || org.organization.trim())
+  const organizationItems: Item[] = (Array.isArray(d.organizations) ? d.organizations : [])
+    .filter((org) => s(org?.role) || s(org?.organization))
     .map((org) => {
-      const bodyLines = [org.duties.trim(), org.impact.trim()].filter(Boolean);
+      const bodyLines = [s(org?.duties), s(org?.impact)].filter(Boolean);
       return {
-        title: (org.role.trim() || "Anggota").slice(0, 240),
-        organization: org.organization.trim().slice(0, 240),
-        detail: org.period.trim().slice(0, 240),
+        title: (s(org?.role) || "Anggota").slice(0, 240),
+        organization: s(org?.organization).slice(0, 240),
+        detail: s(org?.period).slice(0, 240),
         linkLabel: "",
         linkUrl: "",
         body: bodyLines.map((l) => `- ${l}`).join("\n").slice(0, 4800),
@@ -1148,22 +1151,22 @@ export function cvIntakeToDocumentData(
       };
     });
 
-  const ambassadorItems: Item[] = d.ambassadorProgram.trim()
+  const ambassadorItems: Item[] = s(d.ambassadorProgram)
     ? [
         {
-          title: d.ambassadorProgram.trim().slice(0, 240),
+          title: s(d.ambassadorProgram).slice(0, 240),
           organization: "",
-          detail: d.ambassadorYearLink.trim().slice(0, 240),
+          detail: s(d.ambassadorYearLink).slice(0, 240),
           linkLabel: "",
           linkUrl: "",
-          body: d.ambassadorImpact.trim().slice(0, 4800),
+          body: s(d.ambassadorImpact).slice(0, 4800),
           visible: true,
         },
       ]
     : [];
 
-  const awardItems: Item[] = splitNonEmptyLines(d.achievements).map((line) => {
-    const parts = line.split("|").map((s) => s.trim());
+  const awardItems: Item[] = splitNonEmptyLines(s(d.achievements)).map((line) => {
+    const parts = line.split("|").map((x) => x.trim());
     return {
       title: (parts[0] || line).slice(0, 240),
       organization: (parts[1] || "").slice(0, 240),
@@ -1175,17 +1178,17 @@ export function cvIntakeToDocumentData(
     };
   });
 
-  const publicationItems: Item[] = d.publicationTitle.trim()
+  const publicationItems: Item[] = s(d.publicationTitle)
     ? [
         {
-          title: d.publicationTitle.trim().slice(0, 240),
-          organization: [d.publicationRole.trim(), d.publicationVenue.trim()]
+          title: s(d.publicationTitle).slice(0, 240),
+          organization: [s(d.publicationRole), s(d.publicationVenue)]
             .filter(Boolean)
             .join(" - ")
             .slice(0, 240),
-          detail: d.publicationDate.trim().slice(0, 240),
-          linkLabel: d.publicationLink.trim() ? "DOI / Link" : "",
-          linkUrl: normalizeUrlHref(d.publicationLink),
+          detail: s(d.publicationDate).slice(0, 240),
+          linkLabel: s(d.publicationLink) ? "DOI / Link" : "",
+          linkUrl: normalizeUrlHref(s(d.publicationLink)),
           body: "",
           visible: true,
         },
@@ -1193,42 +1196,42 @@ export function cvIntakeToDocumentData(
     : [];
 
   const skillItems: Item[] = [];
-  if (d.hardSkills.trim()) {
+  if (s(d.hardSkills)) {
     skillItems.push({
       title: lang === "en" ? "Hard Skills" : "Keahlian Teknis",
       organization: "",
       detail: "",
       linkLabel: "",
       linkUrl: "",
-      body: d.hardSkills.trim().slice(0, 4800),
+      body: s(d.hardSkills).slice(0, 4800),
       visible: true,
     });
   }
-  if (d.softwareTools.trim()) {
+  if (s(d.softwareTools)) {
     skillItems.push({
       title: lang === "en" ? "Tools & Software" : "Tools & Software",
       organization: "",
       detail: "",
       linkLabel: "",
       linkUrl: "",
-      body: d.softwareTools.trim().slice(0, 4800),
+      body: s(d.softwareTools).slice(0, 4800),
       visible: true,
     });
   }
-  if (d.softSkills.trim()) {
+  if (s(d.softSkills)) {
     skillItems.push({
       title: "Soft Skills",
       organization: "",
       detail: "",
       linkLabel: "",
       linkUrl: "",
-      body: d.softSkills.trim().slice(0, 4800),
+      body: s(d.softSkills).slice(0, 4800),
       visible: true,
     });
   }
 
-  const certItems: Item[] = splitNonEmptyLines(d.certifications).map((line) => {
-    const parts = line.split("|").map((s) => s.trim());
+  const certItems: Item[] = splitNonEmptyLines(s(d.certifications)).map((line) => {
+    const parts = line.split("|").map((x) => x.trim());
     const maybeUrl = parts.find((p) => /^https?:\/\//i.test(p)) || "";
     const textParts = parts.filter((p) => p !== maybeUrl);
     return {
@@ -1242,7 +1245,7 @@ export function cvIntakeToDocumentData(
     };
   });
 
-  const languageItems: Item[] = d.languages.trim()
+  const languageItems: Item[] = s(d.languages)
     ? [
         {
           title: lang === "en" ? "Languages" : "Bahasa",
@@ -1250,30 +1253,32 @@ export function cvIntakeToDocumentData(
           detail: "",
           linkLabel: "",
           linkUrl: "",
-          body: d.languages.trim().slice(0, 4800),
+          body: s(d.languages).slice(0, 4800),
           visible: true,
         },
       ]
     : [];
 
-  const titlePrefix = `${d.fullName.trim()} - ${d.targetRole.trim() || "CV ATS"} (${intake.tracking_code})`;
+  const fullName = s(d.fullName) || "Klien";
+  const targetRole = s(d.targetRole);
+  const titlePrefix = `${fullName} - ${targetRole || "CV ATS"} (${intake.tracking_code})`;
   return {
     kind: "cv",
     title: titlePrefix.slice(0, 240),
     language: lang,
     needsTranslation: false,
-    target: d.targetRole.trim().slice(0, 240),
+    target: targetRole.slice(0, 240),
     template: chosenTemplate,
     font: "inter",
     fontSize: 10,
     density: "normal",
     profile: {
       ...blankProfile,
-      name: d.fullName.trim().slice(0, 240),
-      headline: (d.headline.trim() || d.targetRole.trim()).slice(0, 240),
-      email: d.email.trim().slice(0, 240),
-      phone: d.phone.trim().slice(0, 240),
-      location: d.domicile.trim().slice(0, 240),
+      name: fullName.slice(0, 240),
+      headline: (s(d.headline) || targetRole).slice(0, 240),
+      email: s(d.email).slice(0, 240),
+      phone: s(d.phone).slice(0, 240),
+      location: s(d.domicile).slice(0, 240),
       photo: "",
       showPhoto: false,
       items: {
@@ -1297,20 +1302,20 @@ export function cvIntakeToDocumentData(
       company: "",
       subject: "",
       attachmentCount: "",
-      cityDate: d.domicile.trim().slice(0, 240),
+      cityDate: s(d.domicile).slice(0, 240),
       biodata: "",
       opening: "",
       body: "",
       highlights: "",
       attachments: "",
       closing: "",
-      signature: d.fullName.trim().slice(0, 240),
+      signature: fullName.slice(0, 240),
     },
   };
 }
 
-export function normalizeClientPhoneForWa(rawPhone: string): string {
-  const digits = rawPhone.replace(/\D/g, "");
+export function normalizeClientPhoneForWa(rawPhone: string | null | undefined): string {
+  const digits = typeof rawPhone === "string" ? rawPhone.replace(/\D/g, "") : "";
   if (!digits) return "";
   if (digits.startsWith("0")) return `62${digits.slice(1)}`;
   if (digits.startsWith("8")) return `62${digits}`;

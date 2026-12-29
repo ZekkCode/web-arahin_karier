@@ -332,4 +332,29 @@ test("cvIntakeToDocumentData maps client A-N submission to valid Editor Document
   assert.ok(delivery.includes("SELESAI & SIAP DIKIRIM"));
   assert.ok(delivery.includes("AK-2026-9988"));
   assert.equal(/[\u2013\u2014]/.test(delivery), false, "Delivery text must never contain em/en-dash");
+
+  // Regression guard: legacy DB payloads without point1/point2/pointOptional must never crash
+  const legacyExp = {
+    kind: "Full-time",
+    role: "Staff Gudang",
+    company: "PT Lama",
+    location: "Sidoarjo",
+    period: "2023 - 2024",
+    duties: "Mengatur stok masuk & keluar.",
+    metrics: "Akurasi stok 99%.",
+    tools: "Excel",
+  } as unknown as Parameters<typeof collectExperiencePoints>[0];
+  assert.deepEqual(collectExperiencePoints(legacyExp), [
+    "Mengatur stok masuk & keluar.",
+    "Akurasi stok 99%.",
+  ]);
+  const legacyDoc = cvIntakeToDocumentData({
+    tracking_code: "AK-2026-7206",
+    source: "web",
+    created_at: new Date().toISOString(),
+    sheetSynced: true,
+    data: { ...parsed, experiences: [legacyExp as typeof parsed.experiences[0]] },
+    waSummary: "",
+  });
+  assert.equal(legacyDoc.profile.items.experience?.length, 1);
 });

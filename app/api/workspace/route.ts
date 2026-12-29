@@ -255,7 +255,7 @@ export async function GET(request: Request) {
             .select(
               "tracking_code,source,stage,estimated_done_at,note_id,payload,wa_summary,sheet_synced,created_at,updated_at",
             )
-            .order("updated_at", { ascending: false })
+            .order("created_at", { ascending: false })
             .limit(60)
             .returns<
               {

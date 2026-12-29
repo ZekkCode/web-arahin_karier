@@ -249,3 +249,57 @@ export async function retryPendingSheetSyncs({
 
   return summary;
 }
+
+/**
+ * Non-blocking status sync from Admin Panel -> Google Spreadsheet (column 27).
+ * Safely no-ops if webhook is not configured or Apps Script ignores status-update.
+ */
+export async function pushStatusUpdateToGoogleSheet({
+  trackingCode,
+  statusLabel,
+  requestId,
+}: {
+  trackingCode: string;
+  statusLabel: string;
+  requestId?: string;
+}): Promise<SheetSyncAttempt> {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { synced: false, reason: "not_configured" };
+  }
+  const googleCfg = await getGoogleIntegrationConfig();
+  if (
+    !googleCfg.webhookUrl ||
+    !/^https:\/\/script\.google\.com\//i.test(googleCfg.webhookUrl)
+  ) {
+    return { synced: false, reason: "not_configured" };
+  }
+  if (!googleAppsScriptBreaker.canExecute()) {
+    return { synced: false, reason: "circuit_open" };
+  }
+  try {
+    const res = await fetch(googleCfg.webhookUrl, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: googleCfg.webhookSecret,
+        op: "status-update",
+        trackingCode,
+        statusLabel,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      return { synced: false, reason: "http_error" };
+    }
+    googleAppsScriptBreaker.recordSuccess();
+    return { synced: true, reason: "ok" };
+  } catch (err) {
+    logStructured("warn", "sheet_status_sync_error", {
+      requestId,
+      trackingCode,
+      error: err instanceof Error ? err.message.slice(0, 80) : "fetch_failed",
+    });
+    return { synced: false, reason: "network_error" };
+  }
+}

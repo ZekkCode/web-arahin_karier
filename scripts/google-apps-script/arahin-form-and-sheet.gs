@@ -21,7 +21,7 @@ var CONFIG = {
   SPREADSHEET_ID: "",
   SHEET_NAME: "Respon CV (A-N)",
   // URL API Web Arahin Karier untuk sinkron balik dari Google Form ke /track & Admin
-  ARAHIN_WEB_INTAKE_URL: "https://arahin-karier.zakariamp.id/api/orders/intake",
+  ARAHIN_WEB_INTAKE_URL: "https://karier.arahin.biz.id/api/orders/intake",
 };
 
 var HEADERS = [
@@ -263,6 +263,24 @@ function doPost(e) {
     var sheet = ss.getSheetByName(CONFIG.SHEET_NAME) || ss.getSheets()[0];
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(HEADERS);
+    }
+
+    if (payload.op === "status-update" && payload.trackingCode && payload.statusLabel) {
+      var last = sheet.getLastRow();
+      if (last >= 2) {
+        var codes = sheet.getRange(2, 2, last - 1, 1).getValues();
+        for (var r = 0; r < codes.length; r++) {
+          if (String(codes[r][0]).trim().toUpperCase() === String(payload.trackingCode).trim().toUpperCase()) {
+            sheet.getRange(r + 2, HEADERS.length).setValue(String(payload.statusLabel));
+            return ContentService.createTextOutput(
+              JSON.stringify({ ok: true, updated: true, trackingCode: payload.trackingCode }),
+            ).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: true, updated: false, trackingCode: payload.trackingCode }),
+      ).setMimeType(ContentService.MimeType.JSON);
     }
 
     var row = Array.isArray(payload.rowValues) ? payload.rowValues : [];

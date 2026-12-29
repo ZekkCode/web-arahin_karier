@@ -3,28 +3,34 @@ import {
   answer,
   configured,
   getFeatureFlags,
+  getPublicCmsData,
+  publicServiceConfig,
   requireAdmin,
   serviceClient,
 } from "@/lib/server";
-import { DEFAULT_PUBLIC_CMS } from "@/lib/cms";
+import { DEFAULT_PUBLIC_CMS, mergeServiceConfigFromCms } from "@/lib/cms";
 import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags";
 import type { CvIntakeData } from "@/lib/cv-intake";
-import { DEFAULT_SERVICE_CONFIG, resolveCareerServicePrices } from "@/lib/service-config";
+import {
+  resolveCareerServicePrices,
+  type CareerServiceId,
+} from "@/lib/service-config";
 import { getSloSnapshot } from "@/lib/slo";
 import type { TrackingStage } from "@/lib/vouchers";
 
-const DEFAULT_PRICES = resolveCareerServicePrices(DEFAULT_SERVICE_CONFIG);
-
-function estimateIntakeAmount(payload: CvIntakeData | null): number {
-  if (!payload) return DEFAULT_PRICES.bundle;
+function estimateIntakeAmount(
+  payload: CvIntakeData | null,
+  prices: Record<CareerServiceId, number>,
+): number {
+  if (!payload) return prices.bundle;
   if (typeof payload.estimatedTotalIdr === "number" && payload.estimatedTotalIdr > 0) {
     return payload.estimatedTotalIdr;
   }
   const prod = payload.serviceProduct;
-  if (prod === "cv") return DEFAULT_PRICES.cv;
-  if (prod === "review") return DEFAULT_PRICES.review;
-  if (prod === "linkedin") return DEFAULT_PRICES.linkedin;
-  return DEFAULT_PRICES.bundle;
+  if (prod === "cv") return prices.cv;
+  if (prod === "review") return prices.review;
+  if (prod === "linkedin") return prices.linkedin;
+  return prices.bundle;
 }
 
 export async function GET() {
@@ -48,6 +54,11 @@ export async function GET() {
           publishedCompanies: DEFAULT_PUBLIC_CMS.companies.length,
           adminCount: 1,
         },
+        syncHealth: {
+          unsyncedSheets: 0,
+          readyMissingImpact: 0,
+          impactRecordsCount: 0,
+        },
         recentAudit: [],
         slo: getSloSnapshot(),
         featureFlags: [...DEFAULT_FEATURE_FLAGS],
@@ -60,6 +71,7 @@ export async function GET() {
     const [
       ordersRes,
       intakeRes,
+      impactRes,
       exportsRes,
       testRes,
       faqRes,
@@ -67,11 +79,13 @@ export async function GET() {
       rolesRes,
       auditRes,
       featureFlags,
+      cms,
     ] = await Promise.all([
       server.from("orders").select("status,paid_at,amount"),
       server
         .from("cv_intake_submissions")
-        .select("tracking_code,stage,payload"),
+        .select("tracking_code,stage,sheet_synced,payload"),
+      server.from("impact_records").select("id,outcome"),
       server.from("exports").select("id", { count: "exact", head: true }),
       server
         .from("cms_testimonials")
@@ -92,8 +106,12 @@ export async function GET() {
         .order("created_at", { ascending: false })
         .limit(20),
       getFeatureFlags(),
+      getPublicCmsData(),
     ]);
 
+    const livePrices = resolveCareerServicePrices(
+      mergeServiceConfigFromCms(publicServiceConfig(), cms),
+    );
     const orders = (ordersRes.data ?? []) as {
       status: string;
       paid_at: string | null;
@@ -102,7 +120,12 @@ export async function GET() {
     const intakes = (intakeRes.error ? [] : (intakeRes.data ?? [])) as {
       tracking_code: string;
       stage: TrackingStage;
+      sheet_synced: boolean;
       payload: CvIntakeData | null;
+    }[];
+    const impacts = (impactRes.error ? [] : (impactRes.data ?? [])) as {
+      id: string;
+      outcome: string;
     }[];
 
     const workspacePending = orders.filter((o) => o.status !== "done").length;
@@ -120,8 +143,16 @@ export async function GET() {
     );
     const intakeReadyRevenue = intakes
       .filter((row) => row.stage === "ready")
-      .reduce((sum, row) => sum + estimateIntakeAmount(row.payload), 0);
+      .reduce((sum, row) => sum + estimateIntakeAmount(row.payload, livePrices), 0);
     const paidRevenue = workspacePaidRevenue + intakeReadyRevenue;
+
+    const unsyncedSheets = intakes.filter((row) => !row.sheet_synced).length;
+    const impactOutcomes = impacts.map((r) => r.outcome || "");
+    const readyMissingImpact = intakes.filter(
+      (row) =>
+        row.stage === "ready" &&
+        !impactOutcomes.some((o) => o.includes(`[${row.tracking_code}]`)),
+    ).length;
 
     return NextResponse.json(
       {
@@ -150,6 +181,11 @@ export async function GET() {
               ? DEFAULT_PUBLIC_CMS.companies.length
               : (compRes.count ?? 0),
           adminCount: Math.max(1, rolesRes.count ?? 1),
+        },
+        syncHealth: {
+          unsyncedSheets,
+          readyMissingImpact,
+          impactRecordsCount: impacts.length,
         },
         recentAudit: auditRes.error ? [] : (auditRes.data ?? []),
         slo: getSloSnapshot(),

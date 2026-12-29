@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { hasAdminPermission } from "@/lib/admin-auth";
 import {
@@ -31,7 +31,10 @@ import {
   requireAdmin,
   serviceClient,
 } from "@/lib/server";
-import { retryPendingSheetSyncs } from "@/lib/sheet-sync";
+import {
+  pushStatusUpdateToGoogleSheet,
+  retryPendingSheetSyncs,
+} from "@/lib/sheet-sync";
 
 const optionalGoogleUrl = (allowedHosts: string[]) =>
   z
@@ -187,6 +190,21 @@ async function ensureImpactRecordForCompletedOrder(
   return !error;
 }
 
+async function removeAutoImpactRecordForOrder(
+  server: ReturnType<typeof serviceClient>,
+  trackingCode: string,
+): Promise<void> {
+  const marker = `[${trackingCode}]`;
+  await server.from("impact_records").delete().ilike("outcome", `%${marker}%`);
+}
+
+function stageToSheetStatusLabel(stage: TrackingStage): string {
+  if (stage === "ready") return "Siap Dikirim";
+  if (stage === "qa") return "Quality Check";
+  if (stage === "drafting") return "Sedang Disusun";
+  return "Menunggu Data";
+}
+
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
@@ -340,7 +358,7 @@ export async function GET(request: Request) {
         .select(
           "tracking_code,source,client_name,product_name_id,product_name_en,client_alias,stage,estimated_done_at,note_id,note_en,payload,wa_summary,sheet_synced,created_at,updated_at",
         )
-        .order("updated_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(100)
         .returns<
           {
@@ -486,6 +504,7 @@ export async function POST(request: Request) {
         entityType: "order",
         entityId: body.id,
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true });
     }
 
@@ -530,6 +549,7 @@ export async function POST(request: Request) {
         p_actor: user.id,
       });
       if (error) throw error;
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true });
     }
 
@@ -546,6 +566,7 @@ export async function POST(request: Request) {
         entityType: "impact_record",
         entityId: data.id,
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true, item: data });
     }
 
@@ -563,6 +584,7 @@ export async function POST(request: Request) {
         entityType: "impact_record",
         entityId: body.id,
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true, item: data });
     }
 
@@ -578,6 +600,7 @@ export async function POST(request: Request) {
         entityType: "impact_record",
         entityId: body.id,
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true });
     }
 
@@ -647,6 +670,7 @@ export async function POST(request: Request) {
         entityType: "template",
         entityId: `${body.data.slug}:${body.data.version}`,
       });
+      invalidatePublicCmsCache();
       return NextResponse.json({ ok: true });
     }
 
@@ -751,8 +775,19 @@ export async function POST(request: Request) {
           serviceProduct: existing.data?.payload?.serviceProduct,
           helpedAt: nowIso,
         });
-        invalidatePublicCmsCache();
+      } else if (prevStage === "ready") {
+        await removeAutoImpactRecordForOrder(server, body.tracking_code);
       }
+      invalidatePublicCmsCache();
+
+      const sheetStatusLabel = stageToSheetStatusLabel(body.stage);
+      const codeForSheet = body.tracking_code;
+      after(async () => {
+        await pushStatusUpdateToGoogleSheet({
+          trackingCode: codeForSheet,
+          statusLabel: sheetStatusLabel,
+        });
+      });
 
       await recordAuditEvent({
         actorId: user.id,
@@ -770,6 +805,8 @@ export async function POST(request: Request) {
         .delete()
         .eq("tracking_code", body.tracking_code);
       if (error) throw error;
+      await removeAutoImpactRecordForOrder(server, body.tracking_code);
+      invalidatePublicCmsCache();
       await recordAuditEvent({
         actorId: user.id,
         action: "cv_intake_delete",

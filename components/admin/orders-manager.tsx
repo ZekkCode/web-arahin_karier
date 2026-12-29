@@ -145,14 +145,22 @@ function StructuredIntakeDetail({
   entry: StoredCvIntake;
   lang: Locale;
 }) {
-  const d = entry.data;
+  const d = (entry.data ?? {}) as Partial<CvIntakeData>;
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const t = (id: string, en: string) => tr(lang, id, en);
-  const validEdus = d.educations.filter((e) => e.institution.trim() || e.major.trim());
-  const validExps = d.experiences.filter(
-    (e) => e.role.trim() || e.company.trim() || collectExperiencePoints(e).length > 0,
+  const validEdus = (Array.isArray(d.educations) ? d.educations : []).filter(
+    (e) => str(e?.institution) || str(e?.major),
   );
-  const validProjs = d.projects.filter((p) => p.name.trim() || p.description.trim());
-  const validOrgs = d.organizations.filter((o) => o.role.trim() || o.organization.trim());
+  const validExps = (Array.isArray(d.experiences) ? d.experiences : []).filter(
+    (e) => str(e?.role) || str(e?.company) || collectExperiencePoints(e).length > 0,
+  );
+  const validProjs = (Array.isArray(d.projects) ? d.projects : []).filter(
+    (p) => str(p?.name) || str(p?.description),
+  );
+  const validOrgs = (Array.isArray(d.organizations) ? d.organizations : []).filter(
+    (o) => str(o?.role) || str(o?.organization),
+  );
+  const attachments = Array.isArray(d.attachments) ? d.attachments : [];
   const cleanPhone = normalizeClientPhoneForWa(d.phone);
 
   return (
@@ -492,7 +500,7 @@ function StructuredIntakeDetail({
             </div>
             <div>
               <dt>{t("Rencana Lampiran WA", "Planned WA Attachments")}</dt>
-              <dd>{d.attachments.length > 0 ? d.attachments.join(", ") : "-"}</dd>
+              <dd>{attachments.length > 0 ? attachments.join(", ") : "-"}</dd>
             </div>
           </dl>
         </div>
@@ -1505,12 +1513,16 @@ export function OrdersManager({
               <div className="admin-vertical-stack">
                 {filteredIntakes.map((entry) => {
                   const currentStage = entry.stage ?? "queued";
+                  const productLabel =
+                    (entry.data?.serviceProduct &&
+                      SERVICE_PRODUCT_LABELS[entry.data.serviceProduct]?.id) ||
+                    "Jasa CV ATS";
                   const delivery = buildDeliveryLinks({
                     trackingCode: entry.tracking_code,
-                    clientName: entry.data.fullName,
-                    phone: entry.data.phone,
-                    email: entry.data.email,
-                    productName: SERVICE_PRODUCT_LABELS[entry.data.serviceProduct].id,
+                    clientName: entry.data?.fullName || "Klien",
+                    phone: entry.data?.phone || "",
+                    email: entry.data?.email || "",
+                    productName: productLabel,
                     stage: currentStage,
                     note: entry.note_id,
                   });
@@ -1521,14 +1533,14 @@ export function OrdersManager({
                         <div>
                           <div className="admin-order-row-title">
                             <span className="admin-code-pill">{entry.tracking_code}</span>
-                            <strong>{entry.data.fullName}</strong>
+                            <strong>{entry.data?.fullName || "Klien"}</strong>
                             <span className={stageBadgeClass(currentStage)}>
                               {stageLabel(currentStage, lang)}
                             </span>
                           </div>
                           <p className="admin-muted" style={{ margin: "0.22rem 0 0" }}>
-                            {SERVICE_PRODUCT_LABELS[entry.data.serviceProduct].id} ·{" "}
-                            <strong>{entry.data.targetRole}</strong> · {entry.data.phone} ·{" "}
+                            {productLabel} ·{" "}
+                            <strong>{entry.data?.targetRole || "-"}</strong> · {entry.data?.phone || "-"} ·{" "}
                             {new Date(entry.created_at).toLocaleDateString("id-ID")} ·{" "}
                             {entry.sheetSynced
                               ? t("Sinkron Sheet OK", "Sheet Synced")
